@@ -530,7 +530,7 @@ var GymGame = (function () {
     g.fillStyle = '#1a0c06'; g.fillRect(q.x - 4, q.y - 5, q.w + 8, 11); g.fillStyle = '#5e2a22'; g.fillRect(q.x - 3, q.y - 4, q.w + 6, 9); g.fillStyle = '#d98a52'; g.fillRect(q.x - 3, q.y - 4, q.w + 6, 2);
     g.fillStyle = '#7b3a2c'; for (x = q.x; x < q.x + q.w; x += 10) g.fillRect(x + 1, q.y - 7, 6, 4);
   }
-  /* ---------- 隱藏室「水管牆」：屏東枋寮東海村養殖戶從海邊拉到魚塭的塑膠管，疊成一整面牆 ---------- */
+  /* ---------- 隱藏室「水管牆」：塑膠水管疊成一整面牆 ---------- */
   var PIPE_COL = { d: ['#14161c', '#2d323e', '#6b7488'], b: ['#10264a', '#2f6fd0', '#8fb8f5'], c: ['#4a5a68', '#cfe0ee', '#ffffff'], o: ['#5a2a14', '#f08a5a', '#ffd0b0'] }, PIPE_K = 'dddbdcddodbd';
   var PIPES = []; for (var pi = 0; pi < 22; pi++) { var px0 = 3850 + pi * 62; PIPES.push({ x0: px0, x1: px0 + 380 + (pi * 53) % 300, y0: 95 + (pi * 61) % 210, y1: 70 + (pi * 37) % 250, amp: 14 + (pi * 13) % 22, ph: pi * 1.3, w: 6 + (pi % 3) * 3, k: PIPE_K[pi % PIPE_K.length], clamp: pi % 4 === 1 }); }
   function pipePts(P) { var pts = [], n = Math.ceil((P.x1 - P.x0) / 10); for (var i = 0; i <= n; i++) { var u = i / n, e = u * u * (3 - 2 * u); pts.push([P.x0 + (P.x1 - P.x0) * u, P.y0 + (P.y1 - P.y0) * e + Math.sin(u * 6.283 * 1.1 + P.ph) * P.amp]); } return pts; }

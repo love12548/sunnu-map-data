@@ -172,8 +172,8 @@ body.ended #ctl,body.ended #top,body.ended #bBuy{display:none!important}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script>window.THREE||document.write('<script src="three.min.js"><\/script>')</script>
-<script>/* 鹹水雞小貨車的廣播聲（原創合成，不使用任何現成錄音或旋律）
-   特徵參考使用者提供的錄音「感覺」：節奏很快的短樂句反覆播放、中高頻為主的小喇叭擴音器音色、聲音有點破。旋律是我另外寫的。
+<script>/* 鹹水雞小貨車的廣播聲（程式合成）
+   聲音特色：節奏很快的短樂句反覆播放、中高頻為主的小喇叭擴音器音色、聲音有點破。
    用法：var s = TruckSound.create(audioCtx); s.start(); s.setDistance(0..1)（0＝貼臉，1＝很遠）; s.setSpeed(0..1); s.stop(); */
 (function (root) {
   var NOTE = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
@@ -189,7 +189,7 @@ body.ended #ctl,body.ended #top,body.ended #bBuy{display:none!important}
   ];
   function create(ctx, opt) {
     opt = opt || {};
-    var BPM = opt.bpm || 178, step = 60 / BPM / 2;                 /* 八分音符 ≈ 0.17 秒，四分音符 ≈ 0.34 秒（與參考錄音的節奏速度同級） */
+    var BPM = opt.bpm || 178, step = 60 / BPM / 2;                 /* 八分音符 ≈ 0.17 秒，四分音符 ≈ 0.34 秒 */
     var out = ctx.createGain(); out.gain.value = 0;
     var pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     var far = ctx.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = 6000; far.Q.value = 0.7;     /* 越遠越悶 */
@@ -272,7 +272,7 @@ var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); }, lerp = f
 var smooth = function (t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 function rngOf(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-/* 秋名山（榛名山・群馬縣道33號）：OpenStreetMap 道路座標＋國土地理院標高換算。下坡＝山頂隘口→伊香保；直線縮短、彎道角度照真實（髮夾彎半徑 18 m）。產生器在 scratchpad 的 akina/conv.py */
+/* 秋名山賽道資料（直線縮短，髮夾彎半徑 18 m）。© OpenStreetMap contributors（ODbL）；標高：日本國土地理院 */
 var AKINA_T = [[140,0],[20.0,0],[26.7,17.6],[3.3,4.4],[3.3,2.3],[3.3,0],[6.7,-2.4],[16.7,0],[13.3,-6.1],[3.3,-3.1],[3.3,-9.1],[6.7,-14.1],[3.3,-5.4],[10.7,-34.0],[3.3,-8.6],[3.3,-6.0],[3.3,-2.9],[6.7,0],[10.0,9.8],[23.4,0],[10.0,5.6],[3.3,0],[6.7,3.7],[3.3,5.9],[3.3,7.3],[3.3,10.4],[3.3,5.7],[3.3,7.3],[6.7,11.2],[6.7,6.5],[6.7,0],[3.3,-1.1],[10.0,0],[3.3,3.9],[3.3,5.9],[54.6,173.8],[3.3,8.7],[6.7,-2.4],[6.7,-13.8],[6.7,-17.0],[3.3,-6.7],[3.3,-9.1],[3.3,-5.7],[3.3,-9.0],[6.7,-8.6],[3.3,0],[10.0,-5.7],[6.7,0],[10.0,-4.9],[3.3,0],[3.3,-1.1],[6.7,-6.4],[3.3,-4.8],[6.7,-5.6],[13.3,0],[3.3,3.1],[20.1,63.6],[3.3,0],[3.3,-7.0],[53.0,-168.7],[3.3,-5.6],[6.7,-5.8],[3.3,-1.2],[10.0,-21.9],[3.3,-1.9],[6.7,0],[3.3,4.1],[3.3,7.1],[3.3,8.7],[3.3,7.0],[3.3,4.2],[3.3,2.6],[10.0,0],[10.0,-5.3],[3.3,0],[3.3,-1.1],[13.3,0],[3.3,2.8],[18.3,57.1],[3.3,7.2],[3.3,1.6],[6.7,0],[3.3,-1.1],[3.3,0],[6.7,-10.3],[3.3,-7.4],[6.7,-8.0],[3.3,-1.4],[20.0,0],[3.3,1.5],[3.3,8.7],[52.8,167.9],[3.3,3.8],[20.0,0],[3.3,-1.4],[3.3,-8.6],[54.3,-172.7],[3.3,-2.9],[6.7,0],[3.3,4.4],[10.0,20.8],[3.3,5.0],[3.3,3.0],[3.3,1.1],[53.4,0],[10.0,-5.6],[26.7,0],[6.7,9.0],[3.3,6.4],[13.3,6.3],[36.7,0],[3.3,-3.4],[3.3,-5.0],[3.3,-7.6],[6.7,-12.5],[3.3,-4.3],[3.3,-6.2],[31.9,-101.2],[3.3,-5.1],[3.3,0],[3.3,4.9],[14.9,47.3],[3.3,5.5],[3.3,-5.8],[29.0,-92.4],[3.3,-3.9],[10.0,0],[3.3,1.9],[3.3,6.4],[10.5,32.1],[3.3,7.3],[3.3,2.8],[3.3,0],[3.3,-3.7],[3.3,-9.2],[7.9,-25.2],[3.3,-6.5],[3.3,-2.1],[3.3,0],[3.3,2.5],[6.7,9.1],[3.3,1.8],[6.7,0],[3.3,2.8],[3.3,5.1],[6.7,15.7],[10.4,31.3],[3.3,6.7],[3.3,1.1],[3.3,0],[3.3,-5.3],[16.2,-51.4],[3.3,-8.9],[20.0,-61.2],[3.3,-4.6],[3.3,-1.5],[13.3,0],[3.3,4.9],[54.4,173.2],[3.3,1.4],[16.7,0],[3.3,3.3],[10.0,22.4],[6.7,11.7],[10.0,21.0],[6.7,9.8],[6.7,5.1],[3.3,0],[3.3,-3.3],[6.7,-12.0],[3.3,-2.7],[13.3,0],[3.3,2.2],[10.0,11.7],[3.3,1.5],[13.3,0],[10.0,6.2],[6.7,7.7],[3.3,2.2],[6.7,0],[3.3,-1.8],[13.3,-18.3],[3.3,-3.0],[16.7,0],[3.3,1.3],[3.3,3.7],[3.3,6.9],[10.0,24.0],[3.3,4.4],[3.3,2.8],[10.0,0],[3.3,-1.0],[13.3,-13.3],[3.3,-1.8],[6.7,0],[3.3,1.5],[10.0,15.4],[3.3,1.1],[6.7,0],[3.3,-1.3],[3.3,-7.7],[49.5,-157.5],[3.3,-7.0],[3.3,-2.4],[10.0,0],[23.4,-19.5],[6.7,0],[3.3,1.5],[3.3,4.0],[3.3,6.6],[17.6,54.8],[3.3,7.0],[3.3,1.6],[13.3,0],[3.3,-2.4],[3.3,-7.1],[22.6,-71.8],[3.3,-6.2],[3.3,-4.2],[3.3,-1.4],[10.0,0],[3.3,1.5],[3.3,3.6],[3.3,6.3],[6.7,15.4],[6.7,13.1],[6.9,21.2],[3.3,8.9],[3.3,6.8],[10.0,11.3],[3.3,2.2],[43.4,0],[3.3,2.9],[52.0,165.3],[3.3,8.3],[3.3,1.1],[3.3,0],[3.3,-1.6],[55.1,-175.3],[3.3,-7.9],[16.7,0],[3.3,3.6],[54.2,172.5],[3.3,6.2],[6.7,0],[58.1,-184.2],[3.3,-3.1],[10.0,0],[3.3,2.0],[6.7,8.1],[10.0,19.8],[3.3,3.5],[10.0,4.0],[20.0,0],[3.3,9.1],[44.1,140.3],[3.3,7.7],[3.3,2.5],[6.7,0],[3.3,-5.0],[50.3,-160.1],[3.3,-7.3],[3.3,-1.2],[3.3,0],[3.3,2.2],[3.3,4.4],[13.3,27.1],[3.3,3.2],[3.3,1.0],[13.3,0],[3.3,-1.7],[40.7,-129.0],[3.3,-4.0],[13.3,0],[30.0,17.0],[3.3,5.1],[46.0,145.1],[3.3,4.6],[20.0,0],[6.7,3.0],[10.0,6.2],[76.7,0],[10.0,0],[3.3,3.3],[3.3,7.8],[38.4,118.5],[3.3,5.4],[3.3,-4.2],[3.3,-7.6],[10.3,-32.5],[3.3,-6.8],[3.3,-2.7],[13.3,0],[3.3,-1.8],[3.3,-5.3],[3.3,-8.8],[33.0,-105.1],[3.3,-7.4],[3.3,-2.8],[16.7,0],[3.3,3.9],[3.3,8.8],[11.4,36.3],[20.0,47.6],[3.3,4.4],[3.3,1.2],[33.4,0],[3.3,-5.1],[42.4,-134.9],[3.3,-8.7],[3.3,-3.5],[3.3,0],[3.3,2.4],[3.3,6.6],[3.3,8.5],[3.3,6.1],[3.3,1.9],[26.7,0],[3.3,1.3],[3.3,6.8],[38.9,124.0],[3.3,7.0],[26.7,0],[3.3,-3.6],[3.3,-5.6],[3.3,-8.5],[41.4,-130.0],[3.3,-1.1],[3.3,0],[3.3,1.5],[3.3,5.2],[6.7,19.8],[3.3,6.8],[3.3,3.6],[6.7,3.2],[20.0,0],[3.3,3.1],[3.3,4.7],[3.3,7.5],[3.3,5.8],[3.3,4.2],[6.7,0],[240,0]];
 var AKINA_H = [[0,89.6],[140,89.6],[173,89.6],[240,88.0],[307,86.3],[374,84.5],[476,82.9],[542,80.9],[649,78.5],[715,75.6],[787,73.2],[883,70.7],[984,68.5],[1051,66.1],[1118,63.8],[1196,61.1],[1281,58.7],[1349,56.9],[1419,53.9],[1520,51.5],[1586,49.1],[1653,46.1],[1720,43.8],[1809,40.9],[1883,38.6],[1956,36.1],[2023,34.4],[2122,31.7],[2257,29.3],[2359,27.1],[2453,24.5],[2550,22.3],[2634,19.8],[2724,17.3],[2791,14.3],[2860,11.7],[2931,9.5],[3004,7.0],[3081,3.4],[3160,1.8],[3250,-0.3],[3330,0.0],[3600,0.0],[4000,0.0]];
 var AKINA_PINS = [361, 566, 794, 873, 1141, 1412, 1750, 2040, 2109, 2187, 2261, 2373, 2437, 2631, 3040, 3225];
@@ -301,7 +301,7 @@ var TRACKS = [
 ,
   { name: '冷門車站', turns: genTurns(2026, 45, 85, [25, 55]), hkey: genH(5, 4, [900, 2150, 3400]), jumps: [{ s: 900, gap: 22, glide: false, rise: 2.4 }, { s: 2150, gap: 26, glide: false, rise: 2.4 }, { s: 3400, gap: 56, glide: true, rise: 3.4 }], sect: [1200, 2400], th: [5, 5, 5], names: ['月台小鎮', '山中站場'], cols: [0x3b6a8c, 0x6a4a8c], rain: -1, mud: [], tunnels: [], night: true, cross: [700, 1850, 3050] }
 ];
-/* 淘汰賽專用「環島大賽」：四條賽道各跑完整 3600 公尺，接成一條連續的路（像瑪利歐賽車的淘汰賽，一路開下去不換頁） */
+/* 淘汰賽專用「環島大賽」：四條賽道各跑完整 3600 公尺，接成一條連續的路（一路開下去不換頁） */
 (function () {
   var LEN = 1800, turns = [], hk = [], jumps = [], mud = [], tun = [], cross = [], hprev = 0;
   function hOf(T, s) { var H = T.hkey, i = 0; while (i < H.length - 2 && s > H[i + 1][0]) i++; var a = H[i], b = H[i + 1], u = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * (1 - Math.cos(u * Math.PI)) / 2; }
@@ -370,11 +370,11 @@ function slopeAt(s) { return (roadY(s + 1) - roadY(s - 1)) / 2; }
 function gapAt(s) { for (var i = 0; i < JUMPS.length; i++) if (s > JUMPS[i].s && s < JUMPS[i].s + JUMPS[i].gap) return JUMPS[i]; return null; }
 function nearJump(s, m) { for (var i = 0; i < JUMPS.length; i++) if (s > JUMPS[i].s - m - RAMPL && s < JUMPS[i].s + JUMPS[i].gap + m) return JUMPS[i]; return null; }
 function place(o, s, lat, y) { var p = poseAt(s); o.position.set(p.x + lat * Math.cos(p.th), p.h + (y || 0), p.z + lat * Math.sin(p.th)); o.rotation.order = 'YXZ'; o.rotation.x = 0; o.rotation.y = -p.th; }
-/* 卡通上色：只有幾階明暗，像任天堂的賽璐珞風 */
+/* 卡通上色：只有幾階明暗 */
 var TOONG = (function () { var d = new Uint8Array([110, 170, 225, 255]), t = new THREE.DataTexture(d, 4, 1, THREE.LuminanceFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
 function toonMat(o) { o.gradientMap = TOONG; return new THREE.MeshToonMaterial(o); }
 
-/* ——— 近道（馬力歐賽車式）：從賽道岔出去、繞過大彎內側、再接回來的一條真的路，玩家和電腦車都能開 ———
+/* ——— 近道：從賽道岔出去、繞過大彎內側、再接回來的一條真的路，玩家和電腦車都能開 ———
    坐標還是「里程 s＋橫向 lat」：近道中心線 scC(q,s) 就是一條 lat 隨 s 變化的曲線（內側 = 彎道 sg 方向）。
    在彎道內側開，實際走的路比 s 短，所以車在近道上時 s 走得比較快（scFz），這就是省下來的時間。
    兩種：mud＝泥土小路（略慢、比較窄，誰都能走）；jump＝跳台近道（中間斷一截，要壓過加速板（或自己有 35 以上的速度）才跳得過去，沒跳過去掉水裡回岔路口）。 */
@@ -1177,7 +1177,7 @@ reset();
 /* 道具抽選：越後面越有機會拿到好用的 */
 function rollItem(rank, s) {   /* s：這台車目前位置（可省略） */
   var w;
-  /* 照瑪利歐賽車：前面的人拿防禦／香蕉，後面的人拿加速／追蹤／閃電，只留 9 種 */
+  /* 前面的人拿防禦／香蕉，後面的人拿加速／追蹤／閃電，只留 9 種 */
   if (rank <= 1) w = { bone: 38, shield: 30, chili: 32 };
   else if (rank <= 4) w = { chili: 30, bone: 16, shield: 14, smoke: 24, triple: 10, missile: 6 };
   else if (rank <= 5) w = { chili: 22, smoke: 22, triple: 16, missile: 14, super: 18, bolt: 4, shield: 4 };
@@ -1465,7 +1465,7 @@ function useItem(r) {
   var keep = false; (window.__uses = window.__uses || {})[it] = (window.__uses[it] || 0) + 1;
   if (it === 'chili') boost(r, 1.5, 42); else if (it === 'super') boost(r, 2.8, 46);
   else if (it === 'shield') r.shield = 3.5;
-  else if (it === 'trainDash') { var ss = []; R.forEach(function (o) { if (o !== r && !o.out) ss.push(o.s); }); ss.sort(function (x, y) { return x - y; }); var tgt = ss.length ? ss[Math.floor(ss.length * .6)] : r.s; var gp = tgt - r.s; r.dashV = clamp(48 + gp / 6, 58, 74); r.dashT = clamp(gp / (r.dashV - 40) + 1.2, 3.6, 9); r.stun = 0; /* 像瑪利歐炮彈：衝的時間依落後多少而定，剛好追到大部隊中段 */ if (!r.ai) { S.fov = 1; S.shake = Math.max(S.shake, .4); say('冷門列車發車！', 1200); SFX.boost(); } tone(262, .5, 'sawtooth', .09, 330); tone(330, .5, 'sawtooth', .08, 392, .06); }
+  else if (it === 'trainDash') { var ss = []; R.forEach(function (o) { if (o !== r && !o.out) ss.push(o.s); }); ss.sort(function (x, y) { return x - y; }); var tgt = ss.length ? ss[Math.floor(ss.length * .6)] : r.s; var gp = tgt - r.s; r.dashV = clamp(48 + gp / 6, 58, 74); r.dashT = clamp(gp / (r.dashV - 40) + 1.2, 3.6, 9); r.stun = 0; /* 衝的時間依落後多少而定，剛好追到大部隊中段 */ if (!r.ai) { S.fov = 1; S.shake = Math.max(S.shake, .4); say('冷門列車發車！', 1200); SFX.boost(); } tone(262, .5, 'sawtooth', .09, 330); tone(330, .5, 'sawtooth', .08, 392, .06); }
   else if (it === 'bone') spawnItem('bone', r.s - 4, r.lat);
   else if (it === 'mine') { spawnItem('mine', r.s - 4, r.lat); if (!r.ai) say('香菜地雷！', 700); }
   else if (it === 'smoke') { var tg = nearestAhead(r); var m = mkShot('drum', 1.6); scene.add(m); shots.push({ s: r.s + 3, lat: r.lat, tg: tg, owner: r, life: 3, m: m, kind: 'smoke' }); if (!r.ai) say('雞腿飛出去！', 600); }
@@ -1942,7 +1942,7 @@ var last = performance.now();
 function frame(now) { var last0 = last, dt = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden) { requestAnimationFrame(frame); return; } if (S.phase === 'play') { PRW.t += (now - last0) / 1000; PRW.n++; if (PRW.t > 3) { var pr = renderer.getPixelRatio(); if (PRW.t / PRW.n > 1 / 40 && pr > 1) { PRCAP = Math.max(1, pr - .5); resize(); } PRW.t = PRW.n = 0; } } else PRW.t = PRW.n = 0; step(dt); renderer.render(scene, camera); requestAnimationFrame(frame); }
 step(0.016); renderer.render(scene, camera); requestAnimationFrame(frame);
 window.__race = { S: function () { return S; }, R: R, QS: QS, TR: TR, CROSS: CROSS, step: function (dt) { step(dt); renderer.render(scene, camera); }, items: function () { return items; }, shots: function () { return shots; }, inp: inp, start: startGame, cam: camera, use: function () { return useItem(R[0]); }, rollItem: rollItem, give: function (k) { R[0].item = k; }, trk: TRK };
-/* ——— 水溝過彎（秋名山髮夾彎，頭文字D 的溝落とし）：彎道前段貼內側→內側輪子「喀噹」卡進水溝，沿溝自動繞彎、越跑越快，出彎彈出加速。
+/* ——— 水溝過彎（秋名山髮夾彎）：彎道前段貼內側→內側輪子「喀噹」卡進水溝，沿溝自動繞彎、越跑越快，出彎彈出加速。
    每次都跳出漫畫特寫，旁邊的電腦車會驚訝。方向鍵只能微調，往外用力轉 0.3 秒會提早出溝。 ——— */
 var GUTL = ROADHALF - .35, GUT_SAY = ['什麼！？', '那是…水溝過彎！？', '不可能吧…'];
 function gutReset() { var P = R[0]; P.gut = null; P.gutLast = null; P.gutA = 0; S.gutN = 0; S.cutN = 0; gutReact.t = 0; }
@@ -2090,7 +2090,7 @@ function freeHud(dt) {
   if (fDT > 0) { fDT -= dt; return; }
   var t = fBest && fBest.t != null ? '最佳 ' + fmt(fBest.t) : ''; if (e.textContent !== t) { e.textContent = t; e.className = ''; }
 }
-/* 結算的買周邊橫幅（跟豆花、午仔魚一樣）：隨機開一個鹹水雞周邊（小貨車刺繡老帽、鹹水雞鹹水鴨緹花中筒襪、鹹水雞短袖上衣，使用者提供） */
+/* 結算的買周邊橫幅：隨機開一個鹹水雞周邊（小貨車刺繡老帽、鹹水雞鹹水鴨緹花中筒襪、鹹水雞短袖上衣） */
 var SHOP_URLS = ['https://www.sunnu.co/products/%E9%B9%B9%E6%B0%B4%E5%B0%8F%E8%B2%A8%E8%BB%8A%E5%88%BA%E7%B9%A1%E8%80%81%E5%B8%BD-1-1', 'https://www.sunnu.co/products/%E9%B9%B9%E6%B0%B4%E9%9B%9E%EF%BD%9E%E9%B9%B9%E6%B0%B4%E9%B4%A8%EF%BD%9E%E7%B7%B9%E8%8A%B1%E4%B8%AD%E7%AD%92%E8%A5%AA', 'https://www.sunnu.co/products/%E9%B9%B9%E6%B0%B4%E9%9B%9E%E7%9F%AD%E8%A2%96%E4%B8%8A%E8%A1%A3'];
 (function () { var b = $('shopband'); b.onclick = function (e) { e.preventDefault(); var u = SHOP_URLS[Math.floor(Math.random() * SHOP_URLS.length)]; try { window.open(u, '_blank', 'noopener'); } catch (x) { } }; })();
 function freeResults(rk) {

@@ -132,7 +132,7 @@ var JScene = (function () {
   }
   function dust(g, list) { for (var i = 0; i < list.length; i++) { var p = list[i], a = 1 - p.age / p.life; if (a <= 0) continue; var r = Math.round(1 + p.age * 5); disc(g, Math.round(p.x), Math.round(p.y), r, a > 0.55 ? '#f1d3a8' : '#d9ab78'); } }
 
-  /* ===== 誇張版翹翹板場景（照集集特技村實景：紅屋頂店面、黃色招牌、高高的白色三角鐵架、白色長板配紅字） ===== */
+  /* ===== 誇張版翹翹板場景（紅屋頂店面、黃色招牌、高高的白色三角鐵架、白色長板配紅字） ===== */
   function ln(g, x0, y0, x1, y1, c, t) {
     var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
     for (var i = 0; i <= n; i++) { var x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; R(g, c, x, y, t || 1, t || 1); }

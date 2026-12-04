@@ -482,7 +482,7 @@ var DofuGame = (function () {
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointerup', pressUp); cv.addEventListener('pointercancel', pressUp); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); document.addEventListener('visibilitychange', vis);
 
     /* ——— 事件（音效與特效） ——— */
-    /* 孫女的台詞：影片字幕原句（使用者提供）。依「第幾碗、吃到幾成」出現，用影片字幕的白字黑框樣式顯示 */
+    /* 孫女的台詞。依「第幾碗、吃到幾成」出現，用白字黑框的字幕樣式顯示 */
     var LINES = [{ i: 0, at: 0.35, t: '豆花好綿哦' }, { i: 0, at: 0.85, t: '還沒吃完就想再來一碗了怎麼辦' }, { i: 1, at: 0.5, t: '深深著迷了怎麼辦' }, { i: 3, at: 0.12, t: '刷～～', wow: true }, { i: 3, at: 0.5, t: '就這樣在你口中融化' }, { i: 4, at: 0.3, t: '第一次吃豆花吃到續碗' }];
     function say(t, wow) { st.cap = { text: t, t: 0, dur: 2.6 }; if (wow) { st.wowT = 1.0; au.sfx('hey'); } }
     var TIPS = [null, ['吃太快會「撐」到', '看到雪花就停手'], ['先點掉碗上黑珠', '再繼續吃豆花'], ['海鷗俯衝時點牠', '被搶走會退步'], ['小口只能吃一半', '按住吃鈕蓄力']];
@@ -550,7 +550,7 @@ var DofuGame = (function () {
       for (i = st.banners.length - 1; i >= 0; i--) { st.banners[i].age += dt; if (st.banners[i].age > st.banners[i].ttl) st.banners.splice(i, 1); }
       if (!st.ended && Math.random() < dt * 4) st.parts.push({ x: BOWL_X + (Math.random() - 0.5) * 56, y: BOWL_Y - 12 + Math.random() * 6, vx: (Math.random() - 0.5) * 3, vy: -3 - Math.random() * 3, g: 0, age: 0, life: 1.1, c: '#d8f1ff', s: Math.random() < 0.4 ? 2 : 1, steam: true });
       if (S.boost > 0 && Math.random() < dt * 14) st.parts.push({ x: BOWL_X + (Math.random() - 0.5) * 50, y: BOWL_Y - 6 + (Math.random() - 0.5) * 10, vx: 0, vy: -20, g: -10, age: 0, life: 0.7, c: Math.random() < 0.5 ? '#ffd95a' : '#fff6dc', s: 2 });
-      if (st.ended) { st.endT += dt; if (!st.reveal && st.endT > 0) { st.reveal = true; st.revT = 0; } if (st.reveal) st.revT += dt;   /* 結束後立刻自動跳出結算（使用者要 0 秒） */ if (!st.reported && st.reveal && st.revT > 6.0) { st.reported = true; if (o.onEnd) { try { o.onEnd(S.result); } catch (e) { if (window.console) console.error(e); } } } }
+      if (st.ended) { st.endT += dt; if (!st.reveal && st.endT > 0) { st.reveal = true; st.revT = 0; } if (st.reveal) st.revT += dt;   /* 結束後立刻自動跳出結算 */ if (!st.reported && st.reveal && st.revT > 6.0) { st.reported = true; if (o.onEnd) { try { o.onEnd(S.result); } catch (e) { if (window.console) console.error(e); } } } }
     }
 
     /* ——— 繪圖：背景 ——— */

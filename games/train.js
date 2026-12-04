@@ -90,7 +90,7 @@ var TrainSim = (function () {
 })();
 
 /* ---- train_scene.js ---- */
-/* 冷門列車駕駛：場景繪製（頂埔火車站：台灣鄉間小站風格）。世界座標＝公尺，畫面 1 公尺＝PPM 像素。
+/* 冷門列車駕駛：場景繪製（頂埔火車站）。世界座標＝公尺，畫面 1 公尺＝PPM 像素。
    只負責畫，不碰規則。所有位置都由 dist（車頭離停車線的距離）換算，所以停車線不會亂跳。 */
 var TScene = (function () {
   var PPM = 5, INK = '#1b1712';
@@ -311,7 +311,7 @@ var TScene = (function () {
     }
   }
 
-  /* ——— 各站附近的小景物（依該站實際環境：頂埔＝平交道、順天府、釣魚池；石城＝觀景平台、舊月台圓柱；龜山＝梗枋漁港） ——— */
+  /* ——— 各站附近的小景物（頂埔＝平交道、順天府、釣魚池；石城＝觀景平台、舊月台圓柱；龜山＝梗枋漁港） ——— */
   function temple(g, x, baseY) {   /* 順天府：紅牆、兩層橘瓦、翹角屋脊 */
     R(g, '#b03a2c', x, baseY - 14, 38, 14); R(g, '#8c2a20', x + 15, baseY - 12, 8, 12); R(g, '#f2c230', x + 17, baseY - 10, 4, 8); R(g, '#f2c230', x + 3, baseY - 10, 6, 3); R(g, '#f2c230', x + 29, baseY - 10, 6, 3);
     R(g, '#e08a2c', x - 4, baseY - 20, 46, 6); R(g, '#f4b04a', x - 4, baseY - 20, 46, 1); R(g, '#c86a1c', x - 4, baseY - 15, 46, 1);
@@ -476,7 +476,7 @@ var TScene = (function () {
       clk(q[4], cxp, cyp, 11, tc, 'center', false);
     }
     if (!stn || !stn.name || !stn.signPos) return; var sw2 = stn.name.length * 11 + 12, sxc = stn.signPos[0], syb = stn.signPos[1], x0 = sxc - sw2 / 2;
-    /* 臺鐵風格的站名牌：白底、藍框、藍色大字（照實景），下面兩根小支架 */
+    /* 站名牌：白底、藍框、藍色大字，下面兩根小支架 */
     R(g, INK, x0 + 3, syb - 6, 4, 7); R(g, INK, x0 + sw2 - 7, syb - 6, 4, 7); R(g, '#59606a', x0 + 4, syb - 5, 2, 5); R(g, '#59606a', x0 + sw2 - 6, syb - 5, 2, 5);
     R(g, INK, x0 - 1, syb - 25, sw2 + 2, 20); R(g, '#ffffff', x0, syb - 24, sw2, 18); R(g, '#1f5aa8', x0, syb - 24, sw2, 1); R(g, '#1f5aa8', x0, syb - 7, sw2, 1); R(g, '#1f5aa8', x0, syb - 24, 1, 18); R(g, '#1f5aa8', x0 + sw2 - 1, syb - 24, 1, 18);
     clk(stn.name, sxc, syb - 15, 11, '#1f5aa8', 'center', false);
@@ -498,7 +498,7 @@ var TScene = (function () {
 /* 冷門列車駕駛：合成音效（不用任何錄音檔，沒有版權問題）。目標是「開電聯車」的聲音：
    ・車輪過鋼軌接縫的「喀噠、喀噠」節奏（依實際行駛距離，所以車越快越密、停下就停）
    ・轉向架軸距造成的四連拍：ta-ta……ta-ta
-   ・不放馬達嗡聲、怠速低音（使用者嫌吵）：只留輪軌、風、空氣煞車、鳴笛、提示音
+   ・不放馬達嗡聲、怠速低音：只留輪軌、風、空氣煞車、鳴笛、提示音
    ・各車種輪軌特性（長焊軌的高鐵很輕、阿里山窄軌接縫密、蒸汽車有噴汽節奏、黃金列車只有風切）
    ・場景環境音：市區遠處車流、海岸浪聲與海鷗、山林風與鳥鳴、田野蟲鳥；夜晚改成蟋蟀與蛙鳴
    ・鋼軌隆隆聲與風切聲（隨速度變大）
@@ -650,7 +650,7 @@ var TrainGame = (function () {
   var ARROW = ['....kk......', '....kRk.....', '....kRRk....', 'kkkkkRRRk...', 'kRrrRRRRRk..', 'kRRRRRRRRRk.', 'kRRRRRRRRk..', 'kkkkkRRRk...', '....kRRk....', '....kRk.....', '....kk......'];
   var HUMOR = { god: '你是不是台鐵退休的？', great: '站長都想跟你握手。', ok: '阿公阿嬤應該還算滿意。', close: '乘客有點暈，但平安到站。', short: '阿嬤還要走一段路啦！', over: '喂！車站已經過了！', time: '司機員，今天不用上班嗎？' };
 
-  var PERF = { emu3000: [1.25, 1.2, 95, 1.1], puyuma: [1.3, 1.25, 95, 1.1], n700: [1.8, 1.5, 300, 1.35], n700st: [2.0, 1.6, 300, 1.4], gold: [2.2, 1.8, 400, 1.5], steam: [0.6, 0.85, 55, 1], funny: [0.7, 0.9, 35, 1.25] };   /* [加速倍率, 煞車倍率, 最高時速 km/h, 停車判定放寬倍率]：速度越快同樣的反應誤差跑越遠，判定也放寬一些（普通電聯車 80 km/h＝1）。真實營運速度（普悠瑪與 EMU3000 130、高鐵 300）打約 7 折＝95／218 */
+  var PERF = { emu3000: [1.25, 1.2, 95, 1.1], puyuma: [1.3, 1.25, 95, 1.1], n700: [1.8, 1.5, 300, 1.35], n700st: [2.0, 1.6, 300, 1.4], gold: [2.2, 1.8, 400, 1.5], steam: [0.6, 0.85, 55, 1], funny: [0.7, 0.9, 35, 1.25] };   /* [加速倍率, 煞車倍率, 最高時速 km/h, 停車判定放寬倍率]：速度越快同樣的反應誤差跑越遠，判定也放寬一些（普通電聯車 80 km/h＝1）。普悠瑪與 EMU3000 上限 95、高鐵 218 */
   var TS = 0.75;   /* 列車縮放：窄螢幕才放得下車頭加車身 */
   var NOWHEEL = { puyuma: 1, emu3000: 1, n700: 1, n700st: 1, gold: 1 };   /* 沒有車輪的車：車身貼著鐵軌，圖高只算到 27 */
   var STARTD = {};   /* 個別車站的起點距離（目前都用預設） */
@@ -689,7 +689,7 @@ var TrainGame = (function () {
     function routeKey() { return 'sunnuTrainRouteBest_' + (ROUTE ? ROUTE.id : '') + '_' + diffKey; }
     function routeBest() { try { return JSON.parse(localStorage.getItem(routeKey())) || { score: 0, stops: 0 }; } catch (e) { return { score: 0, stops: 0 }; } }
     function buildRoute() {
-      var lines = [], at = Math.round(Math.max(300 * GF, GF > 4 ? 1700 : 0)), bounds = [];   /* 第一站在 300 公尺外；站與站的距離依真實公里數縮放（260–480 公尺） */
+      var lines = [], at = Math.round(Math.max(300 * GF, GF > 4 ? 1700 : 0)), bounds = [];   /* 第一站在 300 公尺外；站與站的距離依公里數縮放（260–480 公尺） */
       ROUTE.stations.forEach(function (s, i) { if (i) at += Math.max(GF > 4 ? 1700 : 0, Math.max(260, Math.min(480, Math.round(Math.abs((s.km || 0) - (ROUTE.stations[i - 1].km || 0)) * 28))) * GF); lines.push(at);   /* 賽博列車：站距至少 1700 公尺，才有空間衝到 240 再煞停 */ });
       lines.forEach(function (l, i) { bounds.push(i < lines.length - 1 ? (l + lines[i + 1]) / 2 : 1e9); });
       return { lines: lines, bounds: bounds, totalLen: at + 160 };
