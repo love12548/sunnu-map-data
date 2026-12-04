@@ -301,23 +301,8 @@ button:focus-visible{outline:3px solid #2a7fff;outline-offset:2px}
 body.role-driver #rb,body.role-driver #tb{display:none}
 #coop{margin:8px 0;padding:8px 10px;background:#fff;border:2px solid var(--ink);border-radius:10px;font-size:13px;line-height:1.5}
 #coop #coopst{font-weight:900;font-size:15px}#coop code{display:block;margin-top:2px;font:700 13px ui-monospace,Menlo,monospace;word-break:break-all;-webkit-user-select:text;user-select:text}
-body.role-nav #app{grid-template-rows:minmax(0,34%) minmax(0,1fr)}
-@media (orientation:landscape){body.role-nav #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(380px,46%)}}
+body.role-nav #panel{display:none}
 body.role-nav #calls,body.role-nav #util,body.role-nav #tb,body.role-nav #pos,body.role-nav #combo,body.role-nav #gear{display:none}
-body.role-nav #trip{padding:6px 10px}
-body.role-nav .r{grid-template-columns:70px 118px 1fr;min-height:92px}
-body.role-nav .r .km{font-size:20px}body.role-nav .r .dm{font-size:30px;padding-top:10px}body.role-nav .r .dm small{font-size:13px}
-body.role-nav .r canvas{width:108px;height:80px}
-body.role-nav .r .t{font-size:26px}body.role-nav .r .t .cp{font-size:16px}
-body.role-nav .r .t .act{font:800 17px/1.25 system-ui;color:#1d6a2c;margin-top:2px}
-body.role-nav .r.first{min-height:112px}body.role-nav .r.first .t{font-size:34px}body.role-nav .r.first .t .act{font-size:21px}
-body.role-nav #rb{flex-direction:column}
-body.role-nav .r.second{border-color:#b3975b;background:#f7eed3}
-body.role-nav .r .sequence{display:block;color:#62451b;font:800 12px/1.2 system-ui}
-#book-receipt{display:none}
-body.role-nav #book-receipt:not(:empty){display:block;padding:5px 9px;border-radius:6px;background:#d9efd6;color:#235b2c;font:800 14px/1.2 system-ui}
-body.role-nav #book-receipt[data-tone="bad"]{background:#f8d9cc;color:#892a19}
-@keyframes sn{to{background:#ffb866}}body.role-nav .r.soon{background:#ffd9a0;border-color:#d4541a;animation:sn .35s infinite alternate}body.role-nav .r.soon .dm{color:#c8361e}
 .rf .r.soon{animation:none!important}
 #pick{margin:6px 0 8px;padding:8px 10px;background:#fff;border:2px solid var(--ink);border-radius:10px;font-size:13px;line-height:1.5;text-align:center}#pick div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}#pick button{font:900 15px system-ui;padding:9px 14px;background:var(--yel)}#pick span{font-size:12px;opacity:.75}
 #coop #coopcode{font-size:15px;font-weight:900}#coop #coopcode b{font:900 30px/1.1 ui-monospace,Menlo,monospace;letter-spacing:4px;color:var(--red)}
@@ -433,7 +418,6 @@ body.running.drv:not(.role-driver) #cue.driver-pace{display:grid}
 #focusb::after{content:'';display:block;height:3px;background:#a3422d;margin-top:5px;transform:scaleX(var(--remaining,1));transform-origin:left}
 #rows{background:#dce3d1;box-shadow:none}
 .r.first{border-color:#c78145;background:#fff2d3}
-body.role-nav .r.soon{animation:none;background:#fff2d3;border-color:#bb7436}
 #bd{max-width:min(66%,430px);border:1px solid #819787;font-size:14px;background:#f7f2e7}
 body:not(.running):not(.role-nav) #panel{display:none}
 body:not(.running):not(.role-nav) #app{grid-template: minmax(0,1fr) / minmax(0,1fr)}
@@ -453,10 +437,6 @@ body:not(.running):not(.role-nav) #app{grid-template: minmax(0,1fr) / minmax(0,1
  #cue-state{font-size:12px}
  body.role-nav #ovl{padding:8px;align-items:center}
  body.role-nav #ovl .c{padding:10px}
- body.role-nav .r{grid-template-columns:51px 72px minmax(0,1fr)}
- body.role-nav .r canvas{width:64px;height:52px}
- body.role-nav .r.first .t{font-size:23px}body.role-nav .r .t{font-size:19px}
- body.role-nav .r .t .act,body.role-nav .r.first .t .act{font-size:14px}
 }
 @media (pointer:coarse){#calls button kbd{display:none}}
 @media (pointer:fine) and (orientation:landscape){
@@ -782,7 +762,7 @@ var iv=setInterval(L.tick,250)})();</script>
  </div>
  <div id="panel">
   <div id="trip"><div><small>總里程 km</small><div class="o" id="odo">0.00</div></div><div class="pt"><small>區間 km</small><div class="o" id="part">0.00</div></div><div class="cap"><small>CAP</small><div id="cap">000°</div></div></div>
-  <div id="rb"><div id="book-receipt" role="status"></div><div id="rows"></div></div>
+  <div id="rb"><div id="rows"></div></div>
   <div id="tb" style="display:none"><div class="z">現在喊！</div><span class="m" id="mk">⚠</span></div>
   <div id="calls"><button data-c="L">左轉</button><button data-c="S">直走</button><button data-c="B" class="b">衝！</button><button data-c="W" class="w">小心</button><button data-c="R">右轉</button></div>
   <div id="drive-controls" role="group" aria-label="駕駛操作">
@@ -1259,7 +1239,7 @@ const cv=$('cv'),R=new T.WebGLRenderer({canvas:cv,antialias:!(COARSE&&FINE),powe
 // 晴天賽段途中可能下起陣雨（同一個 seed 結果一樣；?shower 強制、?noshower 關閉）
 const SHOWER=WX==='clear'&&!CUP&&!JUNGLE&&!Q.has('noshower')&&(Q.has('shower')||((SEEDV*2654435761)>>>0)%100<55)?{f:Q.has('shower')?.1:.3+(((SEEDV*40503)>>>0)%1000)/1000*.3}:null;
 // 手機路書以固定倍率繪製，賽道可獨立調低解析度。
-R.setPixelRatio(ROLE==='nav'?1:Math.min(devicePixelRatio,COARSE?1.75:2));R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=WXP.ex;
+R.setPixelRatio(Math.min(devicePixelRatio,COARSE?1.75:2));R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=WXP.ex;
 const BAKED_SHADOWS=COARSE&&!NOOPT,NOSHADOW=Q.has('noshadow');
 R.shadowMap.enabled=!BAKED_SHADOWS&&!NOSHADOW;R.shadowMap.type=T.PCFShadowMap;
 const sc=new T.Scene();const FOG=new T.Color(WXP.fog);sc.fog=new T.FogExp2(FOG,WXP.d);sc.background=FOG;
@@ -1346,6 +1326,8 @@ const STRETCHES=(()=>{let a=(SEEDV*2654435761)>>>0;const r=()=>{a=(a+0x6D2B79F5)
  for(const z of STRETCHES)for(let s=z.s-6;s<=z.s+z.len+6;s+=6)for(let d=z.k==='rubber'?7:6;d<=(z.k==='rubber'?33:17);d+=6){clr(s,d,4.6);clr(s,-d,4.6)}
  for(const h of LANES)for(let s=h.s-16;s<=h.s+8;s+=5)for(const d of [-6.5,6.5])clr(s,d,3)}
 const inClear=(x,z)=>CLEARZ.some(c=>(x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<c.r*c.r);
+/* 起點展示區（開始畫面）半徑 18 m 內不放小草叢與野花 */
+const PREP_YARD=at(MAIN,8),inPrepYard=(x,z)=>(x-PREP_YARD.x)**2+(z-PREP_YARD.z)**2<18*18;
 let TG;
 (function terrain(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const P of PATHS)for(const p of P.pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
  const M=300;let ST=5;x0-=M;z0-=M;x1+=M;z1+=M;ST=Math.max(5,Math.ceil(Math.sqrt((x1-x0)*(z1-z0)/380000)));const GX=Math.ceil((x1-x0)/ST)+1,GZ=Math.ceil((z1-z0)/ST)+1,N=GX*GZ;
@@ -1783,6 +1765,7 @@ function chunkCull(x,z){
  if(BAKED_SHADOWS&&!NOSHADOW)for(const [trees,height,radius,stride] of [[ced,6.8,4.9,1],[brd,4.8,4.7,1],[aca,4,4.2,1],[aut,5.6,5,1],[cac,5,4,1],[bam,5.6,4,4],[snc,5.6,4,1]]){
   for(let i=0;i<trees.length;i+=stride){const p=trees[i];if(!inClear(p.x,p.z)&&!onBranch(p.x,p.z,4.6))addStaticShade(p.x,p.y,p.z,height*p.s,radius*p.s,RAINY?.15:.48)}
  }
+ for(const l of [fern,bush,...flw])for(let i=l.length-1;i>=0;i--)if(inPrepYard(l[i].x,l[i].z))l.splice(i,1);
  inst(cedarG,ced);inst(broadG,brd);inst(acaG,aca);inst(autG,aut);inst(bushG,bush,{shadow:false});flw.forEach((l,i)=>inst(flwG[i],l,{shadow:false}));inst(hayG,hay);inst(fernG,fern,{shadow:false});inst(bambooG,bam);inst(rockG,rk);inst(postG,posts,{shadow:false});const palmMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true,side:T.DoubleSide});inst(palmG,cac,{mt:palmMat});inst(palmG,cacF,{shadow:false,mt:palmMat});inst(snowCedarG,snc);inst(snowCedarG,sncF,{shadow:false});inst(sandRockG,srk);inst(snowRockG,snr)})();
 
 
@@ -2240,17 +2223,20 @@ function kidHands(book){
   add(new T.SphereGeometry(.05,16,12),shirt,X(.234),-.222,.104);
  }
 }
-const noteP=e=>{if(!e.np){const d=document.createElement('div');d.innerHTML=noteHTML(e);const a=d.querySelector('.dg'),b=d.querySelector('.cp');e.np=[a?a.textContent:d.textContent,b?b.textContent:'']}return e.np};
+const noteP=e=>{if(!e.np){const d=document.createElement('div');d.innerHTML=noteHTML0(e);const a=d.querySelector('.dg'),b=d.querySelector('.cp');e.np=[a?a.textContent:d.textContent,b?b.textContent:'']}return e.np};
 function bkChip(g,x,y,lab,state,w=82,h=42,fs=26){const col=state==='ok'?'#2a8a3a':state==='bad'?'#c8361e':'#9a8a6a';g.save();g.lineWidth=4;g.strokeStyle=col;if(state==='no')g.setLineDash([6,5]);g.fillStyle=state==='ok'?'#d9f2d4':state==='bad'?'#f6d6cf':'rgba(255,255,255,.4)';g.beginPath();g.roundRect(x,y,w,h,8);g.fill();g.stroke();g.setLineDash([]);g.fillStyle=col;g.font='900 '+fs+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(lab+(state==='ok'?' ✓':state==='bad'?' ✗':' ？'),x+w/2,y+h/2+1,w-6);g.restore()}
 function bkCombo(g,e,y,H,d,hot){const cb=e.cb,tn=cb.c.side==='L'?'左轉':'右轉';
- g.fillStyle=hot?'#fff3c4':'#fbf4e0';g.fillRect(8,y,496,H);g.strokeStyle=hot?'#e0a800':'#b9a77f';g.lineWidth=hot?9:4;g.strokeRect(8,y,496,H);
+ bkPaper(g,y,H,d,hot);
  g.textAlign='left';g.textBaseline='middle';g.fillStyle='#1d1a16';
  g.font='900 58px ui-monospace,Menlo,monospace';g.fillText(d==null?'—':String(d),20,y+H*.4,138);g.font='700 24px system-ui';g.fillStyle='#7a6a4a';g.fillText('公尺',24,y+H*.8);
   const tc=e.el.children[1]&&e.el.children[1].firstChild;if(tc)g.drawImage(tc,166,y+(H-112)/2,150,112);
   g.fillStyle='#c8361e';g.font='900 33px system-ui';g.fillText(hazardName(cb.h)+'→'+tn,330,y+H*.2,176);
+ if(ROLE==='nav'){bkAct(g,e,y,H);return}
  bkChip(g,330,y+H*.4,tn,cb.wrong?'bad':cb.turn?'ok':'no');bkChip(g,420,y+H*.4,'小心',cb.slow?'ok':'no');
  g.fillStyle='#5a4a2a';g.font='700 22px system-ui';g.fillText(cb.turn||cb.slow?'已收到，夾褲會照辦':'提前喊，夾褲會記住',330,y+H*.86,176);
 }
+function bkAct(g,e,y,H){const a=navAct(e);if(!a)return;g.fillStyle='#d9efd6';g.beginPath();g.roundRect(146,y+H*.7,350,H*.27,10);g.fill();g.fillStyle='#14501f';g.font='900 32px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(a,321,y+H*.835+1,336);g.textAlign='left'}
+function bkPaper(g,y,H,d,hot){const soon=ROLE==='nav'&&hot&&d!=null&&d<Math.max(130,S.v*5);g.fillStyle=soon?'#ffd9a0':hot?'#fff3c4':'#fbf4e0';g.fillRect(8,y,496,H);g.strokeStyle=soon?'#d4541a':hot?'#e0a800':'#b9a77f';g.lineWidth=hot?9:4;g.strokeRect(8,y,496,H)}
 function chipOf(e){if(e.type==='fin')return null;
  if(e.type==='corner'&&e.o.tight&&!ROLE&&!DRV.on){
   const c=e.o;
@@ -2263,11 +2249,11 @@ function chipOf(e){if(e.type==='fin')return null;
  if(LANE.includes(e.type))return e.h.line?[NAME[e.h.line],'ok']:['左／右？','no'];
  if(e.type==='river'){const h=e.h;return!h.line?['左／右？','no']:!(h.lock)?['小心','no']:[h.line==='L'?'淺灘':'深水','ok']}
  if(e.h){const h=e.h;return['小心',(h.lock||S.notes.some(n=>n.type==='warn'&&n.h===h.id))?'ok':'no']}return null}
-function bkRow(g,e,y,H,d,hot){if(e.type==='combo'){bkCombo(g,e,y,H,d,hot);return}g.fillStyle=hot?'#fff3c4':'#fbf4e0';g.fillRect(8,y,496,H);g.strokeStyle=hot?'#e0a800':'#b9a77f';g.lineWidth=hot?9:4;g.strokeRect(8,y,496,H);
+function bkRow(g,e,y,H,d,hot){if(e.type==='combo'){bkCombo(g,e,y,H,d,hot);return}bkPaper(g,y,H,d,hot);
  g.textAlign='left';g.textBaseline='middle';g.fillStyle='#8a7a5a';g.font='800 22px ui-monospace,Menlo,monospace';if(e.s!=null)g.fillText((e.s/1000).toFixed(2)+' km',20,y+20,138);g.fillStyle='#1d1a16';g.font='900 58px ui-monospace,Menlo,monospace';g.fillText(d==null?'—':String(d),20,y+H*.4,138);g.font='700 24px system-ui';g.fillStyle='#7a6a4a';g.fillText('公尺',24,y+H*.8);
  const tc=e.el.children[1]&&e.el.children[1].firstChild;if(tc)g.drawImage(tc,166,y+(H-112)/2,150,112);
- const [a,b]=noteP(e);g.fillStyle='#c8361e';g.font='900 50px system-ui';g.fillText(a,326,y+H*.34,180);g.fillStyle='#5a4a2a';g.font='700 32px system-ui';g.fillText(b,326,y+H*.8,180);
- const ch=chipOf(e);if(ch)bkChip(g,330,y+H*.47,ch[0],ch[1],118,34,22);
+ const [a,b]=noteP(e),nav=ROLE==='nav';g.fillStyle='#c8361e';g.font='900 50px system-ui';g.fillText(a,326,y+H*(nav?.26:.34),180);g.fillStyle='#5a4a2a';g.font='700 32px system-ui';g.fillText(b,326,y+H*(nav?.53:.8),180);
+ if(nav)bkAct(g,e,y,H);else{const ch=chipOf(e);if(ch)bkChip(g,330,y+H*.47,ch[0],ch[1],118,34,22)}
  if(e.link){g.fillStyle='#c8361e';g.fillRect(440,y+6,58,40);g.fillStyle='#fff8e6';g.font='900 30px system-ui';g.textAlign='center';g.fillText('接',469,y+27);g.textAlign='left'}
  if(e.smudge){g.fillStyle='rgba(122,82,40,.93)';for(const [x,dy,rx,ry] of [[250,.42,118,.34],[372,.62,132,.3],[430,.3,70,.26]]){g.beginPath();g.ellipse(x,y+H*dy,rx,H*ry,.12,0,7);g.fill()}g.fillStyle='#fff3d7';g.font='900 38px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('☕ 糊掉了・看路',340,y+H*.5,300)}
 }
@@ -2567,10 +2553,8 @@ function noteHTML0(e){switch(e.type){case'river':return'<span class="dg">渡河�
 const HSPD={river:22,pit:27,jump:34,ford:20,blind:26,rock:28,chick:24,mud:36,rollers:31,ice:30,dune:30,falls:40,crest:19,narrow:17,bridge:11,village:14,paddy:13};
 const kmhOf=m=>Math.floor((m+2.5)*3.6/5)*5;
 function navAct(e){const t=e.type;if(e.h&&e.h.skin==='cane')return'減速靠左，讓對向甘蔗車';if(t==='paddy')return'路窄兩邊水田，先說小心慢慢過';if(t==='climb')return'坡腳大喊「衝！」';if(LANE.includes(t))return e.h.open==='L'?'走左邊':'走右邊';if(t==='crest')return'到坡頂前先說小心';if(t==='narrow')return'先說小心，減速貼中線';if(t==='bridge')return'先說小心，慢慢過橋';if(t==='village')return'限速 50，先說小心';if(t==='river')return'看水勢選邊；先說小心';if(t==='fork'&&e.f.kind==='B')return'';if(t==='fork'&&e.f.capHid)return'看羅盤卡，喊度數最接近的方向';if(t==='fork')return{L:'走左邊',R:'走右邊',S:'直走'}[e.f.side]||'';if(t==='corner')return'先減速再進彎';if(t==='combo')return`先減速過${hazardName(e.cb.h)}，接著轉`;if(e.h?.skin==='cow')return'小心，先讓牛群過';if(t==='rock'||t==='chick')return e.h.id%2?'靠左閃':'靠右閃';if(t==='falls')return'油門踩到底，160 以上有獎勵';return HSPD[t]?`時速 ${kmhOf(HSPD[t])} 以下`:''}
-function noteHTML(e){const h=noteHTML0(e);if(ROLE!=='nav')return h;const a=navAct(e);return a?h+`<span class="act">${a}</span>`:h}
 function makeBookRow(e){const r=document.createElement('div');r.className='r';
- r.innerHTML=`<div class="km"><div class="dm"></div></div><div></div><div class="t">${noteHTML(e)}</div>`;r.children[1].appendChild(tulip(e));e.el=r;e.dm=r.querySelector('.dm');
- if(ROLE==='nav'){const tag=document.createElement('span');tag.className='sequence';r.lastElementChild.prepend(tag);e.sequence=tag}
+ r.innerHTML=`<div class="km"><div class="dm"></div></div><div></div><div class="t">${noteHTML0(e)}</div>`;r.children[1].appendChild(tulip(e));e.el=r;e.dm=r.querySelector('.dm');
 }
 ENT.forEach(makeBookRow);
 const mainS=()=>{
@@ -2578,7 +2562,7 @@ const mainS=()=>{
  const p=PATHS[S.path];
  return p.kind==='alt'?lerp(p.fork.s,p.fork.merge,clamp(S.s/p.len,0,1)):p.fork.s
 };
-const ROWS=()=>ROLE==='nav'?Math.max(3,Math.floor(($('rows').clientHeight+3)/98)):matchMedia('(orientation:landscape)').matches?Math.max(2,Math.floor(($('rows').clientHeight+3)/72)):2;
+const ROWS=()=>matchMedia('(orientation:landscape)').matches?Math.max(2,Math.floor(($('rows').clientHeight+3)/72)):2;
 let bookIdx=-1;
 let hpMark=100;
 function bookResult(e){if(e.type==='fin')return null;
@@ -2605,11 +2589,10 @@ function updateBook(){const i=bookPosition(),n=ROWS();
    }
    if(r&&e.el.parentNode===box){gh=e.el.offsetHeight+3;if(!(RM||RF)){ghost=e.el.cloneNode(true);ghost.className='r ghost';{const oc=e.el.querySelectorAll('canvas'),gc=ghost.querySelectorAll('canvas');gc.forEach((c,j)=>{c.getContext('2d').drawImage(oc[j],0,0)})}const st=document.createElement('div');st.className=r[1]==='x'?'strike':'stamp '+r[1];st.textContent=r[0];ghost.appendChild(st);if(r[1]==='x')st.animate([{transform:'translateY(-50%) rotate(-1.5deg) scaleX(0)'},{transform:'translateY(-50%) rotate(-1.5deg) scaleX(1)'}],{duration:90,easing:'cubic-bezier(.1,.9,.2,1)',fill:'both'})}}}
   bookIdx=i;S.part=0;hpMark=S.hp;box.textContent='';
-  for(let k=i;k<Math.min(ENT.length,i+n);k++){const e=ENT[k];e.el.classList.toggle('first',k===i);e.el.classList.toggle('second',k===i+1);if(e.sequence)e.sequence.textContent=k===i?'現在':k===i+1?'下一筆':'';box.appendChild(e.el)}
+  for(let k=i;k<Math.min(ENT.length,i+n);k++){const e=ENT[k];e.el.classList.toggle('first',k===i);e.el.classList.toggle('second',k===i+1);box.appendChild(e.el)}
   if(ghost&&box.animate){box.appendChild(ghost);ghost.animate([{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)',offset:.55},{opacity:0,transform:'translateX(36px)'}],{duration:1000,easing:'ease-in'}).onfinish=()=>ghost.remove();
    for(let k=i;k<Math.min(ENT.length,i+n);k++)ENT[k].el.animate([{transform:`translateY(${gh}px)`},{transform:'translateY(0)'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})}}
- for(let k=i;k<Math.min(ENT.length,i+n);k++){const d=Math.max(0,Math.round(bookTargetS(ENT[k])-S.s));ENT[k].dm.innerHTML=S.path===0?d+'<small>公尺</small>':'—';if(ROLE==='nav')ENT[k].el.classList.toggle('soon',k===i&&S.path===0&&d<Math.max(130,S.v*5))}
- if(ROLE==='nav'){const e=$('book-receipt'),r=currentReceipt(),text=r?.text||'';if(e.textContent!==text)e.textContent=text;e.dataset.tone=r?.tone||''}
+ for(let k=i;k<Math.min(ENT.length,i+n);k++){const d=Math.max(0,Math.round(bookTargetS(ENT[k])-S.s));ENT[k].dm.innerHTML=S.path===0?d+'<small>公尺</small>':'—'}
 }
 function drawRB(){bookIdx=-1;hpMark=S.hp;updateBook()}
 function nextEvt(wc){if(S.path!==0||S.rev)return null;let b=null;for(const f of FORKS)if(!S.decided[f.id]&&f.s>S.s-1&&(!b||f.s<b.s))b={s:f.s,kind:'fork',o:f};for(const h of HZ)if(!h.passed&&h.skin!=='multi'&&(!h.surprise||h.rev)&&h.s>S.s-1&&(!b||h.s<b.s))b={s:h.s,kind:'warn',o:h};if(wc){const c=nextCorner();if(c&&(!b||c.s0<b.s))b={s:c.s0,kind:'corner',o:c}}
@@ -5500,7 +5483,7 @@ function render(dt){
   cam.rotation.y+=finAnim*(dv?-.22:.42);
   cam.rotation.x+=finAnim*.04;
  }
- {const on=!dv&&ROLE!=='nav';BOOK.visible=on;if(TRIPG)TRIPG.visible=!on;{const hw=on||dv;if(hw!==BKG.hw){BKG.hw=hw;document.body.classList.toggle('hb',hw);resize()}}BKG.on=on;if(on){{const f0=80,k=Math.tan(cam.fov*Math.PI/360)/Math.tan(f0*Math.PI/360),cx=cam.position.x,cy=cam.position.y,bx=(portrait?.095:.51)-clamp(S.lat,-30,30)*.0006,by=(portrait?1.245:1.24)+S.susp*.1-finAnim*.32;BOOK.scale.setScalar((portrait?clamp(cv.clientWidth/cv.clientHeight*1.12,.48,.70):.98)*k);BOOK.position.set(cx+(bx-cx)*k,cy+(by-cy)*k,portrait?-.20:-.36)};BOOK.rotation.set(-.55+S.susp*.3-finAnim*.35,Math.sin(t*2.3)*.01,Math.sin(t*1.7)*.008);drawBook(dt)}}
+ {const on=!dv;BOOK.visible=on;if(TRIPG)TRIPG.visible=!on;{const hw=on||dv;if(hw!==BKG.hw){BKG.hw=hw;document.body.classList.toggle('hb',hw);resize()}}BKG.on=on;if(on){{const f0=80,k=Math.tan(cam.fov*Math.PI/360)/Math.tan(f0*Math.PI/360),cx=cam.position.x,cy=cam.position.y,bx=(portrait?.095:.51)-clamp(S.lat,-30,30)*.0006,by=(portrait?1.245:1.24)+S.susp*.1-finAnim*.32;BOOK.scale.setScalar((portrait?clamp(cv.clientWidth/cv.clientHeight*1.12,.48,.70):.98)*k);BOOK.position.set(cx+(bx-cx)*k,cy+(by-cy)*k,portrait?-.20:-.36)};BOOK.rotation.set(-.55+S.susp*.3-finAnim*.35,Math.sin(t*2.3)*.01,Math.sin(t*1.7)*.008);drawBook(dt)}}
  if(!dogRequested&&!dv&&S.state!=='ready')loadDriverDog();
  DOG.visible=!CH.drv&&!dv;placeDrv(cv.clientWidth/Math.max(1,cv.clientHeight),ride,dv,PATHS[S.path]===MAIN&&!RF?HOOD_SHADE[clamp(S.s|0,0,MAIN.len)]:0,dt||0,t);if(TRIPG)TRIPG.position.x=dv?-.08:.34;
  fallTex.offset.y-=dt*1.7;{const tn=performance.now()/1000;for(const h of HZ)if(h.mist)h.mist.forEach(sp=>{const b=sp.userData.b;sp.position.y=b[0]+Math.sin(tn*1.3+b[1])*.3;sp.material.opacity=.4+Math.sin(tn*2+b[1])*.12})}
@@ -6848,7 +6831,7 @@ const FINEFX=FINE?(()=>{
  const place=(s,d)=>{const p=at(MAIN,s),x=p.x+Math.cos(p.th)*d,z=p.z+Math.sin(p.th)*d;return{x,z,y:Math.abs(d)<5.4?p.y-.25*(Math.abs(d)-3.4):hAt(x,z),th:p.th}};
  const clearOf=q=>!CLEARZ.some(c=>(c.x-q.x)**2+(c.z-q.z)**2<c.r*c.r*.25);
  // 路邊草叢、木樁：給速度感的近處參照物
- for(let s=40;s<MAIN.len-30;s+=1.5)for(const sd of [-1,1])if(rnd()<.62&&!busy(s)){const d=sd*(4.75+rnd()*rnd()*3.4),q=place(s+rnd(),d);if(clearOf(q))chunk(s).tuft.push({...q,k:.5+rnd()*rnd()*1.2,r:rnd()*6.28})}
+ for(let s=40;s<MAIN.len-30;s+=1.5)for(const sd of [-1,1])if(rnd()<.62&&!busy(s)){const d=sd*(4.75+rnd()*rnd()*3.4),q=place(s+rnd(),d);if(clearOf(q)){const t={...q,k:.5+rnd()*rnd()*1.2,r:rnd()*6.28};if(!inPrepYard(q.x,q.z))chunk(s).tuft.push(t)}}
  for(let s=60,n=0;s<MAIN.len-30;s+=5.5+rnd()*6,n++)if(!busy(s)){const sd=n%3?1:-1,q=place(s,sd*(4.95+rnd()*.5));if(clearOf(q))chunk(s).stake.push({...q,k:.8+rnd()*.35,r:rnd()*6.28})}
  // 村落燈：村裡密、路上疏
  for(let s=90,n=0;RAINY&&s<MAIN.len-40;n++){const vil=VILLAGES.some(h=>s>h.s-70&&s<h.s+(h.len||60)+70);if(!busy(s)){const sd=n%2?1:-1,q=place(s,sd*5.9);if(clearOf(q))chunk(s).lamp.push({...q,sd,s})}s+=vil?17:48+rnd()*22}
@@ -7578,13 +7561,49 @@ addEventListener('keydown',e=>{if(S.tyre){if(e.key===' '||e.key==='Enter'){e.pre
 }
 if(Q.has('dbghud'))$('dbg').style.display='block';
 S.tutOn=false
-/* ================= 本地雙人：駕駛只聽、副駕駛看路書用喊的（要用 源碼/rally_server.py 開） ================= */
+/* ================= 雙人：駕駛只聽、副駕駛看路書用喊的 ================= */
 const COOP={t:0,busy:false,nav:null,ok:null,sid:Math.random().toString(36).slice(2,10)};
 const NAVS={m:null,at:0,busy:false,sid:null,mode:''};
 const NF=['d','psi','v','y','bodyP','bodyR','susp','c','drift','skYaw','lat'];
+/* 傳輸：有 /_coop 伺服器（源碼/rally_server.py）就走伺服器；沒有就兩台裝置用 PeerJS 直接連，駕駛的 peer id 由配對碼組成 */
+const NET={mode:null,peer:null,conn:null,last:null,lastAt:0,navAt:0,tap:null,err:false,tries:0};
+NET.ready=fetch('/_coop/info',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return'http'}).catch(()=>'p2p').then(m=>NET.mode=m);
+const peerId=r=>'sunnu-rally-'+r;
+function peerLib(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
+function navLink(){const e=$('coopurl');if(!e)return;const u=location.origin+location.pathname+'?role=nav&room='+ROOM;e.textContent=u;e.parentNode.querySelectorAll('.cp-copy').forEach(b=>b.remove());copyBtn(e,u)}
+/* 駕駛：用配對碼當 id 等副駕駛連進來；id 被占用就稍後再試，試太多次換一組配對碼 */
+/* 對方裝置傳來的內容會顯示在畫面上，先拿掉字串裡的標籤符號 */
+function peerClean(d){try{return JSON.parse(JSON.stringify(d),(k,v)=>typeof v==='string'?v.replace(/[<>&"'`]/g,''):v)}catch(e){return null}}
+function p2pDriver(){peerLib().then(()=>{const open=()=>{const p=new Peer(peerId(ROOM));NET.peer=p;
+  p.on('open',()=>{NET.err=false;NET.tries=0;coopUi()});
+  p.on('connection',c=>c.on('open',()=>{if(NET.conn&&NET.conn!==c)NET.conn.close();NET.conn=c;NET.navAt=performance.now();try{c.send(coopMsg())}catch(x){}
+   c.on('data',d=>{NET.navAt=performance.now();if(d&&d.tap!=null)NET.tap=Number(d.tap)||0});c.on('close',()=>{if(NET.conn===c)NET.conn=null})}));
+  p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();if(++NET.tries>8){NET.tries=0;ROOM=String(1000+Math.floor(Math.random()*9000));try{const u=new URL(location.href);u.searchParams.set('room',ROOM);history.replaceState(null,'',u)}catch(x){}const b=document.querySelector('#coopcode b');if(b)b.textContent=ROOM;navLink()}setTimeout(open,1500);return}
+   if(e.type!=='peer-unavailable'){NET.err=true;coopUi()}});
+  p.on('disconnected',()=>setTimeout(()=>{if(!p.destroyed)p.reconnect()},2000))};open()}).catch(()=>{NET.err=true;coopUi()})}
+/* 副駕駛：連到駕駛的 id，斷了就每 1.5 秒重撥 */
+function p2pNav(){peerLib().then(()=>{const p=new Peer();NET.peer=p;
+  const dial=()=>{if(p.destroyed||!p.open)return;const c=NET.conn;if(c&&(c.open||performance.now()-c._t<6000))return;if(c)c.close();
+   const n=p.connect(peerId(ROOM),{reliable:true});n._t=performance.now();NET.conn=n;
+   n.on('data',d=>{const m=peerClean(d);if(!m)return;NET.last=m;NET.lastAt=performance.now()});n.on('close',()=>{if(NET.conn===n)NET.conn=null})};
+  p.on('open',()=>{NET.err=false;dial()});setInterval(dial,1500);
+  p.on('error',e=>{if(e.type==='peer-unavailable')NET.conn=null;else NET.err=true});
+  p.on('disconnected',()=>setTimeout(()=>{if(!p.destroyed)p.reconnect()},2000))}).catch(()=>{NET.err=true})}
+/* 選單輸入配對碼：先連上駕駛拿到賽道設定，再帶著設定開副駕駛頁，免得載入兩次 */
+function p2pJoin(c){const st=$('rooms');st.hidden=false;st.textContent='連線中…';$('rjoin').disabled=true;let p=null,done=0,to=0;
+ const fail=t=>{if(done)return;done=1;clearTimeout(to);st.textContent=t;$('rjoin').disabled=false;try{p&&p.destroy()}catch(e){}};
+ peerLib().then(()=>{p=new Peer();to=setTimeout(()=>fail('找不到配對碼 '+c+'。請確認駕駛畫面上的數字，駕駛要停在開始畫面。'),15000);
+  p.on('open',()=>{const n=p.connect(peerId(c),{reliable:true});n.on('data',d=>{if(done||!d||!d.seed)return;done=1;clearTimeout(to);p.destroy();
+   const u=new URL(location.href);u.search='';for(const [k,v] of [['role','nav'],['room',c],['seed',d.seed],['wx',d.wx],['day',d.day||1]])u.searchParams.set(k,v);if(d.short)u.searchParams.set('short','1');location.replace(u.toString())})});
+  p.on('error',e=>fail(e.type==='peer-unavailable'?'找不到配對碼 '+c+'。請確認駕駛畫面上的數字，駕駛要停在開始畫面。':'連線服務連不上，請確認網路後再試。'))}).catch(()=>fail('連線元件載入失敗，請重新整理。'))}
+addEventListener('pagehide',()=>{try{NET.peer&&NET.peer.destroy()}catch(e){}});
+/* 雙人時螢幕不自動關（只有 https 才有） */
+if(ROLE&&navigator.wakeLock){const wl=()=>{if(document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(()=>{})};wl();document.addEventListener('visibilitychange',wl)}
 function coopMsg(){const r=x=>Math.round((x||0)*1000)/1000;return{bw:BLOW.r&&!BLOW.r.blow.done&&BLOW.r.s-S.s<170&&BLOW.r.s>S.s?BLOW.r.blow.side:0,ty:S.tyre&&S.tyre.phase!=='stop'?[S.tyre.phase,r(S.tyre.p),S.tyre.step,Math.round(S.tyre.t)]:0,sid:COOP.sid,day:CUP?.day||1,seed:SEEDV,wx:WX,short:Q.has('short')?1:0,st:S.state,cnt:r(S.cnt),t:r(S.time),p:S.path,s:r(S.s),v:r(S.v),hp:Math.round(S.hp),air:S.air?1:0,rev:S.rev?1:0,bog:S.bog?(S.bog.pull===undefined?1:2):0,bt:S.boostT>0?1:0,fl:S.flow?1:0,dec:S.decided,ok:S.ok?1:0,rk:S.rank,lost:S.stats.lost||0,pits:S.stats.pits||0,bogs:S.stats.mudBogs||0,tows:S.stats.mudTows||0,swap:COOP.swap||0,el:ELE?[ELE.st,+ELE.u.toFixed(3),+ELE.t.toFixed(2)]:0,rl:RIVERS.map(h=>h.line||''),...Object.fromEntries(NF.filter(f=>f!=='v').map(f=>[f,r(S[f])]))}}
-window.swapCoop=()=>{if(ROLE!=='driver')return;COOP.swap=1;fetch('/_coop/state'+COOPQ,{method:'POST',body:JSON.stringify(coopMsg())}).catch(()=>{}).finally(()=>setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('role','nav');u.searchParams.delete('seed');u.searchParams.delete('wx');location.href=u.toString()},350))};
-function coopUi(){const e=$('coopst');if(!e)return;e.textContent=COOP.ok===false?'⚠ 連不到雙人伺服器':COOP.nav!=null&&COOP.nav<3?'🟢 副駕駛已連線':'⚪ 副駕駛還沒連上'}
+window.swapCoop=()=>{if(ROLE!=='driver')return;COOP.swap=1;const go=()=>setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('role','nav');u.searchParams.delete('seed');u.searchParams.delete('wx');location.replace(u.toString())},350);
+ if(NET.mode==='p2p'){const c=NET.conn;if(c&&c.open)try{c.send(coopMsg())}catch(e){}go();return}
+ fetch('/_coop/state'+COOPQ,{method:'POST',body:JSON.stringify(coopMsg())}).catch(()=>{}).finally(go)};
+function coopUi(){const e=$('coopst');if(!e)return;e.textContent=COOP.ok===false?'⚠ 連線服務連不上，請確認網路':COOP.nav!=null&&COOP.nav<3?'🟢 副駕駛已連線':'⚪ 副駕駛還沒連上'}
 /* 副駕按的次數：和上次比，多出來幾下就算幾下（一次最多 4 下） */
 function coopTaps(n){if(n==null)return;const prev=COOP.tap;COOP.tap=n;if(!S.tyre||prev==null||n<=prev)return;for(let i=Math.min(4,n-prev);i>0;i--)tyreTap(true,true)}
 const NTAP={n:0,last:0};
@@ -7592,14 +7611,19 @@ function navTyreTap(){const now=performance.now();if(!S.tyre||now-NTAP.last<80)r
 function navTyre(ty){if(!ty){if(S.tyre){S.tyre=null;document.body.classList.remove('tyre')}return}
  const [phase,p,step,t]=ty;if(!S.tyre){S.tyre={phase,p,step,t,idle:0,taps:[]};document.body.classList.add('tyre');dogSay('爆胎了！一起按，換快一點！',2200)}
  Object.assign(S.tyre,{phase,p,step,t});tyreUi()}
-function coopPost(dt){if(ROLE!=='driver')return;COOP.t-=dt;if(COOP.t>0||COOP.busy)return;COOP.t=S.state==='run'||S.state==='count'?.1:.5;COOP.busy=true;
+function coopPost(dt){if(ROLE!=='driver')return;COOP.t-=dt;if(COOP.t>0||COOP.busy)return;COOP.t=S.state==='run'||S.state==='count'?.1:.5;
+ if(NET.mode==='p2p'){const c=NET.conn,on=!!(c&&c.open);if(on)try{c.send(coopMsg())}catch(e){}COOP.ok=!NET.err;COOP.nav=on?(performance.now()-NET.navAt)/1000:null;coopTaps(NET.tap);coopUi();return}
+ if(NET.mode!=='http')return;COOP.busy=true;
  fetch('/_coop/state'+COOPQ,{method:'POST',body:JSON.stringify(coopMsg())}).then(r=>r.json()).then(j=>{COOP.ok=!!j.ok;COOP.nav=j.nav==null?null:j.nav;coopTaps(j.tap);coopUi()}).catch(()=>{COOP.ok=false;coopUi()}).then(()=>{COOP.busy=false})}
-function navPoll(){if(NAVS.busy)return;NAVS.busy=true;
- fetch('/_coop/state'+COOPQ+'&tap='+NTAP.n,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.none){NAVS.m=null;return}
+function navPoll(){
+ if(NET.mode==='p2p'){const c=NET.conn;if(c&&c.open)try{c.send({tap:NTAP.n})}catch(e){}if(NET.last)navGot({...NET.last,age:(performance.now()-NET.lastAt)/1000});return}
+ if(NET.mode!=='http'||NAVS.busy)return;NAVS.busy=true;
+ fetch('/_coop/state'+COOPQ+'&tap='+NTAP.n,{cache:'no-store'}).then(r=>r.json()).then(navGot).catch(()=>{}).then(()=>{NAVS.busy=false})}
+function navGot(j){if(j.none){NAVS.m=null;return}
   if(j.swap){try{sessionStorage.removeItem('rallyCup:'+ROOM)}catch(e){}const u=new URL(location.href);u.searchParams.set('role','driver');u.searchParams.delete('seed');u.searchParams.delete('wx');location.replace(u.toString());return}
   if(j.seed!==SEEDV||j.wx!==WX||(j.day||1)!==CUP_DAY||!!j.short!==Q.has('short')){const u=new URL(location.href);u.searchParams.set('seed',j.seed);u.searchParams.set('wx',j.wx);u.searchParams.set('day',j.day||1);if(j.short)u.searchParams.set('short','1');else u.searchParams.delete('short');location.replace(u.toString());return}
   if(NAVS.sid&&j.sid!==NAVS.sid){location.reload();return}
-  NAVS.sid=j.sid;NAVS.m=j;NAVS.at=performance.now()-j.age*1000}).catch(()=>{}).then(()=>{NAVS.busy=false})}
+  NAVS.sid=j.sid;NAVS.m=j;NAVS.at=performance.now()-j.age*1000}
 function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performance.now()-NAVS.at)/1000),run=m.st==='run',k=1-Math.exp(-dt*12);
  if((m.bw||0)!==(NAVS.bw||0)){NAVS.bw=m.bw||0;if(NAVS.bw)bookReceipt(NAVS.bw<0?'前車爆胎停左邊・叫他靠右':'前車爆胎停右邊・叫他靠左','bad',5)}
  const decisions=S.decided;navTyre(m.ty);
@@ -7618,14 +7642,14 @@ function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performa
  if(m.el&&ELE){[ELE.st,ELE.u,ELE.t]=m.el;ELE.clue=2}
  (m.rl||[]).forEach((l,i)=>{if(RIVERS[i])RIVERS[i].line=l||undefined});
  for(const h of HZ)h.passed=h.s<S.s-2}
-const NAVWAIT='<h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><ul><li>駕駛在另一台裝置開車，<b>他看不到路書</b>，只能聽你說。</li><li>下面是路書，念<b>第一列</b>給他聽，例如「坑，80 公尺，時速 100 以下」「十字路口，直走」。</li><li>危險物約 <b>130 公尺前</b>先講；岔路和彎道要講<b>方向</b>；列變橘色代表快到了。</li><li>📻 路況更新是路書上沒寫的，會臨時多一列，馬上告訴他。</li></ul><div class="k">這一頁沒有聲音，也不用按任何鍵。</div>';
+const NAVWAIT='<h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><ul><li>駕駛在另一台裝置開車，<b>他看不到路書</b>，只能聽你說。</li><li>你手上拿著路書，念<b>「現在」那一格</b>給他聽，例如「坑，80 公尺，時速 100 以下」「十字路口，直走」。</li><li>危險物約 <b>130 公尺前</b>先講；岔路和彎道要講<b>方向</b>；格子變橘色代表快到了。</li><li>📻 路況更新是路書上沒寫的，會臨時插進路書，馬上告訴他。</li></ul><div class="k">這一頁沒有聲音，也不用按任何鍵。</div>';
 function navUi(){if(!ROOM)return;const m=NAVS.m,age=m?(performance.now()-NAVS.at)/1000:99,mode=m&&age<4?(m.st==='service'?'pit':m.st==='res'?'res':m.st==='ready'?'wait':'run'):'wait',ov=$('ovl');
  if(mode==='run'){ov.style.display='none';NAVS.mode='run';return}
  ov.style.display='flex';
  if(mode==='pit'){if(NAVS.mode!=='pit'){$('card').innerHTML=`<h2>🔧 第 ${m.day}／3 站完賽</h2><p class="sub">車輛整備中，下一站會自動接上。</p>`;NAVS.mode='pit'}return}
  if(mode==='res'){if(NAVS.mode!=='res'){NAVS.mode='res';$('card').innerHTML=`<div id="res"><h2>${m.ok?(m.day===3?'🏁 三站錦標賽完賽':`🏁 第 ${m.day}／3 站完賽`):'💥 沒能完賽'}</h2><section class="coop-review"><b>🧭 雙人配合復盤</b><div>走錯路 ${m.lost||0} 次・吃坑 ${m.pits||0} 次・陷車 ${m.bogs||0} 次（拖救 ${m.tows||0} 次）</div><div style="margin-top:4px">${coopReviewText(m.lost||0,m.pits||0,m.bogs||0,m.ok)}</div></section><table><tr><td>賽段時間</td><td>${fmt(m.t)}</td></tr><tr><td>車況</td><td>${m.hp}%</td></tr><tr><td>名次</td><td>${m.ok?'第 '+m.rk+' 名':'未完賽'}</td></tr></table><p style="text-align:center">下一站或新一屆錦標賽開始時，路書會自動更新。</p></div>`}return}
  if(NAVS.mode!=='wait'){NAVS.mode='wait';$('card').innerHTML=NAVWAIT}
- $('navst').textContent=!m?'⚪ 還沒連上駕駛。請先在駕駛的裝置打開遊戲頁。':age>=4?'⚠ 駕駛斷線了，等他重新連上…':'🟢 已連上駕駛。等他按「出發」，先看一下下面的路書。'}
+ $('navst').textContent=!m&&NET.err?'⚠ 連線服務連不上。請確認網路，然後重新整理。':!m?'⚪ 還沒連上駕駛。請先在駕駛的裝置打開遊戲頁。':age>=4?'⚠ 駕駛斷線了，等他重新連上…':'🟢 已連上駕駛。等他按「出發」，先看一下手上的路書。'}
 if(ROLE==='driver'){
  $('ovl').classList.remove('game-title');
  DRV.on=true;applyDrive();
@@ -7633,22 +7657,24 @@ if(ROLE==='driver'){
  c.querySelector('ul').innerHTML='<li><b>← →</b> 轉向、<b>↑</b> 油門、<b>↓</b> 煞車、<b>空白</b> 衝（手機左手拖方向，右手操作踏板）。</li><li>這個畫面<b>沒有路書、沒有報路</b>：坑、落石、彎道、岔路，全靠副駕駛喊。聽到「時速 100 以下」就放油門，聽到「靠左閃」就往左打。</li>';
  const dl=$('dm').closest('label');if(dl)dl.style.display='none';
  c.querySelector('.instructions').open=true;c.querySelector('.instructions summary').textContent='駕駛操作';
- const d=document.createElement('div');d.id='coop';d.innerHTML=`<div id="coopcode">配對碼 <b>${ROOM}</b></div><div id="coopst">⚪ 副駕駛還沒連上</div>副駕駛用另一台手機或電腦打開同一個網址，選「雙人連線」→「我當副駕駛」，點這個配對碼。<br>網址：<code id="coopurl">取得中…</code>`;$('info').after(d);
- fetch('/_coop/info').then(r=>r.json()).then(j=>{const u=`http://${j.ip}:${j.port}${location.pathname}`;$('coopurl').textContent=u;copyBtn($('coopurl'),u)}).catch(()=>{$('coopurl').textContent='找不到雙人伺服器。請在電腦執行 python3 源碼/rally_server.py，再用它印出的網址開這一頁。'})}
+ const d=document.createElement('div');d.id='coop';d.innerHTML=`<div id="coopcode">配對碼 <b>${ROOM}</b></div><div id="coopst">⚪ 副駕駛還沒連上</div>副駕駛用另一台手機或電腦打開遊戲，選「雙人連線」→「我當副駕駛」，輸入這個配對碼；或直接打開這個網址：<br><code id="coopurl">取得中…</code>`;$('info').after(d);
+ NET.ready.then(m=>{if(m==='p2p'){p2pDriver();navLink();return}
+ fetch('/_coop/info').then(r=>r.json()).then(j=>{const u=`http://${j.ip}:${j.port}${location.pathname}`;$('coopurl').textContent=u;copyBtn($('coopurl'),u)}).catch(()=>{$('coopurl').textContent='找不到雙人伺服器。請在電腦執行 python3 源碼/rally_server.py，再用它印出的網址開這一頁。'})})}
 function lobbyNav(){NAVS.mode='lobby';$('ovl').classList.remove('game-title');$('card').innerHTML='<h2>🧭 你是副駕駛</h2><p class="sub">選一位正在等你的駕駛來配對</p><div id="rooms" class="k">找尋中…</div><div class="k" style="margin-top:12px">或輸入駕駛畫面上的配對碼：</div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off"><button id="rjoin" type="button">加入</button></div><div class="k"><a href="?">回到選角畫面</a></div>';
- const go=c=>{c=(c||'').replace(/[^0-9A-Za-z]/g,'');if(c)location.href='?role=nav&room='+c};
+ const go=c=>{c=(c||'').replace(/[^0-9A-Za-z]/g,'');if(!c)return;if(NET.mode==='p2p')p2pJoin(c);else location.replace('?role=nav&room='+c)};
  $('rjoin').onclick=()=>go($('rcode').value);$('rcode').onkeydown=e=>{if(e.key==='Enter')go($('rcode').value)};
  let sig='';const poll=()=>fetch('/_coop/rooms',{cache:'no-store'}).then(r=>r.json()).then(L=>{const e=$('rooms');if(!e)return;const sg=L.map(o=>o.room+o.paired).join();if(sg===sig)return;sig=sg;e.innerHTML=L.length?'':'還沒有駕駛在等。請駕駛在另一台裝置選「雙人連線」→「我當駕駛」。';for(const o of L){const b=document.createElement('button');b.type='button';b.className='room';b.textContent=`駕駛 ${o.room}${o.paired?'（已有副駕駛）':'（等你加入）'}`;b.onclick=()=>go(o.room);e.appendChild(b)}}).catch(()=>{const e=$('rooms');if(e)e.textContent='連不到雙人伺服器。請用 rally_server.py 開這一頁。'});
- poll();setInterval(poll,1500)}
-if(ROLE==='nav'){$('ovl').classList.remove('game-title');DRV.on=false;muted=true;for(const r of RVS)r.mesh.visible=false;if(ROOM){$('card').innerHTML=NAVWAIT;NAVS.mode='wait';setInterval(navPoll,100);navPoll()}else lobbyNav()}
+ NET.ready.then(m=>{if(m==='http'){poll();setInterval(poll,1500);return}const e=$('rooms');e.hidden=true;e.textContent='';e.nextElementSibling.hidden=true;$('card').querySelector('.sub').textContent='輸入駕駛畫面上的配對碼';$('rcode').focus()})}
+if(ROLE==='nav'){$('ovl').classList.remove('game-title');DRV.on=false;muted=true;for(const r of RVS)r.mesh.visible=false;if(ROOM){$('card').innerHTML=NAVWAIT;NAVS.mode='wait';NET.ready.then(m=>{if(m==='p2p')p2pNav()});setInterval(navPoll,100);navPoll()}else lobbyNav()}
 // 複製網址：區網 http 沒有 navigator.clipboard，改用隱藏輸入框選取後複製
 function copyBtn(host,text){const b=document.createElement('button');b.type='button';b.className='cp-copy';const idle=ICO('copy')+'複製網址';b.innerHTML=idle;
  b.onclick=e=>{e.stopPropagation();const t=document.createElement('textarea');t.value=text;t.readOnly=true;t.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);t.focus();t.select();t.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy')}catch(err){}t.remove();
   b.innerHTML=ok?ICO('ok')+'已複製':'複製不了，請長按網址';clearTimeout(b._t);b._t=setTimeout(()=>b.innerHTML=idle,1800)};
  host.after(b)}
-if(!ROLE&&$('coopbox')){const box=$('coopbox');box.innerHTML='<p>兩台裝置連同一個 Wi-Fi，打開同一個網址。駕駛畫面沒有路書，只能聽副駕駛用嘴巴報路。</p><div class="cp-row"><button type="button" id="pickd" disabled>'+ICO('drive')+'我當駕駛<small>手握方向盤</small></button><button type="button" id="pickn" disabled>'+ICO('nav')+'我當副駕駛<small>看路書喊路</small></button></div><p id="cpurl">檢查連線中…</p>';
- $('pickd').onclick=()=>{location.href='?role=driver'};$('pickn').onclick=()=>{location.href='?role=nav'};
- fetch('/_coop/info',{cache:'no-store'}).then(r=>r.json()).then(j=>{$('pickd').disabled=$('pickn').disabled=false;const u=`http://${j.ip}:${j.port}${location.pathname}`;$('cpurl').innerHTML=`另一台裝置打開：<code>${u}</code>`;copyBtn($('cpurl'),u)}).catch(()=>{$('cpurl').className='cp-off';$('cpurl').textContent='現在開的網址不支援雙人連線。請用電腦上的試玩伺服器提供的網址打開。'})}
+if(!ROLE&&$('coopbox')){const box=$('coopbox');box.innerHTML='<p>兩台裝置各開一個遊戲畫面，一台當駕駛、一台當副駕駛。駕駛畫面沒有路書，只能聽副駕駛用嘴巴報路。</p><div class="cp-row"><button type="button" id="pickd" disabled>'+ICO('drive')+'我當駕駛<small>手握方向盤</small></button><button type="button" id="pickn" disabled>'+ICO('nav')+'我當副駕駛<small>看路書喊路</small></button></div><p id="cpurl">檢查連線中…</p>';
+ $('pickd').onclick=()=>{location.replace('?role=driver')};$('pickn').onclick=()=>{location.replace('?role=nav')};
+ NET.ready.then(m=>{if(m==='p2p'){$('pickd').disabled=$('pickn').disabled=false;$('cpurl').textContent='駕駛先按「我當駕駛」，畫面會出現配對碼；副駕駛按「我當副駕駛」輸入配對碼。不用連同一個 Wi-Fi，兩台都要有網路。';return}
+ fetch('/_coop/info',{cache:'no-store'}).then(r=>r.json()).then(j=>{$('pickd').disabled=$('pickn').disabled=false;const u=`http://${j.ip}:${j.port}${location.pathname}`;$('cpurl').innerHTML=`另一台裝置打開：<code>${u}</code>`;copyBtn($('cpurl'),u)}).catch(()=>{$('cpurl').className='cp-off';$('cpurl').textContent='現在開的網址不支援雙人連線。請用電腦上的試玩伺服器提供的網址打開。'})})}
 // 首頁底部抽屜（換輪胎／車庫／設定）＋ 3D 賞車拖曳旋轉控制
 if(ROLE!=='nav'){const drawer=$('gt-drawer'),titleEl=$('gt-drawer-title'),tabs=[...document.querySelectorAll('.gt-tab[data-open]')],panes=[...document.querySelectorAll('.gt-pane')];
  const TITLES={tire:ICO('tire')+'車身裝備',garage:ICO('paint')+'車庫塗裝',opts:ICO('gear')+'聲音、玩法與說明',coop:ICO('coop')+'雙人連線'};
@@ -7709,11 +7735,10 @@ if(Q.get('go')==='1'&&ROLE!=='nav'&&!Q.has('service')){
  LOAD.ready.then(()=>setTimeout(()=>{startRace();S.cnt=1;S.lastN=1;big('1',700);document.documentElement.classList.remove('go');
   setTimeout(()=>{if(AC&&AC.state!=='running'){$('sndtip').classList.add('on');setTimeout(()=>$('sndtip').classList.remove('on'),6000)}},400)},500));
 }else document.documentElement.classList.remove('go');
-window.__r={RIV_DRV,dogChase:()=>dogChase(),STK,SAVE,stkPanel:()=>stkPanel(),bankResult:()=>bankResult(),get DOGC(){return DOGC},get CAM(){return cam},get CARO(){return CAR},voxLog,VBUF,get vLang(){return vLang},BLOW,blowStart,blowSpotOk,blowOpen,RVS,flatTyre:k=>flatTyre(k),BIOS,REFS,clearAhead,get tErr(){return S.tErr},set tErr(v){S.tErr=v},FORKS,STRETCHES,PADDIES,MSG,say,MAINP:MAIN.pts,VAN,villageStep,MIR,callWarn,DRV,callBoost,hzStep,SMUDGE,WPS,CLIMBS,SETUP,SURFP,serviceStep:dt=>serviceTick(dt),svcSetSlot,serviceDraw:()=>{svcRender()},LZ,svcPress:()=>svcPress(),startExit:()=>svcStartExit(),showRes,standHtml,RVS,BRK,HELP,rivalResults,SVC,buildTruck,openServicePark,ELE,RIVERS,MUD_FORKS,navPoll,navUi,navStep,NAVS,coopMsg,COOP,ROLE,BIOS,SURFM,SURFH,bioK,get sk(){return S.sk},CBS,BKG,CNR,TIGHT,RADIO_FORK,MUD_FORKS,DRV,S,callBoost,RIV,RVS,PATHS,FORKS,HZ,WPS,ENT,FIN,step,render,callNav,callWarn,get DROPS(){return DROPS},get wipeT(){return wipeT},set bot(v){BOT=v},start:startRace,R,sc,cam};
+window.__r={get NET(){return NET},RIV_DRV,dogChase:()=>dogChase(),STK,SAVE,stkPanel:()=>stkPanel(),bankResult:()=>bankResult(),get DOGC(){return DOGC},get CAM(){return cam},get CARO(){return CAR},voxLog,VBUF,get vLang(){return vLang},BLOW,blowStart,blowSpotOk,blowOpen,RVS,flatTyre:k=>flatTyre(k),BIOS,REFS,clearAhead,get tErr(){return S.tErr},set tErr(v){S.tErr=v},FORKS,STRETCHES,PADDIES,MSG,say,MAINP:MAIN.pts,VAN,villageStep,MIR,callWarn,DRV,callBoost,hzStep,SMUDGE,WPS,CLIMBS,SETUP,SURFP,serviceStep:dt=>serviceTick(dt),svcSetSlot,serviceDraw:()=>{svcRender()},LZ,svcPress:()=>svcPress(),startExit:()=>svcStartExit(),showRes,standHtml,RVS,BRK,HELP,rivalResults,SVC,buildTruck,openServicePark,ELE,RIVERS,MUD_FORKS,navPoll,navUi,navStep,NAVS,coopMsg,COOP,ROLE,BIOS,SURFM,SURFH,bioK,get sk(){return S.sk},CBS,BKG,CNR,TIGHT,RADIO_FORK,MUD_FORKS,DRV,S,callBoost,RIV,RVS,PATHS,FORKS,HZ,WPS,ENT,FIN,step,render,callNav,callWarn,get DROPS(){return DROPS},get wipeT(){return wipeT},set bot(v){BOT=v},start:startRace,R,sc,cam};
 </script>
 <script>
 /* 沒有雙人伺服器的網站不顯示雙人連線 */
-if(!/[?&]role=/.test(location.search))fetch('/_coop/info',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{const b=document.querySelector('#gt-mode [data-m="coop"]');if(b)b.style.display='none'});
 </script>
 </body>
 </html>
