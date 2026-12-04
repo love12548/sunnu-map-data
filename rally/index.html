@@ -299,10 +299,47 @@ button:focus-visible{outline:3px solid #2a7fff;outline-offset:2px}
 
 /* ---------- 本地雙人 ---------- */
 body.role-driver #rb,body.role-driver #tb{display:none}
+/* 配對與報法 */
+body.role-driver #ovl.game-title :is(.gt-top .sub,#gt-mode,#tutgo,#stkgo,#dailygo){display:none!important}
+body.role-driver #ovl.game-title #coop{margin:8px 0 0;max-width:430px;text-align:center;border-radius:12px;border:3px solid #db713c;background:#fff9ec;color:#17231b;pointer-events:auto;text-shadow:none}
+#coop #coopok{display:none}
+#coop #coopcode{font:900 16px system-ui}#coop #coopcode b{font:900 44px ui-monospace,Menlo,monospace;color:#a3422d;letter-spacing:.12em;vertical-align:middle}
+#coop #coopst::before{content:'● ';color:#c9a227;animation:coopw .8s ease-in-out infinite alternate}
+@keyframes coopw{to{opacity:.2}}
+#coop #coophow{font-size:12px;opacity:.75}#coop code[hidden]{display:none}
+body.role-driver #ovl.game-title #coop[data-state="on"]{background:#1f8a3d;border-color:#b8f5c4;color:#fff}
+#coop[data-state="on"] #coopok{display:block;font:900 30px/1.2 system-ui}
+#coop[data-state="on"] #coopst::before{content:none}
+#coop[data-state="on"] #coophow,#coop[data-state="on"] ~ .cp-copy,#coop[data-state="on"] .cp-copy{display:none}
+#coop[data-state="on"] #coopcode{font-size:12px;opacity:.85}#coop[data-state="on"] #coopcode b{font-size:16px;color:#fff}
+#coop[data-state="lost"]{border-color:#c8361e}
+body.role-driver #ovl.game-title #start:disabled{background:#4a4f4c!important;color:#aeb4b0!important;border-color:#333!important;filter:none;animation:none;cursor:default}
+body.role-driver #ovl.game-title #start:not(:disabled){background:#2fbf4f!important;color:#06240f!important;animation:coopgo .7s ease-in-out infinite alternate}
+@keyframes coopgo{to{transform:scale(1.035);filter:brightness(1.15)}}
+#navok{display:none;margin:0 0 6px;padding:8px;border-radius:10px;background:#1f8a3d;color:#fff;font:900 28px/1.2 system-ui;text-align:center}
+#card.paired #navok{display:block}
+.sayq{margin:6px 0;font-weight:900}
+#saypick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+#saypick button{padding:10px 6px;border-radius:12px;border:3px solid #9aa79d;background:#fff;color:#17231b;line-height:1.3}
+#saypick button b{display:block;font-size:18px}#saypick button small{display:block;margin-top:3px;font-size:12px;font-weight:600}
+#saypick button[aria-pressed="true"]{border-color:#1f8a3d;background:#d9f2d4;box-shadow:0 0 0 3px #1f8a3d55}
+#saytog{position:absolute;left:10px;top:88px;z-index:6;padding:6px 10px;border-radius:8px;border:1px solid #fff6;background:rgba(10,20,14,.78);color:#fff;font:800 12px system-ui}
+#callflash{position:absolute;left:50%;top:21%;transform:translateX(-50%);z-index:7;width:max-content;max-width:92%;padding:6px 18px;border-radius:14px;background:rgba(10,20,14,.86);color:#fff;font:900 20px/1.3 system-ui;text-align:center;pointer-events:none;opacity:0}
+#callflash.on{opacity:1}
+#callflash.call{font-size:clamp(40px,11vmin,64px);background:#ffd23f;color:#201600;border:4px solid #fff1b0}
+#callflash.cW{background:#e8601c;color:#fff;border-color:#ffd0b0}
+@media (prefers-reduced-motion:reduce){#coop #coopst::before,body.role-driver #ovl.game-title #start:not(:disabled){animation:none}}
 #coop{margin:8px 0;padding:8px 10px;background:#fff;border:2px solid var(--ink);border-radius:10px;font-size:13px;line-height:1.5}
 #coop #coopst{font-weight:900;font-size:15px}#coop code{display:block;margin-top:2px;font:700 13px ui-monospace,Menlo,monospace;word-break:break-all;-webkit-user-select:text;user-select:text}
-body.role-nav #panel{display:none}
-body.role-nav #calls,body.role-nav #util,body.role-nav #tb,body.role-nav #pos,body.role-nav #combo,body.role-nav #gear{display:none}
+body.role-nav:not(.nav-btn) #panel{display:none}
+body.role-nav:not(.nav-btn) #calls{display:none}
+body.role-nav.nav-btn #panel{display:block}
+body.role-nav.nav-btn #calls{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+body.role-nav.nav-btn #calls button{min-height:52px;font-size:17px}
+body.role-nav.nav-btn #calls [data-c="L"]{grid-area:1/1/2/3}body.role-nav.nav-btn #calls [data-c="S"]{grid-area:1/3/2/5}body.role-nav.nav-btn #calls [data-c="R"]{grid-area:1/5/2/7}body.role-nav.nav-btn #calls [data-c="W"]{grid-area:2/1/3/4}body.role-nav.nav-btn #calls [data-c="B"]{grid-area:2/4/3/7}
+@media (orientation:landscape){body.role-nav.nav-btn #calls{grid-template-columns:repeat(5,1fr);max-width:620px;margin:0 auto}body.role-nav.nav-btn #calls button{min-height:40px;grid-area:auto!important}}
+body.role-nav #calls kbd{display:none!important}
+body.role-nav #util,body.role-nav #tb,body.role-nav #pos,body.role-nav #combo,body.role-nav #gear{display:none}
 .rf .r.soon{animation:none!important}
 #pick{margin:6px 0 8px;padding:8px 10px;background:#fff;border:2px solid var(--ink);border-radius:10px;font-size:13px;line-height:1.5;text-align:center}#pick div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}#pick button{font:900 15px system-ui;padding:9px 14px;background:var(--yel)}#pick span{font-size:12px;opacity:.75}
 #coop #coopcode{font-size:15px;font-weight:900}#coop #coopcode b{font:900 30px/1.1 ui-monospace,Menlo,monospace;letter-spacing:4px;color:var(--red)}
@@ -349,7 +386,7 @@ body.cere #fx,body.cere #lines,body.cere #vig,body.cere #hit{visibility:hidden}
 #calls .b{background:#dbb267;color:#211d11;border-color:#e6c58b}
 #calls#calls button.dodge{background:#ffd23f;color:#201600;border-color:#fff1b0;box-shadow:0 0 0 3px #ffd23f66;font-weight:900}
  #intel.blow{top:20%}#intel.blow span{font:900 17px system-ui}
- #calls .hot{animation:none;background:#b9e8bd!important;color:#14291e;border-color:#b9e8bd;box-shadow:0 0 12px #b9e8bd45}
+ 
 #calls .held{background:#d7e9ce;color:#15241c}
 #calls .b.recover,#drive-tools #drive-boost.recover{background:#f7c87a;color:#24190f;border-color:#ffe3a5;box-shadow:0 0 0 2px #ffe3a54d}
 #calls,#drive-controls{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -372,6 +409,7 @@ body.drv #spd em{color:#d2e4d7}
  #drive-brake{background:#ad4d38;color:#fff6e6}
  #drive-controls button.held{box-shadow:inset 0 0 0 3px #fff9;transform:translateY(1px)}
 }
+#idle{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;border-radius:0;background:#0b1511cc;color:#fff9ea;font:900 34px system-ui}#idle small{font-size:18px;color:#b9e8bd}
 #util{justify-content:center}
 #util #wipe.mud-alert{background:#a55035;color:#fff6e5;border-color:#f7bc88;font-weight:900}
 #util button{flex:0 1 148px;background:#203129;color:#dae7da;border:1px solid #506859;min-height:32px;font-size:12px}
@@ -397,16 +435,16 @@ body.running.drv:not(.role-driver) #cue.driver-pace{display:grid}
 #cue.in #cue-fill{background:var(--mint)}
 #calls .focus-call{border-color:#ffdc8a;outline:2px solid #ffdc8a;outline-offset:-3px}
 @media (pointer:coarse) and (orientation:portrait){
- body.running:not(.drv):not(.role-nav) #calls{
-  grid-template-columns:repeat(6,minmax(0,1fr));gap:5px
- }
- body.running:not(.drv):not(.role-nav) #calls button{min-height:52px;font-size:17px}
- body.running:not(.drv):not(.role-nav) #calls [data-c="L"]{grid-area:1/1/2/3}
- body.running:not(.drv):not(.role-nav) #calls [data-c="S"]{grid-area:1/3/2/5}
- body.running:not(.drv):not(.role-nav) #calls [data-c="R"]{grid-area:1/5/2/7}
- body.running:not(.drv):not(.role-nav) #calls [data-c="W"]{grid-area:2/1/3/4}
- body.running:not(.drv):not(.role-nav) #calls [data-c="B"]{grid-area:2/4/3/7}
- body.running:not(.drv):not(.role-nav) #util button{min-height:27px}
+ body.running:not(.drv):not(.role-nav) #panel{position:relative}
+ body.running:not(.drv):not(.role-nav) #calls{grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+ body.running:not(.drv):not(.role-nav) #calls button{min-height:64px;font-size:20px}
+ body.running:not(.drv):not(.role-nav) #calls [data-c="L"]{grid-area:1/1/2/5}
+ body.running:not(.drv):not(.role-nav) #calls [data-c="S"]{grid-area:1/5/2/9}
+ body.running:not(.drv):not(.role-nav) #calls [data-c="R"]{grid-area:1/9/2/13}
+ body.running:not(.drv):not(.role-nav) #calls [data-c="W"]{grid-area:2/1/3/7}
+ body.running:not(.drv):not(.role-nav) #calls [data-c="B"]{grid-area:2/7/3/11}
+ body.running:not(.drv):not(.role-nav) #util{position:absolute;right:max(9px,calc((100% - 760px)/2));bottom:max(8px,env(safe-area-inset-bottom));width:calc((min(100% - 18px,760px) - 88px)/6 + 8px);height:64px}
+ body.running:not(.drv):not(.role-nav) #util button{flex:1;min-width:0;height:100%;padding:0;font-size:13px}
  body.running:not(.drv):not(.role-nav) #focusb{display:none}
 }
 #tophud,#tm,#hpw,#spd,#pos{border-radius:6px;background:#10201ad9;padding:5px 8px;text-shadow:none;border:1px solid #829d8859}
@@ -505,7 +543,7 @@ body:not(.running):not(.role-nav):not(.service) :is(#tm,#tophud,#hpw,#spd,#pos,#
 #ovl.game-title .gt-actions{display:flex;gap:8px;align-items:stretch}
 #ovl.game-title .go{flex:1;margin:0;padding:13px 18px;border-radius:14px;border:2px solid #ffe4a6;background:linear-gradient(180deg,#ffd166 0%,#ea9828 100%);color:#1b1206;font:900 20px/1.1 system-ui;letter-spacing:.04em;box-shadow:0 6px 20px rgba(234,152,40,.38),0 3px 0 #7b4610}
 #ovl.game-title .go:active{transform:translateY(2px);box-shadow:0 2px 10px rgba(234,152,40,.3),0 1px 0 #7b4610}
-#ovl.game-title .gt-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#ovl.game-title .gt-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 #ovl.game-title .gt-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:7px 4px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(16,28,22,.78);color:#eef4ee;box-shadow:0 3px 10px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #ovl.game-title .gt-tab span{font-size:17px;line-height:1.1}
 #ovl.game-title .gt-tab b{font:800 12.5px/1.2 system-ui}
@@ -722,13 +760,13 @@ var iv=setInterval(L.tick,250)})();</script>
      <div class="gt-pane" data-pane="garage" hidden><div id="garage"></div></div>
      <div class="gt-pane" data-pane="coop" hidden><div id="coopbox"></div></div>
      <div class="gt-pane" data-pane="opts" hidden>
-      <div id="acc"><input type="checkbox" id="dm" hidden><label title="關閉副駕按鈕亮燈提示，完全靠路書、里程與羅盤自己判斷報路時機"><input type="checkbox" id="pronav"> 擬真領航</label></div>
+      <div id="acc"><input type="checkbox" id="dm" hidden></div>
       <div id="vlang" role="group" aria-label="報路聲音語言"><span><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>報路聲音</span><button type="button" data-l="zh">國語</button><button type="button" data-l="tw">台語</button></div>
       <details id="vol-box"><summary><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg>音量與對講機</summary><label>人聲<input type="range" id="vol-v" min="0" max="100" step="5"><b></b></label><label>引擎和路噪<input type="range" id="vol-e" min="0" max="100" step="5"><b></b></label><label>其他音效<input type="range" id="vol-s" min="0" max="100" step="5"><b></b></label><div id="vradio" role="group" aria-label="對講機效果"><span>對講機效果</span><button type="button" data-m="0">關</button><button type="button" data-m="1">清楚</button><button type="button" data-m="2">重</button></div></details>
       <details class="instructions"><summary><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>怎麼報路</summary>
        <ul>
         <li><b>彎道與岔路</b>：看路書圖示，進入報路時機後喊左轉、直走或右轉。</li>
-        <li><b>障礙與收緊彎</b>：遇到坑、落石或涉水，按「小心」。看到「後段收緊」時先報方向，等提示再按「小心」。</li>
+        <li><b>障礙與收緊彎</b>：遇到坑、落石或涉水，按「小心」。收緊彎先報方向，快到收緊處再按「小心」。</li>
         <li><b>加速</b>：有足夠直線才喊「衝！」。加速中按「小心」可以提前減速。</li>
         <li><b>深泥</b>：沿較高路面走。陷車時，「衝！」會變成「脫困」。</li>
         <li><b>叢林彩蛋</b>：看到大象路牌，注意看大象媽媽帶小象過馬路。不用停車，牠們不會擋你。</li>
@@ -753,7 +791,7 @@ var iv=setInterval(L.tick,250)})();</script>
      <button type="button" class="gt-tab" data-open="tire" style="--c:#ffcf3a"><svg class="ic" aria-hidden="true"><use href="#i-tire"/></svg><b>車身裝備</b><small id="setup-sum">全地形胎</small></button>
      <button type="button" class="gt-tab" data-open="garage" style="--c:#ff5a3c"><svg class="ic" aria-hidden="true"><use href="#i-paint"/></svg><b>車庫</b><small id="paint-sum">亮黃</small></button>
      <button type="button" class="gt-tab" id="gt-helmets" aria-label="試戴安全帽" aria-pressed="false" disabled style="--c:#4fb4ff"><svg class="ic" aria-hidden="true"><use href="#i-helm"/></svg><b>安全帽</b><small>戴上看看</small></button>
-     <button type="button" class="gt-tab" id="open-svc" style="--c:#8fd16a"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg><b>維修區</b><small>實車保養</small></button>
+     <button type="button" class="gt-tab" id="open-svc" style="--c:#8fd16a;display:none"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg><b>維修區</b><small>實車保養</small></button>
      <button type="button" class="gt-tab" data-open="opts" style="--c:#d9dcd6"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><b>設定</b><small>聲音・玩法</small></button>
     </nav>
    </div>
@@ -2223,19 +2261,19 @@ function kidHands(book){
   add(new T.SphereGeometry(.05,16,12),shirt,X(.234),-.222,.104);
  }
 }
-const noteP=e=>{if(!e.np){const d=document.createElement('div');d.innerHTML=noteHTML0(e);const a=d.querySelector('.dg'),b=d.querySelector('.cp');e.np=[a?a.textContent:d.textContent,b?b.textContent:'']}return e.np};
-function bkChip(g,x,y,lab,state,w=82,h=42,fs=26){const col=state==='ok'?'#2a8a3a':state==='bad'?'#c8361e':'#9a8a6a';g.save();g.lineWidth=4;g.strokeStyle=col;if(state==='no')g.setLineDash([6,5]);g.fillStyle=state==='ok'?'#d9f2d4':state==='bad'?'#f6d6cf':'rgba(255,255,255,.4)';g.beginPath();g.roundRect(x,y,w,h,8);g.fill();g.stroke();g.setLineDash([]);g.fillStyle=col;g.font='900 '+fs+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(lab+(state==='ok'?' ✓':state==='bad'?' ✗':' ？'),x+w/2,y+h/2+1,w-6);g.restore()}
-function bkCombo(g,e,y,H,d,hot){const cb=e.cb,tn=cb.c.side==='L'?'左轉':'右轉';
+const noteP=e=>{if(!e.np){const d=document.createElement('div');d.innerHTML=noteHTML0(e);const a=d.querySelector('.dg'),t=(a?a.textContent:d.textContent).replace(/\s*!+\s*$/,'').trim();e.np=e.type==='river'?'渡河':t}return e.np};
+/* 大字置中放在右半格，太長就拆成兩行 */
+const BKSHORT={'連續土坡':'土坡','深泥車轍':'深泥','深泥沼澤':'沼澤','紅土陡坡':'陡坡','懸崖窄路':'窄路','對向甘蔗車':'甘蔗車','路邊水果攤':'水果攤','村落限速':'村落','泥地選線':'泥地','稻田堤道':'堤道','坡後急彎':'急彎'};
+function bkWord(g,t,y,H){t=BKSHORT[t]||t;const L=t.length>4?[t.slice(0,t.length-Math.ceil(t.length/2)),t.slice(t.length-Math.ceil(t.length/2))]:[t],size=L.length>1?54:t.length<3?76:62;g.fillStyle='#c8361e';g.font='900 '+size+'px system-ui';g.textAlign='center';g.textBaseline='middle';L.forEach((l,i)=>g.fillText(l,408,y+H*.42+(i-(L.length-1)/2)*size*1.04,176));g.textAlign='left'}
+function bkMark(g,state,y,H){if(ROLE==='nav'||state!=='ok'&&state!=='bad')return;g.fillStyle=state==='ok'?'#2a8a3a':'#c8361e';g.font='900 52px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(state==='ok'?'✓':'✗',462,y+H*.82);g.textAlign='left'}
+function bkCombo(g,e,y,H,d,hot){const cb=e.cb;
  bkPaper(g,y,H,d,hot);
  g.textAlign='left';g.textBaseline='middle';g.fillStyle='#1d1a16';
  g.font='900 58px ui-monospace,Menlo,monospace';g.fillText(d==null?'—':String(d),20,y+H*.4,138);g.font='700 24px system-ui';g.fillStyle='#7a6a4a';g.fillText('公尺',24,y+H*.8);
   const tc=e.el.children[1]&&e.el.children[1].firstChild;if(tc)g.drawImage(tc,166,y+(H-112)/2,150,112);
-  g.fillStyle='#c8361e';g.font='900 33px system-ui';g.fillText(hazardName(cb.h)+'→'+tn,330,y+H*.2,176);
- if(ROLE==='nav'){bkAct(g,e,y,H);return}
- bkChip(g,330,y+H*.4,tn,cb.wrong?'bad':cb.turn?'ok':'no');bkChip(g,420,y+H*.4,'小心',cb.slow?'ok':'no');
- g.fillStyle='#5a4a2a';g.font='700 22px system-ui';g.fillText(cb.turn||cb.slow?'已收到，夾褲會照辦':'提前喊，夾褲會記住',330,y+H*.86,176);
+  bkWord(g,hazardName(cb.h),y,H);
+ bkMark(g,cb.wrong?'bad':cb.turn&&cb.slow?'ok':'no',y,H)
 }
-function bkAct(g,e,y,H){const a=navAct(e);if(!a)return;g.fillStyle='#d9efd6';g.beginPath();g.roundRect(146,y+H*.7,350,H*.27,10);g.fill();g.fillStyle='#14501f';g.font='900 32px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(a,321,y+H*.835+1,336);g.textAlign='left'}
 function bkPaper(g,y,H,d,hot){const soon=ROLE==='nav'&&hot&&d!=null&&d<Math.max(130,S.v*5);g.fillStyle=soon?'#ffd9a0':hot?'#fff3c4':'#fbf4e0';g.fillRect(8,y,496,H);g.strokeStyle=soon?'#d4541a':hot?'#e0a800':'#b9a77f';g.lineWidth=hot?9:4;g.strokeRect(8,y,496,H)}
 function chipOf(e){if(e.type==='fin')return null;
  if(e.type==='corner'&&e.o.tight&&!ROLE&&!DRV.on){
@@ -2252,9 +2290,8 @@ function chipOf(e){if(e.type==='fin')return null;
 function bkRow(g,e,y,H,d,hot){if(e.type==='combo'){bkCombo(g,e,y,H,d,hot);return}bkPaper(g,y,H,d,hot);
  g.textAlign='left';g.textBaseline='middle';g.fillStyle='#8a7a5a';g.font='800 22px ui-monospace,Menlo,monospace';if(e.s!=null)g.fillText((e.s/1000).toFixed(2)+' km',20,y+20,138);g.fillStyle='#1d1a16';g.font='900 58px ui-monospace,Menlo,monospace';g.fillText(d==null?'—':String(d),20,y+H*.4,138);g.font='700 24px system-ui';g.fillStyle='#7a6a4a';g.fillText('公尺',24,y+H*.8);
  const tc=e.el.children[1]&&e.el.children[1].firstChild;if(tc)g.drawImage(tc,166,y+(H-112)/2,150,112);
- const [a,b]=noteP(e),nav=ROLE==='nav';g.fillStyle='#c8361e';g.font='900 50px system-ui';g.fillText(a,326,y+H*(nav?.26:.34),180);g.fillStyle='#5a4a2a';g.font='700 32px system-ui';g.fillText(b,326,y+H*(nav?.53:.8),180);
- if(nav)bkAct(g,e,y,H);else{const ch=chipOf(e);if(ch)bkChip(g,330,y+H*.47,ch[0],ch[1],118,34,22)}
- if(e.link){g.fillStyle='#c8361e';g.fillRect(440,y+6,58,40);g.fillStyle='#fff8e6';g.font='900 30px system-ui';g.textAlign='center';g.fillText('接',469,y+27);g.textAlign='left'}
+ bkWord(g,noteP(e),y,H);
+ const ch=chipOf(e);if(ch)bkMark(g,ch[1],y,H);
  if(e.smudge){g.fillStyle='rgba(122,82,40,.93)';for(const [x,dy,rx,ry] of [[250,.42,118,.34],[372,.62,132,.3],[430,.3,70,.26]]){g.beginPath();g.ellipse(x,y+H*dy,rx,H*ry,.12,0,7);g.fill()}g.fillStyle='#fff3d7';g.font='900 38px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('☕ 糊掉了・看路',340,y+H*.5,300)}
 }
 function bookReceipt(text,tone='ok',seconds=1.8){BKG.receipt={text,tone,until:S.time+seconds}}
@@ -2551,8 +2588,6 @@ function noteHTML0(e){switch(e.type){case'river':return'<span class="dg">渡河�
  return`<span class="dg">${NAME[e.f.side]}</span><span class="cp">${e.f.kind==='X'?'十字路口':'岔路'}${e.f.reconnect?'・WP 在主線':''}</span>`;case'fin':return'終點 🏁';case'climb':return'<span class="dg">紅土陡坡 !!!</span><span class="cp">坡腳喊「衝」</span>';case'crest':return'<span class="dg">坡頂 !!</span><span class="cp">到頂前喊「小心」</span>';case'narrow':return`<span class="dg">懸崖窄路 !!!</span><span class="cp">${e.h.cliff>0?'右':'左'}邊是懸崖・先小心</span>`;case'bridge':return'<span class="dg">竹橋 !!</span><span class="cp">上橋前喊「小心」</span>';case'log':return'<span class="dg">倒木擋路 !!</span><span class="cp">看哪邊沒擋，喊那一邊</span>';case'rut':return'<span class="dg">泥地選線 !!</span><span class="cp">喊硬土脊那一邊</span>';case'village':return'<span class="dg">村落限速 50</span><span class="cp">超速罰 8 秒</span>';case'paddy':return'<span class="dg">稻田堤道 !!</span><span class="cp">路窄兩邊水田・先喊「小心」</span>';
  default:return`<span class="dg">${hazardName(e.h)} ${e.h.skin==='deep'?'!!!':HTXT[e.type][1]}</span>`+(e.h.skin==='cane'?'<span class="cp">先減速靠左</span>':e.h.skin==='cow'?'<span class="cp">先減速，等牛群通過</span>':e.h.skin==='deep'?'<span class="cp">易陷車・走高脊</span>':e.type==='mud'?'<span class="cp">沿較高路面走</span>':e.type==='ford'&&RAINY?'<span class="cp">下雨溪水會漲・更慢過</span>':e.type==='rollers'?'<span class="cp">先減速，起伏接連</span>':e.h.len?`<span class="cp">${e.h.len} 公尺</span>`:e.type==='falls'?'<span class="cp">衝！有獎勵</span>':e.h.surprise?'<span class="cp">📻 路況更新</span>':'')}}
 const HSPD={river:22,pit:27,jump:34,ford:20,blind:26,rock:28,chick:24,mud:36,rollers:31,ice:30,dune:30,falls:40,crest:19,narrow:17,bridge:11,village:14,paddy:13};
-const kmhOf=m=>Math.floor((m+2.5)*3.6/5)*5;
-function navAct(e){const t=e.type;if(e.h&&e.h.skin==='cane')return'減速靠左，讓對向甘蔗車';if(t==='paddy')return'路窄兩邊水田，先說小心慢慢過';if(t==='climb')return'坡腳大喊「衝！」';if(LANE.includes(t))return e.h.open==='L'?'走左邊':'走右邊';if(t==='crest')return'到坡頂前先說小心';if(t==='narrow')return'先說小心，減速貼中線';if(t==='bridge')return'先說小心，慢慢過橋';if(t==='village')return'限速 50，先說小心';if(t==='river')return'看水勢選邊；先說小心';if(t==='fork'&&e.f.kind==='B')return'';if(t==='fork'&&e.f.capHid)return'看羅盤卡，喊度數最接近的方向';if(t==='fork')return{L:'走左邊',R:'走右邊',S:'直走'}[e.f.side]||'';if(t==='corner')return'先減速再進彎';if(t==='combo')return`先減速過${hazardName(e.cb.h)}，接著轉`;if(e.h?.skin==='cow')return'小心，先讓牛群過';if(t==='rock'||t==='chick')return e.h.id%2?'靠左閃':'靠右閃';if(t==='falls')return'油門踩到底，160 以上有獎勵';return HSPD[t]?`時速 ${kmhOf(HSPD[t])} 以下`:''}
 function makeBookRow(e){const r=document.createElement('div');r.className='r';
  r.innerHTML=`<div class="km"><div class="dm"></div></div><div></div><div class="t">${noteHTML0(e)}</div>`;r.children[1].appendChild(tulip(e));e.el=r;e.dm=r.querySelector('.dm');
 }
@@ -2699,7 +2734,7 @@ function judge(e,okSide,w){const t=tte(e);
  const [lo,hi]=perfWin(e),st=S.stats;st.leadSum+=t;st.leadN++;
  if(e.lvl===3)st.d3ok++;
  if(t<lo||t>hi){st.reportsOk++;goodSfx(1);chainMark(e,false);bookReceipt(`✓ ${w}・${t<lo?'偏晚':'偏早'} ${t.toFixed(1)} 秒`,'ok');return 'good'}
- st.perfectT++;bookReceipt(`✓ ${w}・完美 ${t.toFixed(1)} 秒${e.lvl===3?'・!!!':''}`);goodCall(true);chainMark(e,true);
+ st.perfectT++;bookReceipt(`✓ ${w}・完美 ${t.toFixed(1)} 秒${e.lvl===3?'・危險段':''}`);goodCall(true);chainMark(e,true);
  return 'good'}
 /* 連續「接」：相鄰兩項距離短，接連都在完美時機報出就累積連報 */
 function chainMark(e,perfect){
@@ -3644,8 +3679,8 @@ $('wipe').onclick=wipe;
 
 /* ---------- 音效 ---------- */
 let AC,EN,muted=false,NB;
-let voiceOn=true,proNav=false;
-try{voiceOn=localStorage.getItem('rallyVoice')!=='0';proNav=localStorage.getItem('rallyProNav')==='1'}catch(e){}
+let voiceOn=true;
+try{voiceOn=localStorage.getItem('rallyVoice')!=='0'}catch(e){}
 /* ---------- 真人報路聲音：同一句有好幾個版本，每次隨機挑一版，不連續播同一版 ---------- */
 // 數字＝audio/vNN.wav。只用緊張刺激的版本：main 最常用，alt 偶爾穿插；快到了才喊的時候只用 main
 const VOX={
@@ -3656,11 +3691,11 @@ const VOL={v:90,e:70,s:80};try{for(const k in VOL){const x=localStorage.getItem(
 function applyVol(){if(!AC||!AC.vV)return;AC.vV.gain.value=VOL.v/90;AC.vE.gain.value=VOL.e/70;AC.vS.gain.value=VOL.s/80}
 let vLang='zh';try{if(localStorage.getItem('rallyVoiceLang')==='tw')vLang='tw'}catch(e){}
 const VBUF={},VRAW={},vLast={},vKeyT={},voxLog=[];let vNow=null,vEnd=0,vWait=null,vCountSet=Math.random()<.5?0:1,vTauntT=-99;
-if(ROLE!=='nav'&&ROLE!=='driver')for(let i=1;i<=42;i++)VRAW[i]=fetch('audio/v'+String(i).padStart(2,'0')+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+if(ROLE!=='nav')for(let i=1;i<=42;i++)VRAW[i]=fetch('audio/v'+String(i).padStart(2,'0')+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 const VCLIP={};
 function loadVoice(){for(const i in VRAW)VRAW[i].then(b=>b&&AC.decodeAudioData(b.slice(0),buf=>{VCLIP[i]=radioClip(buf);VBUF[i]=buf;if(vWait&&vWait.id===+i){const late=performance.now()-vWait.t;vWait=null;if(late<500)vPlay(+i)}},()=>{}))}
 function vStop(){vWait=null;if(radio)radio.cut(AC.currentTime);if(vNow){try{vNow.stop()}catch(e){}vNow=null}}
-function vPlay(id){if(!AC||muted||!voiceOn||!VRAW[id])return;const b=VBUF[id];if(!b){vWait={id,t:performance.now()};return}
+function vPlay(id){if(!AC||muted||!voiceOn||!VRAW[id]||ROLE==='driver'&&!COOP.voice)return;const b=VBUF[id];if(!b){vWait={id,t:performance.now()};return}
  vStop();const src=AC.createBufferSource(),g=AC.createGain();const[clipGain,clipFrom]=VCLIP[id]||[1,0],dur=b.duration-clipFrom;src.buffer=b;g.gain.value=clipGain;src.connect(g);g.connect(radio?radio.input:AC.vV);src.onended=()=>{if(vNow===src)vNow=null};vNow=src;const wait=radio?radio.key(AC.currentTime,dur):0;vEnd=performance.now()+(wait+dur)*1000;src.start(AC.currentTime+wait,clipFrom);duckE(dur+.12,.3);duckS(dur+.12,.55);voxLog.push(id);if(voxLog.length>300)voxLog.shift()}
 function vPick(key,pool){const c=pool.filter(i=>i!==vLast[key]),id=pick(c.length?c:pool);vLast[key]=id;return id}
 function vSay(k,hot){const p=VOX[vLang][k],key=vLang+k,alt=!hot&&p.alt&&!p.alt.includes(vLast[key])&&Math.random()<.3;vPlay(vPick(key,alt?p.alt:p.main))}
@@ -3823,7 +3858,6 @@ if($('dailygo')){const b=$('dailygo');if(ROLE||TUT||DAILY)b.hidden=true;else{con
 if($('tutgo')){if(ROLE||TUT)$('tutgo').hidden=true;$('tutgo').onclick=()=>{const u=new URL(location.href);for(const k of ['seed','wx','cup','service','drive','short'])u.searchParams.delete(k);u.searchParams.set('tutorial','1');u.searchParams.set('codriver','1');location.href=u.toString()}}
 if(TUT)$('start').innerHTML=ICO('play')+'開始新手教學';
 if(DAILY)$('start').innerHTML=ICO('watch')+'開始今日挑戰';
-if($('pronav')){$('pronav').checked=proNav;$('pronav').onchange=()=>{proNav=$('pronav').checked;try{localStorage.setItem('rallyProNav',proNav?'1':'0')}catch(e){}}}
 {const v=$('voice');v.checked=voiceOn;
  v.onchange=()=>{voiceOn=v.checked;if(!voiceOn)vStop();try{localStorage.setItem('rallyVoice',voiceOn?'1':'0')}catch(e){}}}
 {const box=$('vradio');if(box){const mark=()=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===radioMode)));mark();
@@ -4480,7 +4514,7 @@ $('info').innerHTML=CUP?ICO('cup')+`${CUP_STAGES[CUP.day-1].name}・${(FIN/1000)
 if(DAILY)$('info').innerHTML=ICO('watch')+`今日挑戰 ${DAY_KEY}・${(FIN/1000).toFixed(1)} km・${WXN[WX]}・今天第 ${DLY.n+1} 次`;
 if(TUT)$('info').innerHTML=ICO('cone')+'新手教學・約 1.5 km・不計金幣・畫面會提示現在該喊什麼';
 if(CUP?.day>1)$('start').innerHTML=ICO('flag')+`繼續錦標賽 · 第 ${CUP.day}／3 站`;
-if($('open-svc')){if(ROLE)$('open-svc').style.display='none';$('open-svc').onclick=()=>window.openServicePark('free')}
+if($('open-svc')){if(!ROLE&&Q.has('debug'))$('open-svc').style.display='';$('open-svc').onclick=()=>window.openServicePark('free')}
 window.startCup=()=>window.again(true);
 function cupResult(pen=0){return{day:CUP.day,name:CUP_STAGES[CUP.day-1].name,time:S.time,pen,road:S.penalty,hpEnd:Math.round(S.hp),rv:rvTimes(),cut:eleCut()}}
 window.rerun=()=>{const u=new URL(location.href);u.searchParams.set('seed',SEEDV);u.searchParams.set('wx',WX);if(!ROLE){u.searchParams.delete(DRV.on?'codriver':'drive');u.searchParams.set(DRV.on?'drive':'codriver','1')}location.href=u.toString()};
@@ -4494,7 +4528,7 @@ function raceCard(gain){
  const rows=[['成績',`${S.ok?'第 '+S.rank+' 名':'未完賽'} · ${fmt(S.time)}`],['最高時速',Math.round(st.topSpeed)+' km/h'],
   ['吃坑',st.pits+' 次'],['走錯路',st.lost+' 次'],['獲得金幣','+'+gain]];
  if(!DRV.on)rows.splice(2,0,['報路正確率',st.reports?`${accuracy}%（${st.reportsOk}/${st.reports}）`:'—']);
- if(solo()&&st.leadN)rows.splice(3,0,['完美時機',`${st.perfectT} 次・平均提前 ${(st.leadSum/st.leadN).toFixed(1)} 秒`],['!!! 報準・連報',`${st.d3ok} 次・${st.chains} 次`]);
+ if(solo()&&st.leadN)rows.splice(3,0,['完美時機',`${st.perfectT} 次・平均提前 ${(st.leadSum/st.leadN).toFixed(1)} 秒`],['危險段報準・連報',`${st.d3ok} 次・${st.chains} 次`]);
  return {title,mode,rows}
 }
 function downloadRaceCard({title,mode,rows}){
@@ -5203,12 +5237,14 @@ function carsStep(dt){
   if(r.blow&&!DRV.on)continue;
   const rel=r.s-S.s,diff=S.d-r.d,along=CL-Math.abs(rel),across=CW-Math.abs(diff);
   if(rel>0&&rel<18&&Math.abs(diff)<CW+.35&&S.v>8&&Math.abs(r.v-S.v)<2.5)currentSegment().follow+=dt;
-  if(along<=0||across<=0||Math.abs(S.y-yAt(MAIN,r.s))>1.65)continue;
+  if(along<=0||across<=(r.v<4?.15:0)||Math.abs(S.y-yAt(MAIN,r.s))>1.65)continue; // 停住的車留一點寬容，滑開後才不會卡在邊緣
   if(along<across){
    if(rel>=0){
     const closing=Math.max(0,S.v-r.v);
     S.s=Math.max(0,r.s-CL);
     S.v=Math.min(S.v,r.v);
+    // 前車幾乎停住時自動往旁邊滑開，否則車速被壓在 0、無法轉出去：偏哪邊就往哪邊，正後方或那邊太窄就走路中間側
+    if(r.v<4&&!HELP.on){let way=Math.abs(diff)>.3?Math.sign(diff):r.d>0?-1:1;if(Math.abs(r.d+way*CW)>4.2)way=-way;S.d=clamp(S.d+way*3*dt,-4.2,4.2)}
     if(bumpCd<=0&&closing>5){
      hurt(Math.min(18,(closing-4)*.9),'追撞對手');bumpCd=.65;
     }
@@ -5595,7 +5631,7 @@ function updateCue(){
  b.classList.toggle('recover',!!S.bog);
  b.querySelector('span').textContent=recoveryLabel()||(S.boostT>0?`加速 ${Math.ceil(S.boostT)}`:S.boostCd>0?`冷卻 ${Math.ceil(S.boostCd)}`:'衝！');
  const cue=$('cue');
- if(S.bog){cue.className='';cueButtons.forEach(btn=>btn.classList.remove('hot'));return}
+ if(S.bog){cue.className='';return}
  if(DRV.on){
   const show=active&&!ROLE&&paceCue;
   cue.className=show?'driver-pace'+(!RM&&S.time-paceLast>=2.1?' pace-fade':''):'';
@@ -5681,10 +5717,6 @@ function updateCue(){
  $('cue-state').textContent=status;
  cue.className=mode;
  $('cue-fill').style.transform=`scaleX(${key?clamp(focus||S.rescue?time/early:(early-time)/(early-late),0,1):0})`;
- cueButtons.forEach(btn=>{
-  const c=btn.dataset.c;
-  btn.classList.toggle('hot',!proNav&&active&&(c==='W'&&(focus||S.rescue)|| (c==='B'?S.boostCd<=0&&(e?.type!=='climb'||boost.climb)&&boost.room&&(!boost.falls||key==='B'&&time>=1&&time<=4):mode==='in'&&(key==='F'?(c==='L'||c==='R'):key==='N'?!!e?.f?.opts&&c in e.f.opts:c===key))));
- });
 }
 /* ================= 3D SERVICE PARK 一鏡到底（直接蓋在主賽道終點前方 36m，零切換場景） ================= */
 const SVC_META={
@@ -6778,7 +6810,9 @@ function perfTick(raw){if(document.hidden||S.state!=='run'||S.tyre||raw<=0||raw>
  PERF.slow=PERF.ema>(COARSE?17.3:25)?PERF.slow+raw:0;PERF.fast=PERF.ema<(COARSE?16.9:18)?PERF.fast+raw:0;
  const overloaded=COARSE&&PERF.ema>24;
  if(PERF.slow>(overloaded?.65:COARSE?1.7:3)&&PERF.lvl<(COARSE?3:2)){PERF.was=PERF.lvl;PERF.test=PERF.ema;setQuality(PERF.lvl+1)}else if(PERF.fast>(COARSE?16:8)&&PERF.lvl>0&&(COARSE||PERF.ups<2)){if(!COARSE)PERF.ups++;setQuality(PERF.lvl-1)}}
-function frame(t){requestAnimationFrame(frame);if(LOAD.on){last=t;meterState=null;return}const raw=(t-last)/1000||0,dt=Math.min(.05,raw);last=t;perfTick(raw);fpsTick(raw);if(COARSE&&!NOOPT){R.shadowMap.autoUpdate=false;if(++PERF.f%(PERF.lvl>=2?4:3)===0)R.shadowMap.needsUpdate=true}else if(PERF.lvl>=2&&++PERF.f%2===0)R.shadowMap.needsUpdate=true;if(S.state==='service'){const js0=FPSM?performance.now():0;serviceTick(dt);if(WX==='rain')drawRain(dt);const js1=FPSM?performance.now():0;svcRender();if(FPSM){const js2=performance.now();FPSM.tStep+=js1-js0;FPSM.js+=js2-js0;FPSM.jn++;FPSM.pj=js2-js0;FPSM.pn=typeof n==='number'?n:0;FPSM.pp=R.info.programs?R.info.programs.length:0;FPSM.pt=R.info.memory.textures;FPSM.pg=R.info.memory.geometries}return}const js0=FPSM?performance.now():0;acc+=dt*(S.slowT>0?.3:S.sk?.45:S.tutHold?.12:1);S.slowT=Math.max(0,S.slowT-dt);let n=0;while(acc>=1/60&&n<5){step(1/60);acc-=1/60;n++}if(n>=5)acc=0;const js1=FPSM?performance.now():0;if(S.state==='service')svcRender();else render(dt);if(FPSM){const js2=performance.now();FPSM.tStep+=js1-js0;FPSM.js+=js2-js0;FPSM.jn++;FPSM.pj=js2-js0;FPSM.pn=typeof n==='number'?n:0;FPSM.pp=R.info.programs?R.info.programs.length:0;FPSM.pt=R.info.memory.textures;FPSM.pg=R.info.memory.geometries}}
+/* 離開畫面就停下（畫面、聲音、連線輪詢），避免手機在背景持續發熱 */
+let IDLE=false;
+function frame(t){requestAnimationFrame(frame);if(IDLE){last=t;return}if(LOAD.on){last=t;meterState=null;return}const raw=(t-last)/1000||0,dt=Math.min(.05,raw);last=t;perfTick(raw);fpsTick(raw);if(COARSE&&!NOOPT){R.shadowMap.autoUpdate=false;if(++PERF.f%(PERF.lvl>=2?4:3)===0)R.shadowMap.needsUpdate=true}else if(PERF.lvl>=2&&++PERF.f%2===0)R.shadowMap.needsUpdate=true;if(S.state==='service'){const js0=FPSM?performance.now():0;serviceTick(dt);if(WX==='rain')drawRain(dt);const js1=FPSM?performance.now():0;svcRender();if(FPSM){const js2=performance.now();FPSM.tStep+=js1-js0;FPSM.js+=js2-js0;FPSM.jn++;FPSM.pj=js2-js0;FPSM.pn=typeof n==='number'?n:0;FPSM.pp=R.info.programs?R.info.programs.length:0;FPSM.pt=R.info.memory.textures;FPSM.pg=R.info.memory.geometries}return}const js0=FPSM?performance.now():0;acc+=dt*(S.slowT>0?.3:S.sk?.45:S.tutHold?.12:1);S.slowT=Math.max(0,S.slowT-dt);let n=0;while(acc>=1/60&&n<5){step(1/60);acc-=1/60;n++}if(n>=5)acc=0;const js1=FPSM?performance.now():0;if(S.state==='service')svcRender();else render(dt);if(FPSM){const js2=performance.now();FPSM.tStep+=js1-js0;FPSM.js+=js2-js0;FPSM.jn++;FPSM.pj=js2-js0;FPSM.pn=typeof n==='number'?n:0;FPSM.pp=R.info.programs?R.info.programs.length:0;FPSM.pt=R.info.memory.textures;FPSM.pg=R.info.memory.geometries}}
 const FPSM=Q.has('fps')?{el:null,n:0,t:0,worst:0,js:0,jn:0,slow:0,last:'',ext:0,log:[],pj:0,pn:0,pp:0,pt:0,pg:0,sum:0,frames:0,tStep:0,t3d:0,tPost:0,t2d:0,calls:0,tris:0}:null;
 let meterEl=null,meterSummary="",meterState=null,meterTime=0,meterSpan=0,meterCount=0;
 const meterFrames=[];
@@ -7526,7 +7560,7 @@ document.querySelectorAll('#calls button').forEach(b=>{
 });
 addEventListener('blur',clr);
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')DRV.l=0;else if(k==='arrowright'||k==='d')DRV.r=0;else if(k==='arrowup'||k==='w')DRV.gas=0;else if(k==='arrowdown'||k==='s')DRV.brk=0})}
-document.querySelectorAll('#calls button').forEach(b=>b.onclick=()=>{ac();if(DRV.on){if(b.dataset.c==='B')callBoost();return}b.dataset.c==='W'?(COARSE&&S.dst&&!S.dst.res?callFocus():callWarn()):b.dataset.c==='B'?callBoost():callNav(b.dataset.c)});
+document.querySelectorAll('#calls button').forEach(b=>b.onclick=()=>{if(ROLE==='nav'){navCall(b.dataset.c);return}ac();if(DRV.on){if(b.dataset.c==='B')callBoost();return}b.dataset.c==='W'?(COARSE&&S.dst&&!S.dst.res?callFocus():callWarn()):b.dataset.c==='B'?callBoost():callNav(b.dataset.c)});
 addEventListener('keydown',e=>{if(S.tyre){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat){ac();tyrePress()}}return}if(S.state==='service'){if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat){ac();svcTap()}}return}if(ROLE==='nav')return;if(DRV.on&&S.state!=='ready'){const q=e.key.toLowerCase(),m={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'gas',w:'gas',arrowdown:'brk',s:'brk'}[q];if(m){e.preventDefault();DRV[m]=1;return}if(q===' '||q==='shift'||q==='b'){e.preventDefault();if(!e.repeat)callBoost();return}}
  if(e.repeat||e.target.closest('input')||e.key===' '&&e.target.closest('button,summary,a'))return;const k=e.key;if(k==='ArrowLeft')callNav('L');else if(k==='ArrowRight')callNav('R');else if(k==='ArrowDown')callNav('S');else if(k==='ArrowUp')callBoost();else if(k===' '){e.preventDefault();if(S.state==='ready')startRace();else callWarn()}else if(k==='x'||k==='X')wipe();else if(k==='f'||k==='F')callFocus();else if(k===''){}else if(k==='g'||k==='G')tpToggle();else if(k==='1')careSet('safe');else if(k==='2')careSet('full');});
 // Separate pointer IDs let steering and braking stay active together.
@@ -7562,7 +7596,7 @@ addEventListener('keydown',e=>{if(S.tyre){if(e.key===' '||e.key==='Enter'){e.pre
 if(Q.has('dbghud'))$('dbg').style.display='block';
 S.tutOn=false
 /* ================= 雙人：駕駛只聽、副駕駛看路書用喊的 ================= */
-const COOP={t:0,busy:false,nav:null,ok:null,sid:Math.random().toString(36).slice(2,10)};
+const COOP={t:0,busy:false,nav:null,ok:null,was:0,say:'v',cn:null,voice:0,sid:Math.random().toString(36).slice(2,10)};
 const NAVS={m:null,at:0,busy:false,sid:null,mode:''};
 const NF=['d','psi','v','y','bodyP','bodyR','susp','c','drift','skYaw','lat'];
 /* 傳輸：有 /_coop 伺服器（源碼/rally_server.py）就走伺服器；沒有就兩台裝置用 PeerJS 直接連，駕駛的 peer id 由配對碼組成 */
@@ -7577,7 +7611,7 @@ function peerClean(d){try{return JSON.parse(JSON.stringify(d),(k,v)=>typeof v===
 function p2pDriver(){peerLib().then(()=>{const open=()=>{const p=new Peer(peerId(ROOM));NET.peer=p;
   p.on('open',()=>{NET.err=false;NET.tries=0;coopUi()});
   p.on('connection',c=>c.on('open',()=>{if(NET.conn&&NET.conn!==c)NET.conn.close();NET.conn=c;NET.navAt=performance.now();try{c.send(coopMsg())}catch(x){}
-   c.on('data',d=>{NET.navAt=performance.now();if(d&&d.tap!=null)NET.tap=Number(d.tap)||0});c.on('close',()=>{if(NET.conn===c)NET.conn=null})}));
+   c.on('data',d=>{NET.navAt=performance.now();if(d&&d.tap!=null)NET.tap=Number(d.tap)||0;if(d)coopNav(d.m)});c.on('close',()=>{if(NET.conn===c)NET.conn=null})}));
   p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();if(++NET.tries>8){NET.tries=0;ROOM=String(1000+Math.floor(Math.random()*9000));try{const u=new URL(location.href);u.searchParams.set('room',ROOM);history.replaceState(null,'',u)}catch(x){}const b=document.querySelector('#coopcode b');if(b)b.textContent=ROOM;navLink()}setTimeout(open,1500);return}
    if(e.type!=='peer-unavailable'){NET.err=true;coopUi()}});
   p.on('disconnected',()=>setTimeout(()=>{if(!p.destroyed)p.reconnect()},2000))};open()}).catch(()=>{NET.err=true;coopUi()})}
@@ -7603,7 +7637,28 @@ function coopMsg(){const r=x=>Math.round((x||0)*1000)/1000;return{bw:BLOW.r&&!BL
 window.swapCoop=()=>{if(ROLE!=='driver')return;COOP.swap=1;const go=()=>setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('role','nav');u.searchParams.delete('seed');u.searchParams.delete('wx');location.replace(u.toString())},350);
  if(NET.mode==='p2p'){const c=NET.conn;if(c&&c.open)try{c.send(coopMsg())}catch(e){}go();return}
  fetch('/_coop/state'+COOPQ,{method:'POST',body:JSON.stringify(coopMsg())}).catch(()=>{}).finally(go)};
-function coopUi(){const e=$('coopst');if(!e)return;e.textContent=COOP.ok===false?'⚠ 連線服務連不上，請確認網路':COOP.nav!=null&&COOP.nav<3?'🟢 副駕駛已連線':'⚪ 副駕駛還沒連上'}
+/* ---- 配對狀態與兩種報法（嘴巴／按鈕） ---- */
+const SAY_NAME={L:'◀ 左轉',S:'▲ 直走',R:'右轉 ▶',B:'衝！',W:'小心！'};
+const NSAY={mode:(()=>{try{return localStorage.getItem('rallyNavSay')==='btn'?'btn':'voice'}catch(e){return'voice'}})(),n:0,c:'-',at:0};
+let flashT=0,coopLastSt='';
+function callFlash(t,kind='',ms=1400){let e=$('callflash');if(!e){e=document.createElement('div');e.id='callflash';e.setAttribute('role','status');$('view').appendChild(e)}e.textContent=t;e.className='on '+kind;clearTimeout(flashT);flashT=setTimeout(()=>e.className=kind,ms)}
+const navMsg=()=>(NSAY.mode==='btn'?'b':'v')+'.'+NSAY.n+'.'+NSAY.c;
+function navCall(c){if(S.state!=='run'||!SAY_NAME[c]||performance.now()-NSAY.at<350)return;NSAY.at=performance.now();NSAY.n++;NSAY.c=c;bookReceipt('傳給駕駛：'+SAY_NAME[c],'ok',1.6);const k=NET.conn;if(NET.mode==='p2p'&&k&&k.open)try{k.send({tap:NTAP.n,m:navMsg()})}catch(e){}}
+function setSay(m){NSAY.mode=m==='btn'?'btn':'voice';try{localStorage.setItem('rallyNavSay',NSAY.mode)}catch(e){}paintSay()}
+function paintSay(){document.body.classList.toggle('nav-btn',NSAY.mode==='btn');for(const b of document.querySelectorAll('[data-say]'))b.setAttribute('aria-pressed',b.dataset.say===NSAY.mode);const t=$('saytog');if(t)t.textContent=NSAY.mode==='btn'?'按鈕報路中・改用嘴巴':'嘴巴報路中・改用按鈕'}
+const sayHint=m=>callFlash(m==='btn'?'按下面的鈕，把路書傳給駕駛':'大聲念「現在」那一格給駕駛聽！','hint',4000);
+/* 駕駛收到副駕駛的報法與按鈕：格式 報法.第幾下.哪顆 */
+function coopNav(m){const r=typeof m==='string'&&/^([vb])\.(\d{1,6})\.([LSRBW-])$/.exec(m);if(!r)return;COOP.say=r[1];const n=+r[2];
+ if(COOP.cn!=null&&n>COOP.cn&&S.state==='run'&&SAY_NAME[r[3]]){callFlash(SAY_NAME[r[3]],'call c'+r[3]);COOP.voice=1;vSay(r[3]);COOP.voice=0}
+ COOP.cn=n}
+function coopUi(){
+ if(S.state!==coopLastSt){if(S.state==='count')callFlash(COOP.say==='b'?'副駕駛用按的：看大字、聽孫女喊':'副駕駛用嘴巴報：注意聽！','hint',3500);coopLastSt=S.state}
+ const box=$('coop'),go=$('start');if(!box||!go)return;
+ const on=COOP.ok!==false&&COOP.nav!=null&&COOP.nav<3,state=on?'on':COOP.was?'lost':'wait';
+ if(on&&!COOP.was){COOP.was=1;if(AC)goodSfx(3)}
+ const txt=COOP.ok===false?'⚠ 連線服務連不上，請確認網路':on?'副駕駛已就位・'+(COOP.say==='b'?'他選了用按的':'他選了用嘴巴報'):COOP.was?'⚠ 副駕駛斷線了，等他回來':'等副駕駛加入…';
+ if($('coopst').textContent!==txt)$('coopst').textContent=txt;
+ if(box.dataset.state!==state){box.dataset.state=state;go.disabled=!on;go.innerHTML=on?ICO('flag')+'開始比賽！':'等副駕駛連上'}}
 /* 副駕按的次數：和上次比，多出來幾下就算幾下（一次最多 4 下） */
 function coopTaps(n){if(n==null)return;const prev=COOP.tap;COOP.tap=n;if(!S.tyre||prev==null||n<=prev)return;for(let i=Math.min(4,n-prev);i>0;i--)tyreTap(true,true)}
 const NTAP={n:0,last:0};
@@ -7614,11 +7669,12 @@ function navTyre(ty){if(!ty){if(S.tyre){S.tyre=null;document.body.classList.remo
 function coopPost(dt){if(ROLE!=='driver')return;COOP.t-=dt;if(COOP.t>0||COOP.busy)return;COOP.t=S.state==='run'||S.state==='count'?.1:.5;
  if(NET.mode==='p2p'){const c=NET.conn,on=!!(c&&c.open);if(on)try{c.send(coopMsg())}catch(e){}COOP.ok=!NET.err;COOP.nav=on?(performance.now()-NET.navAt)/1000:null;coopTaps(NET.tap);coopUi();return}
  if(NET.mode!=='http')return;COOP.busy=true;
- fetch('/_coop/state'+COOPQ,{method:'POST',body:JSON.stringify(coopMsg())}).then(r=>r.json()).then(j=>{COOP.ok=!!j.ok;COOP.nav=j.nav==null?null:j.nav;coopTaps(j.tap);coopUi()}).catch(()=>{COOP.ok=false;coopUi()}).then(()=>{COOP.busy=false})}
+ fetch('/_coop/state'+COOPQ,{method:'POST',body:JSON.stringify(coopMsg())}).then(r=>r.json()).then(j=>{COOP.ok=!!j.ok;COOP.nav=j.nav==null?null:j.nav;coopTaps(j.tap);coopNav(j.m);coopUi()}).catch(()=>{COOP.ok=false;coopUi()}).then(()=>{COOP.busy=false})}
 function navPoll(){
- if(NET.mode==='p2p'){const c=NET.conn;if(c&&c.open)try{c.send({tap:NTAP.n})}catch(e){}if(NET.last)navGot({...NET.last,age:(performance.now()-NET.lastAt)/1000});return}
+ if(IDLE)return;
+ if(NET.mode==='p2p'){const c=NET.conn;if(c&&c.open)try{c.send({tap:NTAP.n,m:navMsg()})}catch(e){}if(NET.last)navGot({...NET.last,age:(performance.now()-NET.lastAt)/1000});return}
  if(NET.mode!=='http'||NAVS.busy)return;NAVS.busy=true;
- fetch('/_coop/state'+COOPQ+'&tap='+NTAP.n,{cache:'no-store'}).then(r=>r.json()).then(navGot).catch(()=>{}).then(()=>{NAVS.busy=false})}
+ fetch('/_coop/state'+COOPQ+'&tap='+NTAP.n+'&m='+navMsg(),{cache:'no-store'}).then(r=>r.json()).then(navGot).catch(()=>{}).then(()=>{NAVS.busy=false})}
 function navGot(j){if(j.none){NAVS.m=null;return}
   if(j.swap){try{sessionStorage.removeItem('rallyCup:'+ROOM)}catch(e){}const u=new URL(location.href);u.searchParams.set('role','driver');u.searchParams.delete('seed');u.searchParams.delete('wx');location.replace(u.toString());return}
   if(j.seed!==SEEDV||j.wx!==WX||(j.day||1)!==CUP_DAY||!!j.short!==Q.has('short')){const u=new URL(location.href);u.searchParams.set('seed',j.seed);u.searchParams.set('wx',j.wx);u.searchParams.set('day',j.day||1);if(j.short)u.searchParams.set('short','1');else u.searchParams.delete('short');location.replace(u.toString());return}
@@ -7642,30 +7698,35 @@ function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performa
  if(m.el&&ELE){[ELE.st,ELE.u,ELE.t]=m.el;ELE.clue=2}
  (m.rl||[]).forEach((l,i)=>{if(RIVERS[i])RIVERS[i].line=l||undefined});
  for(const h of HZ)h.passed=h.s<S.s-2}
-const NAVWAIT='<h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><ul><li>駕駛在另一台裝置開車，<b>他看不到路書</b>，只能聽你說。</li><li>你手上拿著路書，念<b>「現在」那一格</b>給他聽，例如「坑，80 公尺，時速 100 以下」「十字路口，直走」。</li><li>危險物約 <b>130 公尺前</b>先講；岔路和彎道要講<b>方向</b>；格子變橘色代表快到了。</li><li>📻 路況更新是路書上沒寫的，會臨時插進路書，馬上告訴他。</li></ul><div class="k">這一頁沒有聲音，也不用按任何鍵。</div>';
-function navUi(){if(!ROOM)return;const m=NAVS.m,age=m?(performance.now()-NAVS.at)/1000:99,mode=m&&age<4?(m.st==='service'?'pit':m.st==='res'?'res':m.st==='ready'?'wait':'run'):'wait',ov=$('ovl');
+const NAVWAIT='<div id="navok">✓ 配對成功！</div><h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><p class="sayq">駕駛看不到路書，要靠你報路。選一種報法：</p><div id="saypick"><button type="button" data-say="voice"><b>我用嘴巴報</b><small>看路書，大聲念給駕駛聽</small></button><button type="button" data-say="btn"><b>我用按的</b><small>按畫面下方的鈕，駕駛會看到大字、聽到孫女喊</small></button></div><div class="k">念「現在」那一格，例如「左轉」「土坡」「落石」。危險約 130 公尺前先報，格子變橘代表快到了。</div>';
+function navUi(){if(!ROOM)return;
+ if(S.state!==coopLastSt){if(S.state==='count')sayHint(NSAY.mode);coopLastSt=S.state}const m=NAVS.m,age=m?(performance.now()-NAVS.at)/1000:99,mode=m&&age<4?(m.st==='service'?'pit':m.st==='res'?'res':m.st==='ready'?'wait':'run'):'wait',ov=$('ovl');
+ {const t=$('saytog');if(t)t.hidden=mode!=='run'}
  if(mode==='run'){ov.style.display='none';NAVS.mode='run';return}
  ov.style.display='flex';
  if(mode==='pit'){if(NAVS.mode!=='pit'){$('card').innerHTML=`<h2>🔧 第 ${m.day}／3 站完賽</h2><p class="sub">車輛整備中，下一站會自動接上。</p>`;NAVS.mode='pit'}return}
  if(mode==='res'){if(NAVS.mode!=='res'){NAVS.mode='res';$('card').innerHTML=`<div id="res"><h2>${m.ok?(m.day===3?'🏁 三站錦標賽完賽':`🏁 第 ${m.day}／3 站完賽`):'💥 沒能完賽'}</h2><section class="coop-review"><b>🧭 雙人配合復盤</b><div>走錯路 ${m.lost||0} 次・吃坑 ${m.pits||0} 次・陷車 ${m.bogs||0} 次（拖救 ${m.tows||0} 次）</div><div style="margin-top:4px">${coopReviewText(m.lost||0,m.pits||0,m.bogs||0,m.ok)}</div></section><table><tr><td>賽段時間</td><td>${fmt(m.t)}</td></tr><tr><td>車況</td><td>${m.hp}%</td></tr><tr><td>名次</td><td>${m.ok?'第 '+m.rk+' 名':'未完賽'}</td></tr></table><p style="text-align:center">下一站或新一屆錦標賽開始時，路書會自動更新。</p></div>`}return}
- if(NAVS.mode!=='wait'){NAVS.mode='wait';$('card').innerHTML=NAVWAIT}
- $('navst').textContent=!m&&NET.err?'⚠ 連線服務連不上。請確認網路，然後重新整理。':!m?'⚪ 還沒連上駕駛。請先在駕駛的裝置打開遊戲頁。':age>=4?'⚠ 駕駛斷線了，等他重新連上…':'🟢 已連上駕駛。等他按「出發」，先看一下手上的路書。'}
+ if(NAVS.mode!=='wait'){NAVS.mode='wait';$('card').innerHTML=NAVWAIT;paintSay()}
+ $('card').classList.toggle('paired',!!m&&age<4);
+ $('navst').textContent=!m&&NET.err?'⚠ 連線服務連不上。請確認網路，然後重新整理。':!m?'⚪ 還沒連上駕駛。請先在駕駛的裝置打開遊戲頁。':age>=4?'⚠ 駕駛斷線了，等他重新連上…':'等駕駛按開始。'}
 if(ROLE==='driver'){
- $('ovl').classList.remove('game-title');
  DRV.on=true;applyDrive();
  const c=$('card');c.querySelector('.sub').textContent='你是駕駛。副駕駛在另一台裝置上看路書、用喊的指路，你只能用聽的。';
- c.querySelector('ul').innerHTML='<li><b>← →</b> 轉向、<b>↑</b> 油門、<b>↓</b> 煞車、<b>空白</b> 衝（手機左手拖方向，右手操作踏板）。</li><li>這個畫面<b>沒有路書、沒有報路</b>：坑、落石、彎道、岔路，全靠副駕駛喊。聽到「時速 100 以下」就放油門，聽到「靠左閃」就往左打。</li>';
+ c.querySelector('ul').innerHTML='<li><b>← →</b> 轉向、<b>↑</b> 油門、<b>↓</b> 煞車、<b>空白</b> 衝（手機左手拖方向，右手操作踏板）。</li><li>這個畫面<b>沒有路書、沒有報路</b>：坑、落石、彎道、岔路，全靠副駕駛喊。聽到「土坡」「落石」就放油門，聽到「左轉」就往左打。</li>';
  const dl=$('dm').closest('label');if(dl)dl.style.display='none';
  c.querySelector('.instructions').open=true;c.querySelector('.instructions summary').textContent='駕駛操作';
- const d=document.createElement('div');d.id='coop';d.innerHTML=`<div id="coopcode">配對碼 <b>${ROOM}</b></div><div id="coopst">⚪ 副駕駛還沒連上</div>副駕駛用另一台手機或電腦打開遊戲，選「雙人連線」→「我當副駕駛」，輸入這個配對碼；或直接打開這個網址：<br><code id="coopurl">取得中…</code>`;$('info').after(d);
+ const d=document.createElement('div');d.id='coop';d.dataset.state='';d.innerHTML=`<div id="coopok">✓ 配對成功！</div><div id="coopcode">配對碼 <b>${ROOM}</b></div><div id="coopst">等副駕駛加入…</div><div id="coophow">你是駕駛，只能聽副駕駛報路。<br>另一支手機選「雙人連線」→「我當副駕駛」，輸入配對碼。</div><code id="coopurl" hidden>取得中…</code>`;c.querySelector('.gt-top').appendChild(d);
+ {const lv=document.createElement('button');lv.type='button';lv.className='gt-chip';lv.id='cooplv';lv.textContent='離開雙人';lv.onclick=()=>location.replace(location.pathname);$('reroll').after(lv)}
+ $('start').disabled=true;$('start').textContent='等副駕駛連上';addEventListener('pointerdown',()=>ac(),{once:true});
  NET.ready.then(m=>{if(m==='p2p'){p2pDriver();navLink();return}
- fetch('/_coop/info').then(r=>r.json()).then(j=>{const u=`http://${j.ip}:${j.port}${location.pathname}`;$('coopurl').textContent=u;copyBtn($('coopurl'),u)}).catch(()=>{$('coopurl').textContent='找不到雙人伺服器。請在電腦執行 python3 源碼/rally_server.py，再用它印出的網址開這一頁。'})})}
+ fetch('/_coop/info').then(r=>r.json()).then(j=>{const u=`http://${j.ip}:${j.port}${location.pathname}`;$('coopurl').textContent=u;copyBtn($('coopurl'),u)}).catch(()=>{$('coopurl').hidden=false;$('coopurl').textContent='找不到雙人伺服器。請在電腦執行 python3 源碼/rally_server.py，再用它印出的網址開這一頁。'})})}
 function lobbyNav(){NAVS.mode='lobby';$('ovl').classList.remove('game-title');$('card').innerHTML='<h2>🧭 你是副駕駛</h2><p class="sub">選一位正在等你的駕駛來配對</p><div id="rooms" class="k">找尋中…</div><div class="k" style="margin-top:12px">或輸入駕駛畫面上的配對碼：</div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off"><button id="rjoin" type="button">加入</button></div><div class="k"><a href="?">回到選角畫面</a></div>';
  const go=c=>{c=(c||'').replace(/[^0-9A-Za-z]/g,'');if(!c)return;if(NET.mode==='p2p')p2pJoin(c);else location.replace('?role=nav&room='+c)};
  $('rjoin').onclick=()=>go($('rcode').value);$('rcode').onkeydown=e=>{if(e.key==='Enter')go($('rcode').value)};
  let sig='';const poll=()=>fetch('/_coop/rooms',{cache:'no-store'}).then(r=>r.json()).then(L=>{const e=$('rooms');if(!e)return;const sg=L.map(o=>o.room+o.paired).join();if(sg===sig)return;sig=sg;e.innerHTML=L.length?'':'還沒有駕駛在等。請駕駛在另一台裝置選「雙人連線」→「我當駕駛」。';for(const o of L){const b=document.createElement('button');b.type='button';b.className='room';b.textContent=`駕駛 ${o.room}${o.paired?'（已有副駕駛）':'（等你加入）'}`;b.onclick=()=>go(o.room);e.appendChild(b)}}).catch(()=>{const e=$('rooms');if(e)e.textContent='連不到雙人伺服器。請用 rally_server.py 開這一頁。'});
  NET.ready.then(m=>{if(m==='http'){poll();setInterval(poll,1500);return}const e=$('rooms');e.hidden=true;e.textContent='';e.nextElementSibling.hidden=true;$('card').querySelector('.sub').textContent='輸入駕駛畫面上的配對碼';$('rcode').focus()})}
-if(ROLE==='nav'){$('ovl').classList.remove('game-title');DRV.on=false;muted=true;for(const r of RVS)r.mesh.visible=false;if(ROOM){$('card').innerHTML=NAVWAIT;NAVS.mode='wait';NET.ready.then(m=>{if(m==='p2p')p2pNav()});setInterval(navPoll,100);navPoll()}else lobbyNav()}
+if(ROLE==='nav'){$('ovl').classList.remove('game-title');DRV.on=false;muted=true;for(const r of RVS)r.mesh.visible=false;if(ROOM){$('card').innerHTML=NAVWAIT;NAVS.mode='wait';$('card').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)setSay(b.dataset.say)});
+ {const t=document.createElement('button');t.type='button';t.id='saytog';t.hidden=true;t.onclick=()=>{setSay(NSAY.mode==='btn'?'voice':'btn');sayHint(NSAY.mode)};$('view').appendChild(t)}paintSay();NET.ready.then(m=>{if(m==='p2p')p2pNav()});setInterval(navPoll,100);navPoll()}else lobbyNav()}
 // 複製網址：區網 http 沒有 navigator.clipboard，改用隱藏輸入框選取後複製
 function copyBtn(host,text){const b=document.createElement('button');b.type='button';b.className='cp-copy';const idle=ICO('copy')+'複製網址';b.innerHTML=idle;
  b.onclick=e=>{e.stopPropagation();const t=document.createElement('textarea');t.value=text;t.readOnly=true;t.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';document.body.append(t);t.focus();t.select();t.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy')}catch(err){}t.remove();
@@ -7722,14 +7783,21 @@ if(ROLE!=='nav'){const drawer=$('gt-drawer'),titleEl=$('gt-drawer-title'),tabs=[
  }}
 if(JUNGLE){const n=$('jg-note');n.hidden=false;n.innerHTML='<b>叢林突發示範段</b>約 2 分鐘：一定會遇到野象、渡河、泥地和竹橋。遇到時看畫面中間的情報牌。'}
 for(const o of ROADSIDE)if(onBranch(o.position.x,o.position.z,4.6))sc.remove(o);
-buildServiceScene();applyDrive();S.y=yAt(MAIN,S.s);if(!ROLE&&!Q.has('service')&&Q.get('go')!=='1')SHOW.enter();resize();drawTrip();if(Q.has('service')&&!ROLE)openServicePark('free');requestAnimationFrame(frame);
+buildServiceScene();applyDrive();S.y=yAt(MAIN,S.s);if((!ROLE||ROLE==='driver')&&!Q.has('service')&&Q.get('go')!=='1')SHOW.enter();resize();drawTrip();if(Q.has('service')&&!ROLE)openServicePark('free');requestAnimationFrame(frame);
 if(!ASSETS)loadDone();else setTimeout(loadDone,60000);
 /* 瀏覽器規定：換頁後要碰一下畫面才能出聲 */
 // iPhone 靜音鍵開著時網頁音效預設不出聲：改成媒體播放類別，舊版 iOS 用一段無聲音訊循環播放來切換
-let iosSnd=0;function iosAudioUnlock(){if(iosSnd)return;iosSnd=1;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let iosSnd=0,iosAudio=null;function iosAudioUnlock(){if(iosSnd)return;iosSnd=1;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  if(!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document))return;try{const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.setAttribute('playsinline','');a.volume=.01;a.play().catch(()=>{iosSnd=0})}catch(e){}}
+  const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.setAttribute('playsinline','');a.volume=.01;iosAudio=a;a.play().catch(()=>{iosSnd=0})}catch(e){}}
 for(const ev of ['pointerdown','touchend','click','keydown'])addEventListener(ev,()=>{iosAudioUnlock();if(AC&&AC.state==='suspended')AC.resume().then(()=>$('sndtip').classList.remove('on'));else $('sndtip').classList.remove('on')},true);
+function idleOn(){IDLE=true;$('idle')?.remove();if(AC)AC.suspend().catch(()=>{});iosAudio?.pause()}
+function idleOff(){IDLE=false;$('idle')?.remove();if(AC)AC.resume().catch(()=>{});iosAudio?.play().catch(()=>{})}
+/* 比賽中回來要點一下才繼續，免得車子自己開走 */
+function idleBack(){if(!IDLE||$('idle'))return;if(ROLE==='nav'||!['run','count','service'].includes(S.state)){idleOff();return}
+ const b=document.createElement('button');b.id='idle';b.type='button';b.innerHTML='已暫停<small>點一下繼續</small>';b.onclick=idleOff;document.body.appendChild(b)}
+document.addEventListener('visibilitychange',()=>{document.hidden?idleOn():idleBack()});
+addEventListener('pagehide',idleOn);addEventListener('pageshow',()=>{if(!document.hidden)idleBack()});
 if(Q.get('go')==='1'&&ROLE!=='nav'&&!Q.has('service')){
  {const u=new URL(location.href);u.searchParams.delete('go');try{history.replaceState(null,'',u)}catch(e){}}
  LOAD.ready.then(()=>setTimeout(()=>{startRace();S.cnt=1;S.lastN=1;big('1',700);document.documentElement.classList.remove('go');
