@@ -1155,7 +1155,7 @@ var REC_KEYS = ['sunnuRaceRec', 'sunnuDinoHI', 'sunnuDinoStats', 'sunnuShooterBe
       try { const r = localStorage.getItem(k); cur = r === null ? undefined : JSON.parse(r); } catch (e) { cur = undefined; }
       const s = JSON.stringify(recMerge(cur, inc)); if (s !== JSON.stringify(cur)) { try { localStorage.setItem(k, s); ch = true; } catch (e) {} }
     });
-    if (ch) { try { memSave(); } catch (e) {} }
+    if (ch) { try { memSave(); } catch (e) {} try { achCheck(); } catch (e) {} }
   });
   try { const _si = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { _si.call(this, k, v); if (this === localStorage && /^sunnu/.test(k) && !SAVE_SKIP.test(k)) memSave(); }; } catch (e) {}
   /* 第一次開遊戲模式（沒登入）：說明進度只存在這個瀏覽器、登入或加入會員才會存到雲端，登入後可取暱稱 */
@@ -1381,8 +1381,38 @@ var REC_KEYS = ['sunnuRaceRec', 'sunnuDinoHI', 'sunnuDinoStats', 'sunnuShooterBe
     extra: [['hunter', '訊號獵人', '一局吃滿 5G'], ['stomp10', '踩扁大師', '一局踩扁 10 隻小弟'], ['boss3', '魔王剋星', '累計踩走冷門到沒訊號怪 3 次'], ['bigboss', '大魔王剋星', '踩走大魔王', '大魔王剋星'], ['wifi5', '被 Wi-Fi 騙', '累計吃到 5 次免費 Wi-Fi'], ['ceo5', '夾褲好朋友', '累計被夾褲護駕 5 次'], ['run1000', '冷門跑者', '一局跑到 1000 分'], ['combo4', '連擊王', '連擊到 ×4']]
       .map(([k, nm, ds, title]) => ['x.' + k, nm, ds, 1, () => ((ST().dinoAch || []).includes(k) ? 1 : 0), { c: 30, t: title }]) });
   regGame({ id: 'stairs', name: '孫女下樓梯', key: '孫女下樓梯', cat: '🏮 基隆嶼燈塔', std: { win: [1, 10], chal: [1] } });
+  /* 孫女拉力中：遊戲在 iframe 裡，成績與累計統計由紀錄橋存進 sunnuRallyRec（stats／stk／earn），成就直接讀這份；
+     「挑戰」算今日挑戰完成日數、「困難」算錦標賽三站完賽，讓跨遊戲成就也算得到它 */
+  const RALLY_KEY = '孫女拉力中';
+  const rrC = { raw: null, v: {} };
+  const rr = () => { try { const raw = localStorage.getItem('sunnuRallyRec') || ''; if (raw !== rrC.raw) { rrC.raw = raw; rrC.v = JSON.parse(raw || 'null') || {}; } } catch (e) { rrC.raw = null; rrC.v = {}; } return rrC.v; };
+  const rst = k => { const t = rr().stats; return (t && +t[k]) || 0; };
+  const rDaily = () => { const t = rr().stats; return t && Array.isArray(t.daily) ? t.daily.filter(x => /^\d{4}-\d\d-\d\d$/.test(x)) : []; };
+  const rStreak = () => { let best = 0, run = 0, prev = null; rDaily().slice().sort().forEach(x => { const t = Date.parse(x + 'T00:00:00Z'); run = prev !== null && t - prev === 864e5 ? run + 1 : 1; prev = t; if (run > best) best = run; }); return best; };
+  const rStk = () => Object.keys(rr().stk || {}).filter(k => k !== 'dog' && rr().stk[k]).length;
+  const rPlace = () => places.find(p => RALLY_PLACE.test(p.name));
+  regGame({ id: 'rally', name: RALLY_KEY, cat: '🏁 孫女拉力中', std: null, extra: [
+    ['fin1', '孫女拉力中・初體驗', '拉力賽完賽 1 次', 1, () => rst('fin'), { c: 10 }],
+    ['km10', '上路了', '拉力賽累計跑 10 公里', 10, () => Math.floor(rst('km')), { c: 40 }],
+    ['km100', '環島等級', '拉力賽累計跑 100 公里', 100, () => Math.floor(rst('km')), { c: 120, t: '拉力老手' }],
+    ['fin10', '賽道常客', '拉力賽完賽 10 場', 10, () => rst('fin'), { c: 60 }],
+    ['clean3', '零傷害', '車況 90% 以上完賽 3 次', 3, () => rst('clean'), { c: 60 }],
+    ['rain3', '雨神', '雨天完賽 3 次', 3, () => rst('rain'), { c: 60 }],
+    ['perf10', '領航員之魂', '一場拉力賽喊出 10 次完美時機', 10, () => rst('perf'), { c: 80 }],
+    ['liar5', '不被騙', '累計 5 場沒被路邊阿伯帶錯路', 5, () => rst('liar'), { c: 60 }],
+    ['cut5', '近路勇者', '走近路沒陷車 5 次', 5, () => rst('cut'), { c: 60 }],
+    ['back1', '逆轉勝', '落後對手超過 120 公尺，最後拿下第 1 名', 1, () => rst('back'), { c: 100 }],
+    ['cup1', '三站馬拉松', '錦標賽三站全部完賽', 1, () => rst('cup'), { c: 120 }],
+    ['wx3', '全天候', '晴天、雨天、夜晚都完賽過', 3, () => Object.keys((rr().stats || {}).wx || {}).filter(k => (rr().stats.wx)[k]).length, { c: 150, t: '風雨無阻' }],
+    ['daily7', '一週連勝', '連續 7 天各完成一次今日挑戰', 7, rStreak, { c: 150 }],
+    ['coop1', '雙人默契', '雙人連線，當駕駛完賽 1 次', 1, () => rst('coop'), { c: 80 }],
+    ['checkin', '山城四驅專業・打卡', '探索「山城四驅專業」，並完賽拉力賽 1 次', 1, () => { const p = rPlace(); return p && dex.has(p.id) && rst('fin') > 0 ? 1 : 0; }, { c: 30 }],
+    ['stations', '冷門路線', '探索 30 個冷門車站，並完賽拉力賽 1 次', 30, () => rst('fin') > 0 ? places.filter(p => p.category === '冷門車站' && dex.has(p.id)).length : 0, { c: 100, t: '山路專家' }],
+    ['stk9', '貼滿全車', '集滿 9 個拉力賽車貼', 9, rStk, { c: 200, t: '貼滿全車' }],
+    ['earn5000', '土豪車庫', '拉力賽累計賺到 5000 金幣', 5000, () => Math.floor((rr().earn || 0)), { c: 100, t: '拉力大亨' }]
+  ] });
   /* 跨遊戲成就：登記的遊戲越多，門檻自動跟著變 */
-  const platW = n => (ST().monWins || {})[n] || 0, platC = n => (ST().chal || {})[n] || 0, platH = n => ((((ST().clears || {})[n] || {}).hard) || 0) > 0;
+  const platW = n => n === RALLY_KEY ? rst('fin') : (ST().monWins || {})[n] || 0, platC = n => n === RALLY_KEY ? rDaily().length : (ST().chal || {})[n] || 0, platH = n => n === RALLY_KEY ? rst('cup') > 0 : ((((ST().clears || {})[n] || {}).hard) || 0) > 0;
   ACH_CATS.push('🌟 遊戲全明星');
   [['won2', '遊戲新手', '過關過 2 款不同的遊戲', 2, () => GAME_REG.filter(g => platW(g.key || g.name) > 0).length, { c: 20 }],
    ['wonall', '遊戲全明星', '每一款遊戲都至少過關 1 次', () => GAME_REG.length, () => GAME_REG.filter(g => platW(g.key || g.name) > 0).length, { c: 100, t: '遊戲全明星' }],
@@ -3841,7 +3871,7 @@ if (typeof window !== 'undefined') window.PixFx = PixFx;
     navSync(); f.addEventListener('load', () => { try { f.focus(); } catch (e) {} });
   }
   function rallyClose() {
-    const w = document.getElementById('smv3-rally'); if (!w) return; w.remove(); document.documentElement.classList.remove('smv3-rallyon'); navSync(); shareBack();
+    const w = document.getElementById('smv3-rally'); if (!w) return; w.remove(); document.documentElement.classList.remove('smv3-rallyon'); navSync(); shareBack(); try { achCheck(); } catch (e) {}
     try { const p = filtered.find(x => x.id === selectedId); if (p && RALLY_PLACE.test(p.name)) render(); } catch (e) {}   /* 介紹卡的最佳紀錄換成剛跑完的 */
   }
   const STAIRS_ENC = { solo: true, oneDiff: true, t: 'mon', n: '孫女下樓梯', s: 'stairsrun', ic: 'my_1', g: '孫女下樓梯', d: 3, w: 0, at: [], i: ['基隆嶼燈塔：往下走吧，一路到海蝕洞和夜霧！', '左右移動踩樓梯，別被天花板頂到，越往下越難。'], win: ['走到好深的地方了！', '燈塔：海風都被你甩在後面。'], lose: ['還沒走到底……', '燈塔：再下一次吧。'], xp: 0 };
