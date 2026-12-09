@@ -391,7 +391,7 @@ window.__sunnuBase=window.__sunnuBase||(document.currentScript&&document.current
     { k: 'sheet', on: () => { const a = areaEl(); return !!a && (a.classList.contains('smv3-sh-f') || a.classList.contains('smv3-sh-d')); }, off: () => closeSheets() },
     { k: 'music', on: () => { const e = document.querySelector('.smv3-mp-panel'); return !!e && !e.hidden; }, off: () => { const b = document.querySelector('.smv3-mp-panel [data-a="close"]'); if (b) b.click(); else { const e = document.querySelector('.smv3-mp-panel'); if (e) e.hidden = true; } } },   /* 音樂盒面板（掛在 body，不在 root 裡，由 toggleUi 直接通知） */
     { k: 'peek', on: () => { const e = $('smv3-peek'); return !!e && !e.hidden && game; }, off: () => { $('smv3-peek').hidden = true; } },
-    { k: 'rally', on: () => !!document.getElementById('smv3-rally'), off: () => rallyClose() },   /* 拉力賽視窗掛在 body，開關時自己呼叫 navSync */
+    { k: 'rally', on: () => !!document.getElementById('smv3-rally'), off: () => { rallyBack(); setTimeout(navSync, 0); } },   /* 拉力賽視窗掛在 body，開關時自己呼叫 navSync */
     { k: 'welcome', on: () => !!root.querySelector('.smv3-welcome'), off: () => { const b = root.querySelector('.smv3-welcome button'); if (b) b.click(); } }
   ];
   NAV_OV.forEach(o => { NAV.close[o.k] = o.off; NAV.pred[o.k] = o.on; });
@@ -3875,12 +3875,17 @@ if (typeof window !== 'undefined') window.PixFx = PixFx;
     const bst = rallyBest();
     acts.insertAdjacentHTML('beforeend', '<button type="button" class="smv3-jeepbtn smv3-rallybtn" data-rally><img src="' + sprite(sprOf(p)) + '" alt="">孫女拉力中</button><div class="smv3-rallymeta"><span>第一次約 15 MB・建議用 Wi-Fi</span><span>手機橫直都能玩</span></div>' + (bst ? '<div class="smv3-rallyrec">' + esc(bst) + '</div>' : ''));
   }
+  /* 遊戲中按返回／右上角鈕：先回拉力賽首頁；在首頁才回地圖。是不是首頁由遊戲回報 */
+  let rallyAway = false;
+  function rallySet(a) { rallyAway = a; const x = document.querySelector('#smv3-rally .smv3-rallyx:not(.smv3-rallyshare)'); if (x) x.textContent = a ? '✕ 回首頁' : '✕ 回地圖'; }
+  function rallyBack() { const f = document.querySelector('#smv3-rally iframe'); if (!f || !rallyAway) { rallyClose(); return; } rallySet(false); f.contentWindow.postMessage({ sunnuRallyHome: 1 }, '*'); }
+  addEventListener('message', e => { const f = document.querySelector('#smv3-rally iframe'); if (f && e.source === f.contentWindow && e.data && typeof e.data.sunnuRallyAway === 'boolean') rallySet(e.data.sunnuRallyAway); });
   function rallyOpen() {
     if (document.getElementById('smv3-rally')) return;
     try { MP.pause(); } catch (e) {}
     const w = document.createElement('div'); w.id = 'smv3-rally'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', '孫女拉力中');
     const f = document.createElement('iframe'); f.title = '孫女拉力中'; f.allow = 'autoplay; fullscreen'; f.src = rallyUrl() + recHash();
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'smv3-rallyx'; x.textContent = '✕ 回地圖'; x.onclick = rallyClose;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'smv3-rallyx'; x.textContent = '✕ 回地圖'; x.onclick = rallyBack; rallyAway = false;
     const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'smv3-rallyx smv3-rallyshare'; sh.textContent = '分享'; sh.onclick = () => shareSend('rally');
     w.append(f, x, sh); document.body.appendChild(w); document.documentElement.classList.add('smv3-rallyon');
     navSync(); f.addEventListener('load', () => { try { f.focus(); } catch (e) {} });
