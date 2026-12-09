@@ -1389,7 +1389,9 @@ var REC_KEYS = ['sunnuRaceRec', 'sunnuDinoHI', 'sunnuDinoStats', 'sunnuShooterBe
   const rst = k => { const t = rr().stats; return (t && +t[k]) || 0; };
   const rDaily = () => { const t = rr().stats; return t && Array.isArray(t.daily) ? t.daily.filter(x => /^\d{4}-\d\d-\d\d$/.test(x)) : []; };
   const rStreak = () => { let best = 0, run = 0, prev = null; rDaily().slice().sort().forEach(x => { const t = Date.parse(x + 'T00:00:00Z'); run = prev !== null && t - prev === 864e5 ? run + 1 : 1; prev = t; if (run > best) best = run; }); return best; };
-  const rStk = () => Object.keys(rr().stk || {}).filter(k => k !== 'dog' && rr().stk[k]).length;
+  const rStk = () => Object.keys(rr().stk || {}).filter(k => k !== 'dog' && !/^sz\d$/.test(k) && rr().stk[k]).length;
+  const rObj = k => { const t = rr().stats, o = t && t[k]; return o && typeof o === 'object' ? o : {}; };
+  const rSz = k => (rr().stk || {})[k] || rObj('season')[k] ? 1 : 0;
   const rPlace = () => places.find(p => RALLY_PLACE.test(p.name));
   regGame({ id: 'rally', name: RALLY_KEY, cat: '🏁 孫女拉力中', std: null, extra: [
     ['fin1', '孫女拉力中・初體驗', '拉力賽完賽 1 次', 1, () => rst('fin'), { c: 10 }],
@@ -1402,14 +1404,27 @@ var REC_KEYS = ['sunnuRaceRec', 'sunnuDinoHI', 'sunnuDinoStats', 'sunnuShooterBe
     ['liar5', '不被騙', '累計 5 場沒被路邊阿伯帶錯路', 5, () => rst('liar'), { c: 60 }],
     ['cut5', '近路勇者', '走近路沒陷車 5 次', 5, () => rst('cut'), { c: 60 }],
     ['back1', '逆轉勝', '落後對手超過 120 公尺，最後拿下第 1 名', 1, () => rst('back'), { c: 100 }],
-    ['cup1', '三站馬拉松', '錦標賽三站全部完賽', 1, () => rst('cup'), { c: 120 }],
-    ['wx3', '全天候', '晴天、雨天、夜晚都完賽過', 3, () => Object.keys((rr().stats || {}).wx || {}).filter(k => (rr().stats.wx)[k]).length, { c: 150, t: '風雨無阻' }],
+    ['cup1', '三站馬拉松', '錦標賽全部站完賽（經典三站或五大區都算）', 1, () => rst('cup'), { c: 120 }],
+    ['cup5', '五大區制霸', '泰國五大區錦標賽 5 站全部完賽', 1, () => rst('cup5'), { c: 200, t: '五大區制霸' }],
+    ['reg5', '泰國走透透', '北部、東北、中部、東部、南部五大區都完賽過', 5, () => ['north', 'isan', 'central', 'east', 'south'].filter(k => rObj('reg')[k]).length, { c: 120 }],
+    ['wx3', '全天候', '晴天、雨天、夜晚都完賽過', 3, () => ['clear', 'rain', 'night'].filter(k => ((rr().stats || {}).wx || {})[k]).length, { c: 150, t: '風雨無阻' }],
+    ['dusk3', '追夕陽', '黃昏完賽 3 次', 3, () => rst('dusk'), { c: 60 }],
+    ['fog3', '霧中領航', '大霧完賽 3 次', 3, () => rst('fog'), { c: 60 }],
+    ['thunder1', '雷雨不怕', '雷雨完賽 1 次', 1, () => rst('thunder'), { c: 60 }],
+    ['storm1', '暴雨求生', '暴雨完賽 1 次', 1, () => rst('storm'), { c: 80 }],
+    ['wxall', '天氣博士', '晴天、雨天、夜晚、黃昏、大霧、雷雨、暴雨七種天氣都完賽過', 7, () => ['clear', 'rain', 'night', 'dusk', 'fog', 'thunder', 'storm'].filter(k => ((rr().stats || {}).wx || {})[k]).length, { c: 200, t: '天氣博士' }],
     ['daily7', '一週連勝', '連續 7 天各完成一次今日挑戰', 7, rStreak, { c: 150 }],
     ['coop1', '雙人默契', '雙人連線，當駕駛完賽 1 次', 1, () => rst('coop'), { c: 80 }],
     ['checkin', '山城四驅專業・打卡', '探索「山城四驅專業」，並完賽拉力賽 1 次', 1, () => { const p = rPlace(); return p && dex.has(p.id) && rst('fin') > 0 ? 1 : 0; }, { c: 30 }],
     ['stations', '冷門路線', '探索 30 個冷門車站，並完賽拉力賽 1 次', 30, () => rst('fin') > 0 ? places.filter(p => p.category === '冷門車站' && dex.has(p.id)).length : 0, { c: 100, t: '山路專家' }],
     ['stk9', '貼滿全車', '集滿 9 個拉力賽車貼', 9, rStk, { c: 200, t: '貼滿全車' }],
-    ['earn5000', '土豪車庫', '拉力賽累計賺到 5000 金幣', 5000, () => Math.floor((rr().earn || 0)), { c: 100, t: '拉力大亨' }]
+    ['earn5000', '土豪車庫', '拉力賽累計賺到 5000 金幣', 5000, () => Math.floor((rr().earn || 0)), { c: 100, t: '拉力大亨' }],
+    /* 十二月賽季限定（只在 2026 年 12 月拿得到） */
+    ['sz1', '十二月賽季・依善極速', '12 月第 1 週挑戰：東北依善賽段跑進前三名', 1, () => rSz('sz1'), { c: 100 }],
+    ['sz2', '十二月賽季・雷雨夜', '12 月第 2 週挑戰：雷雨中跑完鐵道小鎮，車況 60% 以上', 1, () => rSz('sz2'), { c: 100 }],
+    ['sz3', '十二月賽季・穿山洞', '12 月第 3 週挑戰：跑完攀牙賽段，沒撞到鐘乳石', 1, () => rSz('sz3'), { c: 100 }],
+    ['sz4', '十二月賽季・五大區全制霸', '12 月第 4 週挑戰：跑完泰國五大區錦標賽', 1, () => rSz('sz4'), { c: 100 }],
+    ['szall', '十二月車神', '十二月賽季四週挑戰全部完成', 4, () => ['sz1', 'sz2', 'sz3', 'sz4'].filter(rSz).length, { c: 200, t: '十二月車神' }]
   ] });
   /* 跨遊戲成就：登記的遊戲越多，門檻自動跟著變 */
   const platW = n => n === RALLY_KEY ? rst('fin') : (ST().monWins || {})[n] || 0, platC = n => n === RALLY_KEY ? rDaily().length : (ST().chal || {})[n] || 0, platH = n => n === RALLY_KEY ? rst('cup') > 0 : ((((ST().clears || {})[n] || {}).hard) || 0) > 0;
