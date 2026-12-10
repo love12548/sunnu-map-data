@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>你不來我就給你詛咒 — 磁吸觸控小燈箱</title>
-  <link rel="preload" as="image" href="./assets/front_white.webp?v=13" />
-  <link rel="preload" as="image" href="./assets/front_black.webp?v=13" />
-  <link rel="preload" as="image" href="./assets/emissive_white.webp?v=13" />
-  <link rel="preload" as="image" href="./assets/emissive_black.webp?v=13" />
-  <link rel="preload" as="image" href="./assets/hand_dark.webp?v=16" />
-  <link rel="stylesheet" href="./style.css?v=19" />
+  <link rel="preload" as="image" href="./assets/front_white.webp?v=15" />
+  <link rel="preload" as="image" href="./assets/front_black.webp?v=15" />
+  <link rel="preload" as="image" href="./assets/emissive_white.webp?v=17" />
+  <link rel="preload" as="image" href="./assets/emissive_black.webp?v=17" />
+  <link rel="preload" as="image" href="./assets/hand_girl.webp?v=2" />
+  <link rel="stylesheet" href="./style.css?v=36" />
   <script type="importmap">
     {
       "imports": {
@@ -29,17 +29,17 @@
         <span class="brand-dot" id="brandDot"></span>詛咒燈箱
       </a>
       <nav class="nav-links" aria-label="章節導覽">
-        <a href="#touch" data-scroll-p="0.145">點按開燈</a>
-        <a href="#colors" data-scroll-p="0.295">三段光色</a>
-        <a href="#dimmer" data-scroll-p="0.46">長按調光</a>
-        <a href="#desk" data-scroll-p="0.585">辦公桌</a>
-        <a href="#details" data-scroll-p="0.715">磁背 / USB-C</a>
-        <a href="#magnet" data-scroll-p="0.885">磁吸瞬貼</a>
+        <a href="#touch" data-scroll-p="0.145">開燈</a>
+        <a href="#colors" data-scroll-p="0.295">光色</a>
+        <a href="#dimmer" data-scroll-p="0.46">調光</a>
+        <a href="#desk" data-scroll-p="0.585">桌面</a>
+        <a href="#details" data-scroll-p="0.715">磁背</a>
+        <a href="#magnet" data-scroll-p="0.885">磁吸</a>
         <button type="button" class="nav-reel-btn" id="btnAutoReel" title="自動播放完整動畫演示">
           <span class="reel-icon" aria-hidden="true"></span>
-          <span id="autoReelText">自動演示</span>
+          <span id="autoReelText">演示</span>
         </button>
-        <a href="#play" data-scroll-p="1.0" class="nav-cta">親自試玩</a>
+        <a href="#play" data-scroll-p="1.0" class="nav-cta">收尾</a>
       </nav>
     </div>
   </header>
@@ -58,103 +58,68 @@
 
     <!-- 1:1 暗室寫實手部（無 CSS filter/mask 合成層，零半透明方框） -->
     <div class="hand-layer" id="handLayer">
-      <img src="./assets/hand_dark.webp?v=16" alt="" class="hand-img" id="handImg" decoding="async" />
+      <img src="./assets/hand_girl.webp?v=2" alt="" class="hand-img" id="handImg" decoding="async" />
     </div>
   </div>
 
   <!-- 固定電影分幕文案層（由主時間軸精準控制顯隱，絕不與產品重疊） -->
   <div class="overlay-layer">
-    <!-- 00. Hero -->
+    <!-- 00. Hero（蘋果式：一句標題＋一行小字） -->
     <section class="panel panel-hero" id="p-hero">
-      <p class="eyebrow">MAGNETIC TOUCH LIGHTBOX · DUAL EDITION</p>
-      <h1 class="hero-title">你不來，我就給你詛咒。</h1>
-      <p class="hero-sub">白底黑字 · 黑底白字 · 辦公桌立放 × 背面全幅磁鐵吸附 × USB-C 充電</p>
+      <h1 class="hero-title brush-title" aria-label="你不來，我就給你詛咒。"><img src="./assets/title_hero_1.webp?v=6" alt="" class="bt-img bt-gap" /><img src="./assets/title_hero_2.webp?v=6" alt="" class="bt-img" /></h1>
+      <p class="hero-sub">磁吸觸控燈箱</p>
     </section>
 
     <div class="scroll-cue" id="scrollCue">
-      <span>往下滑動體驗光影</span>
+      <span>往下滑・點亮</span>
       <div class="cue-line"></div>
     </div>
 
     <!-- 01. 點按開燈 -->
     <section class="panel panel-left" id="p-tap">
-      <div class="gesture-pill"><span class="g-dot"></span>TAP · 輕點開關</div>
-      <h2 class="sec-title">指尖輕點。<br />瞬間點亮整張桌。</h2>
-      <p class="sec-body">
-        頂部隱藏圓形指紋觸控感應，零實體凸起按鍵。指腹輕觸即可喚醒內部 5 顆垂直 LED 燈珠，柔和光暈穿透乳白壓克力。
-      </p>
+      <h2 class="sec-title">輕點，就亮。</h2>
     </section>
 
-    <!-- 02. 點按切換三段光色 -->
+    <!-- 02. 三段光色 -->
     <section class="panel panel-left" id="p-colors">
-      <div class="gesture-pill"><span class="g-dot"></span>TAP · 點按切換色溫</div>
-      <h2 class="sec-title">三種色溫，<br />三種深夜語氣。</h2>
-      <p class="sec-body" id="colorDesc">
-        輕點頂部指紋即可在冷白、自然與暖黃間循環切換，再點關閉。同一句話，三種截然不同的情緒溫度。
-      </p>
+      <h2 class="sec-title">三種光色。</h2>
       <div class="color-pills">
-        <span class="c-pill" data-mode="cool"><i class="dot cool"></i>冷白 6000K</span>
-        <span class="c-pill" data-mode="neutral"><i class="dot neutral"></i>自然 4200K</span>
-        <span class="c-pill active" data-mode="warm"><i class="dot warm"></i>暖黃 2800K</span>
+        <span class="c-pill" data-mode="cool"><i class="dot cool"></i>冷白</span>
+        <span class="c-pill" data-mode="neutral"><i class="dot neutral"></i>自然</span>
+        <span class="c-pill active" data-mode="warm"><i class="dot warm"></i>暖黃</span>
       </div>
     </section>
-    <aside class="readout-right" id="r-kelvin">
-      <div class="big-metric"><span id="kelvinNum">6000</span><small>K</small></div>
-      <div class="metric-sub" id="kelvinLabel">冷白光 · 清透俐落</div>
-    </aside>
 
-    <!-- 03. 長按無段調光（由亮到暗） -->
+    <!-- 03. 長按調光 -->
     <section class="panel panel-left" id="p-dim">
-      <div class="gesture-pill holding"><span class="g-dot"></span>HOLD · 長按由亮調暗</div>
-      <h2 class="sec-title">長按不放，<br />明暗無段微調。</h2>
-      <p class="sec-body">
-        手指輕按頂部指紋不放，亮度從 100% 滿載存在感平滑漸暗至 8% 安靜微光，鬆手即鎖定你最舒服的亮度。
-      </p>
-    </section>
-    <aside class="readout-right dim-readout" id="r-dim">
+      <h2 class="sec-title">長按，調亮暗。</h2>
       <div class="big-metric"><span id="dimPct">100</span><small>%</small></div>
-      <div class="dim-bar-v"><i id="dimBarFill"></i></div>
-    </aside>
+    </section>
 
-    <!-- 04. 擺放於辦公桌（雙款齊亮） -->
+    <!-- 04. 辦公桌 -->
     <section class="panel panel-top" id="p-desk">
-      <p class="eyebrow">DESK COMPANION · 實木辦公桌</p>
-      <h2 class="sec-title-sm">擺上辦公桌，加班也有態度。</h2>
-      <p class="sec-body-sm">穩重平底站立不傾倒，白底奶油暖光、黑底冷白透字，點亮螢幕旁的專屬角落。</p>
+      <h2 class="sec-title-sm">放在桌上，剛剛好。</h2>
     </section>
 
-    <!-- 05A. 背面整片磁鐵背貼（100% 還原實拍圖一） -->
+    <!-- 05A. 背面磁鐵（使用者：不是整片，只寫背面磁鐵） -->
     <section class="panel panel-left" id="p-back">
-      <p class="eyebrow">FULL-BACK MAGNET · 實品背面結構</p>
-      <h2 class="sec-title">背面整片磁鐵，<br />服貼不滑落。</h2>
-      <p class="sec-body">
-        霧面冷灰機身背面內嵌一整片圓角長條磁鐵，大面積均勻貼合，吸在鐵件與金屬表面都牢靠平穩。
-      </p>
+      <h2 class="sec-title">背面磁鐵。</h2>
     </section>
 
-    <!-- 05B. 底部 USB-C 充電孔（100% 還原實拍底部） -->
+    <!-- 05B. USB-C -->
     <section class="panel panel-right" id="p-usbc">
-      <p class="eyebrow">USB-C RECHARGEABLE · 隨充隨用</p>
-      <h2 class="sec-title">隱藏式 USB-C，<br />無線自由擺放。</h2>
-      <p class="sec-body">
-        充電孔巧妙藏於底部貼近前蓋處，正面完全看不見接孔。充飽電即可無線擺放於辦公桌或吸掛金屬牆面。
-      </p>
+      <h2 class="sec-title">USB-C 充電。</h2>
     </section>
 
-    <!-- 06. 金屬磁吸瞬貼展示 -->
+    <!-- 06. 磁吸 -->
     <section class="panel panel-left" id="p-magnet">
-      <div class="gesture-pill"><span class="g-dot"></span>SNAP · 磁鐵一貼即吸</div>
-      <h2 class="sec-title">輕靠金屬面，<br />一貼即穩。</h2>
-      <p class="sec-body">
-        玄關鐵門、辦公室金屬屏風、鐵製洞洞板或冰箱門，隨手一靠輕鬆磁鐵吸附，把提醒與幽默留在最顯眼的位置。
-      </p>
+      <h2 class="sec-title">一靠，就吸住。</h2>
     </section>
 
-    <!-- 07. 自由互動體驗台 -->
+    <!-- 07. 親手試玩 -->
     <section class="panel panel-top" id="p-play">
-      <p class="eyebrow">INTERACTIVE STUDIO · 親手試玩</p>
-      <h2 class="sec-title-sm">點按切換光色，長按調整明暗。</h2>
-      <p class="sec-body-sm">試著點擊或長按下方「指紋觸控」，或直接拖曳 3D 燈箱 360° 檢視正反面與底部 USB-C。</p>
+      <h2 class="sec-title">換你玩玩看。</h2>
+      <p class="play-hint"><span>點一下・換色／關燈</span><span>按住・調亮暗</span></p>
     </section>
 
     <!-- SHOPLINE 內嵌專用章節切換與輪播列（僅 ?embed=1 模式顯示） -->
@@ -165,13 +130,13 @@
       </button>
       <div class="embed-tabs" role="tablist">
         <button type="button" class="embed-tab active" data-embed-ch="0">雙款</button>
-        <button type="button" class="embed-tab" data-embed-ch="1">點按開燈</button>
-        <button type="button" class="embed-tab" data-embed-ch="2">三段色溫</button>
-        <button type="button" class="embed-tab" data-embed-ch="3">長按調光</button>
-        <button type="button" class="embed-tab" data-embed-ch="4">背面磁鐵</button>
+        <button type="button" class="embed-tab" data-embed-ch="1">開燈</button>
+        <button type="button" class="embed-tab" data-embed-ch="2">光色</button>
+        <button type="button" class="embed-tab" data-embed-ch="3">調光</button>
+        <button type="button" class="embed-tab" data-embed-ch="4">磁背</button>
         <button type="button" class="embed-tab" data-embed-ch="5">USB-C</button>
-        <button type="button" class="embed-tab" data-embed-ch="6">磁吸瞬貼</button>
-        <button type="button" class="embed-tab cta" data-embed-ch="7">親手試玩</button>
+        <button type="button" class="embed-tab" data-embed-ch="6">磁吸</button>
+        <button type="button" class="embed-tab cta" data-embed-ch="7">收尾</button>
       </div>
     </div>
 
@@ -179,7 +144,7 @@
     <div class="control-dock" id="controlDock">
       <button type="button" class="fp-touch-btn" id="btnTouchSim" title="短按切換光色／開關，長按由亮調暗">
         <span class="fp-icon"></span>
-        <span id="touchSimLabel">點按 / 長按</span>
+        <span id="touchSimLabel">觸控</span>
       </button>
 
       <span class="dock-sep"></span>
@@ -193,9 +158,9 @@
       <span class="dock-sep"></span>
 
       <div class="dock-seg" role="group" aria-label="展示角度">
-        <button type="button" class="seg-btn active" data-scene="desk">辦公桌</button>
-        <button type="button" class="seg-btn" data-scene="magnet">門框磁吸</button>
-        <button type="button" class="seg-btn" data-scene="back">背面磁貼</button>
+        <button type="button" class="seg-btn active" data-scene="desk">桌面</button>
+        <button type="button" class="seg-btn" data-scene="magnet">磁吸</button>
+        <button type="button" class="seg-btn" data-scene="back">背面</button>
         <button type="button" class="seg-btn" data-scene="usbc">USB-C</button>
       </div>
 
@@ -225,6 +190,6 @@
   <!-- 滾動驅動軌道（1250vh 絲滑一鏡到底；?embed=1 時自動停用以避免 SHOPLINE iframe 捲動衝突） -->
   <div id="scroll-track"></div>
 
-  <script type="module" src="./main.js?v=25"></script>
+  <script type="module" src="./main.js?v=100"></script>
 </body>
 </html>

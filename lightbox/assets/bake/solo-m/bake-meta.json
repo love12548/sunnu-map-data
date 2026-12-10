@@ -1,0 +1,69 @@
+{
+ "scales": {
+  "A": {
+   "base": 0.5050886869430542,
+   "w": 1e-06,
+   "b": 0.178726464509964
+  },
+  "B": {
+   "base": 0.3717343509197235,
+   "w": 1e-06,
+   "b": 0.0004357637953944504
+  }
+ },
+ "atlas": {
+  "bk_backwall_0": "A",
+  "bk_desk_0": "A",
+  "bk_hcup_0": "B",
+  "bk_hcup_1": "B",
+  "bk_hcup_2": "B",
+  "bk_hcup_3": "B",
+  "bk_hfelt_0": "B",
+  "bk_hslat_0": "B",
+  "bk_hslat_1": "B",
+  "bk_hslat_10": "B",
+  "bk_hslat_11": "B",
+  "bk_hslat_2": "B",
+  "bk_hslat_3": "B",
+  "bk_hslat_4": "B",
+  "bk_hslat_5": "B",
+  "bk_hslat_6": "B",
+  "bk_hslat_7": "B",
+  "bk_hslat_8": "B",
+  "bk_hslat_9": "B",
+  "bk_reveal_0": "A"
+ },
+ "props": [],
+ "extras": [],
+ "hide": [],
+ "pose": {
+  "W": {
+   "p": [
+    -5.4,
+    0,
+    0
+   ],
+   "ry": 0.22,
+   "rx": 0,
+   "s": 0.001
+  },
+  "B": {
+   "p": [
+    0,
+    -0.01368,
+    0
+   ],
+   "ry": 0,
+   "rx": 0,
+   "s": 0.38
+  }
+ },
+ "mood": 0.95,
+ "wall": 0,
+ "samples": 384,
+ "res": {
+  "A": 1024,
+  "B": 512
+ },
+ "version": 1796917667
+}
