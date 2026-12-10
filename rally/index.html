@@ -890,7 +890,7 @@ const CUP_ST=(()=>{try{return KEEP?localStorage:sessionStorage}catch(e){return n
 const CUP=(()=>{if(ROLE==='nav'||Q.has('tutorial')||DAILY||WEEK)return null;
  if(TESTRUN){const day=+Q.get('day')>=2&&+Q.get('day')<=CUPN?+Q.get('day'):1;try{const j=JSON.parse(sessionStorage.getItem(CUP_KEY)||'null');if(j?.day===day&&j.stages?.length===day-1&&(j.n||3)===CUPN)return j}catch(e){}
   return{day,n:CUPN,hp:100,penalty:0,stages:Array.from({length:day-1},(_,i)=>({day:i+1,name:'Day '+(i+1)+'（測試）',time:240,pen:0,road:0,hpEnd:100,rv:null,cut:0}))}}
- try{const j=JSON.parse(CUP_ST.getItem(CUP_KEY)||'null');if(j?.day>=1&&j.day<=(j.n===5?5:3)&&Array.isArray(j.stages)&&j.stages.length===j.day-1){j.n=j.n===5?5:3;return j}}catch(e){}return{day:1,n:CUPN,hp:100,penalty:0,stages:[]}})();
+ try{const j=JSON.parse(CUP_ST.getItem(CUP_KEY)||'null');if(j?.day>=1&&j.day<=(j.n===5?5:3)&&Array.isArray(j.stages)&&j.stages.length===j.day-1){j.n=j.n===5?5:3;if(j.d!==DAY_KEY){delete j.seed;j.d=DAY_KEY}return j}}catch(e){}return{day:1,n:CUPN,hp:100,penalty:0,stages:[],d:DAY_KEY}})();
 const saveCup=()=>{if(CUP)try{CUP_ST.setItem(CUP_KEY,JSON.stringify(CUP))}catch(e){}};
 if(ROLE==='nav'&&!ROOM)document.body.classList.add('lobby');
 if(ROLE==='nav'&&ROOM&&!Q.has('seed')){try{const x=new XMLHttpRequest();x.open('GET','/_coop/state'+COOPQ,false);x.send();if(x.status===200){const j=JSON.parse(x.responseText);if(j.seed){Q.set('seed',j.seed);if(j.wx)Q.set('wx',j.wx);if(j.short)Q.set('short','1');if(j.day)Q.set('day',j.day);if(j.rg)Q.set('region',j.rg)}}}catch(e){}}
@@ -1108,7 +1108,7 @@ if(!TUT)for(const k of ['vendor','cow']){if(k==='vendor'?HZ.some(h=>h.skin==='ve
   if(best>=0)HZ.push({type:'rollers',s:best,len,skin:''});
  }
  HZ.sort((a,b)=>a.s-b.s);HZ.forEach((h,i)=>{h.id=i;if(LANE.includes(h.type))h.open=h.skin||'L';if(h.type==='narrow')h.cliff=((h.s>>2)%2)?1:-1;
-  if(h.type==='holes'){h.holes=[];h.hits=0;const side=h.id%2?1:-1;for(let q=0;q*21<=h.len;q++)h.holes.push({s:h.s+q*21,d:side*(q%2?-1:1)*(1.05+(q%3)*.12),r:.82+(q%2)*.14})}});
+  if(h.type==='holes'){h.holes=[];h.hits=0;const side=h.id%2?1:-1;for(let q=0;q*34<=h.len;q++)h.holes.push({s:h.s+q*34,d:side*(q%2?-1:1)*(1.05+(q%3)*.12),r:.82+(q%2)*.14})}});
  for(const f of FORKS)if(f.reconnect)WPS.push({s:f.s+78,fork:f.id});
  const pts=mkPath(0,0,0,segs);
  // 原本短波太陡，時速一高每個小丘都飛起來；縮小短波，起伏靠事件本身與懸吊表現。
@@ -1261,6 +1261,8 @@ for(const f of MUD_FORKS)if(f.wet)SURFM.fill(1,f.s+18,f.merge-14);
 for(const h of HZ)if(h.type==='beach')SURFM.fill(3,Math.max(0,h.s),Math.min(SURFM.length,h.s+h.len));
 const CLIMBS=HZ.filter(h=>h.type==='climb');
 const DEEPS=HZ.filter(h=>h.type==='mud'&&h.skin==='deep');
+const ribC=(h,s)=>{const t=s-h.s,b=sstep(0,18,t)*(1-sstep(h.len-18,h.len,t));return clamp(b*(2*Math.sin(t*.13+h.id)+.6*Math.sin(t*.31+1.7*h.id)),-2.3,2.3)};
+const deepAt=i=>{const k=SURFH[i];const h=k>=0?HZ[k]:null;return h&&h.type==='mud'&&h.skin==='deep'?h:null};
 for(const h of CLIMBS)for(let i=Math.max(0,h.s-14|0);i<Math.min(SURFM.length,h.s+h.len+40);i++)SURFM[i]=5;
 const NARROWS=HZ.filter(h=>h.type==='narrow'),BRIDGES=HZ.filter(h=>h.type==='bridge'),VILLAGES=HZ.filter(h=>h.type==='village'),PADDIES=HZ.filter(h=>h.type==='paddy'),THZ=HZ.filter(h=>THAI.includes(h.type)),RAILS=THZ.filter(h=>h.type==='rail'),CAVES=THZ.filter(h=>h.type==='cave'),WETZ=THZ.filter(h=>['flood','beach','board'].includes(h.type)),LANES=HZ.filter(h=>LANE.includes(h.type));
 for(const h of THZ){if(h.type!=='rail')continue;const o=MAIN.pts[clamp(h.s|0,0,MAIN.len)],nx=Math.cos(o.th),nz=Math.sin(o.th);h.ry=o.y;
@@ -1289,7 +1291,7 @@ const crossHeight=(P,s,d)=>{
  if(P!==MAIN)return 0;
  const i=roadIndex(s),j=Math.min(i+1,MAIN.len),f=clamp(s-i,0,1);
  const groove=1-sstep(0,.55,Math.abs(Math.abs(d)-.95));
- return lerp(BANKS[i],BANKS[j],f)*d*(1-sstep(2.8,4.6,Math.abs(d)))-lerp(RUTS[i],RUTS[j],f)*groove;
+ return lerp(BANKS[i],BANKS[j],f)*d*(1-sstep(2.8,4.6,Math.abs(d)))-lerp(RUTS[i],RUTS[j],f)*groove*((dz=>dz?sstep(.5,1.3,Math.abs(d-ribC(dz,s))):1)(deepAt(i)));
 };
 // 彎道路書：由主路線曲率換算級數（1 髮夾彎 … 6 近乎直線），1–4 級要副駕駛喊方向，夾褲才看得到整個彎
 const CNR=[];(function(){const P=MAIN.pts,n=MAIN.len,runs=[];let cur=null,gap=0;
@@ -1342,8 +1344,10 @@ const DEMO=Q.has('demo');
 let BOT=Q.has('bot')||DEMO;
 
 /* ================= 天氣（每次隨機） ================= */
-const CUP_STAGES=CUP&&CUP.n===5?[{day:1,name:'Day 1｜清萊・美斯樂茶園山脊',wx:'fog'},{day:2,name:'Day 2｜依善・紅土高原高速段',wx:'clear'},{day:3,name:'Day 3｜素可泰・古城與淹水路',wx:'rain'},{day:4,name:'Day 4｜東部・鐵道小鎮夜賽',wx:'night'},{day:5,name:'Day 5｜攀牙→安達曼海・決賽',wx:'thunder'}]:
- [{day:1,name:'Day 1｜巴真武里・叢林紅土',wx:'clear'},{day:2,name:'Day 2｜那空沙旺・雨季稻田',wx:'rain'},{day:3,name:'Day 3｜甘烹碧→彭世洛・夜間決賽',wx:'night'}];
+/* 每天換一批天氣：以日期當種子洗牌，同一天重開不變、隔天全換 */
+const DWX=(()=>{let h=2166136261;for(const c of 'rally-wx:'+DAY_KEY)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const a=['clear','rain','dusk','fog','night','thunder','storm'];for(let i=a.length-1;i>0;i--){h=Math.imul(h^(h>>>15),2246822519)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a})();
+const CUP_STAGES=CUP&&CUP.n===5?[{day:1,name:'Day 1｜清萊・美斯樂茶園山脊',wx:DWX[0]},{day:2,name:'Day 2｜依善・紅土高原高速段',wx:DWX[1]},{day:3,name:'Day 3｜素可泰・古城與淹水路',wx:DWX[2]},{day:4,name:'Day 4｜東部・鐵道小鎮',wx:DWX[3]},{day:5,name:'Day 5｜攀牙→安達曼海・決賽',wx:DWX[4]}]:
+ [{day:1,name:'Day 1｜巴真武里・叢林紅土',wx:DWX[0]},{day:2,name:'Day 2｜那空沙旺・稻田',wx:DWX[1]},{day:3,name:'Day 3｜甘烹碧→彭世洛・決賽',wx:DWX[2]}];
 const TUNE=(()=>{if(CUP&&CUP.tune)return CUP.tune;try{const j=JSON.parse(sessionStorage.getItem('rallyTune')||'null');if(j){sessionStorage.removeItem('rallyTune');return j}}catch(e){}return{radOk:0,lugOk:0,psiOk:0}})();
 if(CUP&&CUP.hp>0&&CUP.hp<100)S.hp=CUP.hp;
 const WXN={clear:'晴天',fog:'大霧',rain:'下雨',dusk:'黃昏',night:'夜晚',thunder:'雷雨',storm:'暴雨'};
@@ -2105,21 +2109,29 @@ for(const h of LANES){const open=h.open==='L'?-1:1,shut=-open;
   const sm=new T.MeshPhysicalMaterial({color:0x5c4a33,roughness:.03,metalness:0,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.6,transparent:true,opacity:.92,side:T.DoubleSide});
   const v=[],ix=[],quad=(s,a,b,y0)=>{const p=at(MAIN,s),q=at(MAIN,s+2.1),n=v.length/3;for(const [pp,ss] of [[p,s],[q,s+2.1]])for(const d of [a,b]){const y=pp.y+.03+(crossHeight(MAIN,ss,d)+crossHeight(MAIN,ss,(a+b)/2))*.5+y0;v.push(pp.x+Math.cos(pp.th)*d,y,pp.z+Math.sin(pp.th)*d)}ix.push(n,n+1,n+2,n+1,n+3,n+2)};
   // 整條路面先蓋一層濕黑爛泥（跟著路面起伏），再放積水
+  /* 整條路都是爛泥，只有一條蜿蜒的淺處（乾路帶）一直左右換——要一路找著它走 */
   {const cols=[-3.3,-2.15,-1.5,-.95,-.4,0,.4,.95,1.5,2.15,3.3],w=[],wi=[];let n=0;
    for(let s=s0;s<=s1;s++){const p=at(MAIN,s);for(const d of cols){const a=Math.abs(d);w.push(p.x+Math.cos(p.th)*d,p.y+.03+.04*(1-a/3.4)+crossHeight(MAIN,s,d)+.012,p.z+Math.sin(p.th)*d)}
     if(n)for(let j=0;j<cols.length-1;j++){const a=(n-1)*cols.length+j,b=n*cols.length+j;wi.push(a,a+1,b,a+1,b+1,b)}n++}
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(w,3));geo.setIndex(wi);geo.computeVertexNormals();
-   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x2b1a0e,roughness:.32,metalness:.05,transparent:true,opacity:.82,polygonOffset:true,polygonOffsetFactor:-2}));m.receiveShadow=true;sc.add(m)}
+   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x2b1a0e,roughness:.32,metalness:.05,transparent:true,opacity:.9,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));m.receiveShadow=true;sc.add(m)}
+  for(const [cols,col,em,off] of [[[-1.1,-.4,.4,1.1],0xbf9a60,.3,5],[[-1.25,-1.1],0xf4e6b0,.55,6],[[1.1,1.25],0xf4e6b0,.55,6]]){
+   const w=[],wi=[];let n=0;
+   for(let s=s0;s<=s1;s++){const p=at(MAIN,s),c=ribC(h,s);for(const d0 of cols){const d=d0+c;w.push(p.x+Math.cos(p.th)*d,p.y+.03+.04*(1-Math.abs(d)/3.4)+crossHeight(MAIN,s,d)+.03,p.z+Math.sin(p.th)*d)}
+    if(n)for(let j=0;j<cols.length-1;j++){const a=(n-1)*cols.length+j,b=n*cols.length+j;wi.push(a,a+1,b,a+1,b+1,b)}n++}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(w,3));geo.setIndex(wi);geo.computeVertexNormals();
+   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:col,roughness:.95,metalness:0,emissive:col,emissiveIntensity:em*.5,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-off,polygonOffsetUnits:-off*2}));m.receiveShadow=true;sc.add(m)}
   const flat=(s,a,b)=>{const p=at(MAIN,s),q=at(MAIN,s+2.1),n=v.length/3;for(const pp of [p,q])for(const d of [a,b])v.push(pp.x+Math.cos(pp.th)*d,pp.y+.075,pp.z+Math.sin(pp.th)*d);ix.push(n,n+1,n+2,n+1,n+3,n+2)};
-  for(let s=s0;s<s1;s+=2){const n1=Math.sin(s*.21)+Math.sin(s*.077+1.3);
-   for(const sd of [-1,1])if(n1*sd>-1.4)flat(s,sd*.35,sd*1.6);
-   if(n1>.3)flat(s,-2.3,2.3)}
+  for(let s=s0;s<s1;s+=2){const n1=Math.sin(s*.21)+Math.sin(s*.077+1.3),c=ribC(h,s);
+   for(const sd of [-1,1])if(n1*sd>-1.4)flat(s,c+sd*1.5,c+sd*2.6)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const pud=new T.Mesh(g,pm);pud.receiveShadow=true;sc.add(pud);
   for(const sd of [-1,1]){const w=[],wi=[];let n=0;for(let s=s0-10;s<=s1+10;s+=3){const p=at(MAIN,s),y=p.y-.07;for(const d of [3.7,14]){w.push(p.x+Math.cos(p.th)*d*sd,y,p.z+Math.sin(p.th)*d*sd)}if(n){const a=(n-1)*2;wi.push(a,a+1,a+2,a+1,a+3,a+2)}n++}
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(w,3));geo.setIndex(wi);geo.computeVertexNormals();const m=new T.Mesh(geo,sm);m.receiveShadow=true;sc.add(m)}
   const reed=new T.ConeGeometry(.045,1.7,4),list=[];for(let s=s0-8;s<=s1+8;s+=1.1)for(const sd of [-1,1])for(let k=0;k<3;k++){const d=5+rnd()*8;if(rnd()<.55)list.push([s+rnd(),sd*d])}
   const ri=new T.InstancedMesh(reed,new T.MeshStandardMaterial({color:0xffffff,roughness:.85,flatShading:true}),list.length),o=new T.Object3D(),cc=new T.Color();
   list.forEach(([s,d],i)=>{const p=at(MAIN,s);o.position.set(p.x+Math.cos(p.th)*d,p.y+.6,p.z+Math.sin(p.th)*d);o.rotation.set((rnd()-.5)*.5,rnd()*3,(rnd()-.5)*.5);o.scale.set(1,.7+rnd()*.8,1);o.updateMatrix();ri.setMatrixAt(i,o.matrix);cc.setHSL(.17+rnd()*.08,.42,.13+rnd()*.09);ri.setColorAt(i,cc)});sc.add(ri);
+  {const mk=(t,c,s,d)=>{const o=wsign(t,c);o.scale.setScalar(1.55);place(o,MAIN,s,d)};
+   for(const sd of [-1,1]){mk('前方泥沼','#ffc75b',h.s-135,sd*5.9);mk('找淺處走','#ffc75b',h.s-40,sd*5.9)}}
  }
 // 稻田堤道：兩側水田（水面、田埂、稻叢）、戴斗笠的農民、田中高腳小屋、水牛與鐵牛
  for(const h of PADDIES){
@@ -2880,7 +2892,7 @@ function tulip(e){const c=document.createElement('canvas'),dpr=2;c.width=78*dpr;
 function noteHTML0(e){switch(e.type){case'river':return'<span class="dg">渡河 !!!</span><span class="cp">過河前喊「小心」</span>';case'corner':return`<span class="dg">${NAME[e.o.side]}</span><span class="cp">${e.o.chain?'接'+NAME[e.o.chain.side]:e.o.n>1?'連續彎':e.o.sev<=2?'急彎':'沿林道'} </span>`;case'fork':if(e.f.kind==='B')return '<span class="dg">岔路</span><span class="cp">左硬地／右'+(e.f.wet?'泥地':'短線')+'</span>';
  if(e.f.kind==='K')return`<span class="dg">近路 !!!</span><span class="cp">直走：近路・可能陷泥　${NAME[e.f.side]}：主線</span>`;
  return`<span class="dg">${NAME[e.f.side]}</span><span class="cp">${e.f.kind==='X'?'十字路口':'岔路'}${e.f.reconnect?'・WP 在主線':''}</span>`;case'fin':return'終點 🏁';case'climb':return'<span class="dg">紅土陡坡 !!!</span><span class="cp">坡腳喊「衝」</span>';case'crest':return'<span class="dg">坡頂 !!</span><span class="cp">到頂前喊「小心」</span>';case'narrow':return`<span class="dg">懸崖窄路 !!!</span><span class="cp">${e.h.cliff>0?'右':'左'}邊是懸崖・先小心</span>`;case'bridge':return'<span class="dg">竹橋 !!</span><span class="cp">上橋前喊「小心」</span>';case'log':return'<span class="dg">倒木擋路 !!</span><span class="cp">喊「小心」繞過去</span>';case'rut':return'<span class="dg">泥地選線 !!</span><span class="cp">喊「小心」走硬土脊</span>';case'village':return'<span class="dg">村落限速 50</span><span class="cp">超速罰 8 秒</span>';case'paddy':return'<span class="dg">稻田堤道 !!</span><span class="cp">路窄兩邊水田・先喊「小心」</span>';case'plain':return'<span class="dg">直走</span><span class="cp">依善直線・喊了加速</span>';case'tea':return'<span class="dg">直走</span><span class="cp">茶園・喊了加速</span>';case'rail':return'<span class="dg">平交道 !!</span><span class="cp">響鈴先喊「小心」停車等火車</span>';case'flood':return'<span class="dg">淹水路段 !!!</span><span class="cp">照紅白標竿走・先喊「小心」</span>';case'beach':return'<span class="dg">沙灘 !!</span><span class="cp">沙很鬆・越晚潮水越高</span>';case'board':return'<span class="dg">紅樹林棧道 !!</span><span class="cp">很窄・先喊「小心」慢慢過</span>';case'ruins':return'<span class="dg">古城石板路 !!</span><span class="cp">下雨很滑・有騎車的觀光客</span>';case'cave':return'<span class="dg">山洞 !!!</span><span class="cp">洞裡很暗・照路書走</span>';
- default:return`<span class="dg">${hazardName(e.h)} ${e.h.skin==='deep'?'!!!':HTXT[e.type][1]}</span>`+(e.h.skin==='cane'?'<span class="cp">先減速靠左</span>':e.type==='holes'?'<span class="cp">喊「小心」閃過去</span>':e.h.skin==='cow'?'<span class="cp">先減速，等牛群通過</span>':e.h.skin==='deep'?'<span class="cp">易陷車・走高脊</span>':e.type==='mud'?'<span class="cp">沿較高路面走</span>':e.type==='ford'&&RAINY?'<span class="cp">下雨溪水會漲・更慢過</span>':e.type==='rollers'?'<span class="cp">先減速，起伏接連</span>':e.h.len?`<span class="cp">${e.h.len} 公尺</span>`:e.type==='falls'?'<span class="cp">衝！有獎勵</span>':e.h.surprise?'<span class="cp">📻 路況更新</span>':'')}}
+ default:return`<span class="dg">${hazardName(e.h)} ${e.h.skin==='deep'?'!!!':HTXT[e.type][1]}</span>`+(e.h.skin==='cane'?'<span class="cp">先減速靠左</span>':e.type==='holes'?'<span class="cp">喊「小心」閃過去</span>':e.h.skin==='cow'?'<span class="cp">先減速，等牛群通過</span>':e.h.skin==='deep'?'<span class="cp">整片爛泥・淺處一直左右換・一路喊「左」「右」找淺處</span>':e.type==='mud'?'<span class="cp">沿較高路面走</span>':e.type==='ford'&&RAINY?'<span class="cp">下雨溪水會漲・更慢過</span>':e.type==='rollers'?'<span class="cp">先減速，起伏接連</span>':e.h.len?`<span class="cp">${e.h.len} 公尺</span>`:e.type==='falls'?'<span class="cp">衝！有獎勵</span>':e.h.surprise?'<span class="cp">📻 路況更新</span>':'')}}
 const HSPD={holes:30,river:22,pit:27,jump:34,ford:20,blind:26,rock:28,chick:24,mud:36,rollers:31,ice:30,dune:30,falls:40,crest:19,narrow:17,bridge:11,village:14,paddy:13,rail:14,flood:12,beach:20,board:11,ruins:15,cave:16};
 function makeBookRow(e){const r=document.createElement('div');r.className='r';
  r.innerHTML=`<div class="km"><div class="dm"></div></div><div></div><div class="t">${noteHTML0(e)}</div>`;r.children[1].appendChild(tulip(e));e.el=r;e.dm=r.querySelector('.dm');
@@ -3050,6 +3062,36 @@ const forkNote=f=>S.notes.findLast(n=>n.type==='nav'&&n.f===f.id&&S.time-n.t<=9)
 // 走錯岔路時喊方向＝叫夾褲馬上掉頭，倒回路口
 function uturnCall(){if(S.state!=='run'||DRV.on||S.path===0||PATHS[S.path].kind!=='decoy'||S.rev||S.uturn)return false;
  S.uturn=1;S.lostT=0;S.lostSaid=1;S.stats.uturns=(S.stats.uturns||0)+1;rate('掉頭！倒回原路','good');bookReceipt('掉頭・倒回路口','ok',2);dogSay('收到！掉頭掉頭～',1500);return true}
+/* 副駕駛在障礙快到時直接喊「左／右」：車往那邊閃，喊對才過得去（提前喊「小心」的老方法照舊） */
+const DODGE_T=['pit','holes','rock','chick','log','rut'],DG_T=2.3;
+function deepLane(){if(DRV.on||S.path!==0)return null;
+ for(const h of DEEPS){if(S.s<h.s||S.s>h.s+h.len)continue;if((h.fol||0)>S.time||warned(h))return ribC(h,S.s+10)}
+ return null}
+function dodgeTarget(){let best=null;
+ for(const h of DEEPS)if(S.s>h.s-90&&S.s<h.s+h.len-5)return{h,s:S.s+20};
+ for(const h of HZ){if(!DODGE_T.includes(h.type)||h.passed&&h.type!=='holes'||h.dodged||h.lock)continue;
+  let s0;if(h.type==='holes'){const o=h.holes.find(o=>!o.done&&!o.dodged&&o.s>=S.s-.5);if(!o)continue;s0=o.s;if(!best||s0<best.s)best={h,o,s:s0};continue}
+  s0=h.s;if(s0<S.s-1)continue;if(!best||s0<best.s)best={h,s:s0}}
+ return best&&tte(best)<=DG_T?best:null}
+function dodgeCall(side){
+ if(DRV.on||ROLE||S.path!==0||S.state!=='run'||S.rev||S.bog||S.tyre)return false;
+ const e=dodgeTarget();if(!e)return false;
+ const n=navTarget();if(n&&n.s<e.s&&tte(n)<=DG_T)return false;
+ const h=e.h;
+ if(h.type==='mud'){const dev=ribC(h,S.s+22)-S.d,ok=side==='L'?dev<-.25:dev>.25,nm=side==='L'?'左':'右';S.stats.calls++;
+  if(ok){h.fol=S.time+2;bookReceipt('✓ '+nm+'・找淺處','good')}
+  else{h.fol=0;S.dg={d:clamp(S.d+(side==='L'?-1.7:1.7),-2.6,2.6),until:S.time+1.1};S.stats.reports++;bookReceipt('✗ 往'+nm+'更深了','bad');breakFlow();dogSay('欸？那邊更深耶！',1200)}
+  return true}
+ const lat=h.type==='holes'?e.o.d:h.type==='pit'?.4:0;
+ const okSide=h.type==='log'||h.type==='rut'?side===h.open:Math.abs(lat)<.6||(side==='L'?lat>0:lat<0);
+ S.stats.calls++;
+ const j=judge({s:e.s,minCallTime:.25,lvl:1},okSide,(side==='L'?'左':'右')+'閃');
+ if(j==='late'){h.emergency=true;h.lateCall=true;setCause('喊太晚',9);return true}
+ if(j!=='good')return true;
+ if(h.type==='holes')e.o.dodged=1;else{h.dodged=true;if(h.type==='log'||h.type==='rut')h.line=h.open}
+ const tgt=Math.abs(lat)>.6?-Math.sign(lat)*2.2:(side==='L'?-2.3:2.3);
+ S.dg={d:tgt,until:S.time+tte(e)+.45};S.stats.dodgeCalls=(S.stats.dodgeCalls||0)+1;
+ return true}
 function callNav(side){
  if(S.tyre)return;
  voiceCall(side,navHot());
@@ -3057,6 +3099,7 @@ function callNav(side){
  if(uturnCall())return;
  if(S.state!=='run'||S.path!==0||S.rev||S.bog)return;
  if(S.sk){skCall(side);return}
+ if((side==='L'||side==='R')&&!S.confirm&&dodgeCall(side))return;
  if(side==='S'&&!S.confirm&&goCall())return;
  if(S.confirm){
   const c=S.confirm.corner;
@@ -3505,13 +3548,13 @@ function cleanExitStep(from,path,hp){
 }
 function missCheck(h){if(warned(h))setCause('速度太快',4);else if(!h.lateCall)setCause('沒喊',4);else setCause('喊太晚',4);if(!warned(h)){if(solo())S.lvlHit={k:[1,.6,1,1.35][lvlOf(h)]||1,until:S.time+1.5};breakFlow();S.stats.missed++;rate(h.type==='rock'&&DRV.on?'撞上落石！':ROLE==='driver'?'沒處理好！':'漏喊！','late')}}
 const drvWarn=h=>{if(h.type==='holes')return h.passed&&!h.hits;if(h.skin==='vendor')return S.v<=18||S.d<-1;if(h.skin==='cane')return S.v<=18||S.d<-1.3;if(h.type==='rock')return h.passed&&!h.hit;if(h.skin==='cow')return S.v<=18||S.air||[0,-1.65].every(d=>Math.abs(S.d-cowSide(h)-d)>1.8);if(h.type==='chick'){const dir=-(h.id%2?1:-1);return DRV.sw*dir>.3||S.d*dir>.8}return S.v<=HSPD[h.type]+2.5};
-const warned=h=>DRV.on?drvWarn(h):(h.lock||S.notes.some(n=>n.type==='warn'&&n.h===h.id&&S.time-n.t<=9));
+const warned=h=>DRV.on?drvWarn(h):(h.lock||h.dodged||S.notes.some(n=>n.type==='warn'&&n.h===h.id&&S.time-n.t<=9));
 function holeStep(){if(S.path!==0||S.rev)return;
  for(const h of HZ){if(h.type!=='holes'||h.done||S.s<h.s-2)continue;
   if(!h.passed){h.passed=1;if(!DRV.on)missCheck(h)}
   const safe=!DRV.on&&warned(h);
   for(const o of h.holes){if(o.done||S.s<o.s)continue;o.done=1;
-   if(safe||S.air||S.v<=6||Math.abs(S.d-o.d)>=(DRV.on?1.35:2.2))continue;
+   if(safe||o.dodged||S.air||S.v<=6||Math.abs(S.d-o.d)>=(DRV.on?1.35:2.2))continue;
    h.hits++;S.stats.holes=(S.stats.holes||0)+1;hurt(3.5+S.v*.08,`輪子掉進破洞（${Math.round(S.v*3.6)} km/h）`);S.v*=.88;S.susp-=.2;S.wheelKick=.7;
    const q=carWorld(Math.sign(o.d)*.8,1);puff(q.x,q.y+.2,q.z,9,0x8a6a48,2.4,2,2);beepNoise(.22,240,.55);dogSay(pick(['噗通！洞！','我的避震！','路破掉了啦！']),1200);
    if(h.hits===2)roadJob('belt','破洞震鬆皮帶')}
@@ -3621,7 +3664,7 @@ function targetV(){const mobileDrive=COARSE&&DRV.on,P=PATHS[S.path];let vt=(S.li
    brakeTo(Math.sqrt(GRIP*.97*SURFP[surface].g/k),a-6);
   }
   if(!DRV.on&&k>.004)vt=Math.min(vt,Math.sqrt(GRIP*.8*surfG(S.s+a)*(unc?1.3:1)/k+2*BR*Math.max(0,a-3)))}
- if(S.path===0&&!DRV.on){for(const h of HZ){const d=h.s-S.s;if(d<-3||d>230)continue;if(warned(h)||h.emergency){const dd=d-(h.emergency||DRV.on?0:clamp(S.tErr,-90,90));vt=Math.min(vt,Math.sqrt(warningSpeed(h)**2+2*BR*Math.max(0,dd-8)))} }
+ if(S.path===0&&!DRV.on){for(const h of HZ){const d=h.s-S.s;if(d<-3||d>230)continue;if((warned(h)&&!h.dodged)||h.emergency){const dd=d-(h.emergency||DRV.on?0:clamp(S.tErr,-90,90));vt=Math.min(vt,Math.sqrt(warningSpeed(h)**2+2*BR*Math.max(0,dd-8)))} }
   if(!DRV.on)for(const f of FORKS){const d=f.s-S.s;if(f.late&&d>-2&&d<60)vt=Math.min(vt,Math.sqrt(64+2*BR*Math.max(0,d)))}}
  if(mobileDrive){
   if(S.path===0){
@@ -3756,7 +3799,7 @@ function physics(dt){let P=PATHS[S.path];
  // 泥裡的輪胎會空轉，沿較高的路面可以保住動量。
  const roadSample=roadIndex(S.s),roller=P===MAIN&&ROLLERS[roadSample];
  const brakePower=COARSE?DRV.brake*(.6+.4*DRV.brake):DRV.brake;
- const depth=!S.air&&sfi===1&&P===MAIN?clamp(RUTS[roadSample]/.29,0,1.35)*(1-sstep(.65,2.2,Math.abs(S.d))):0;
+ const dpz=P===MAIN?deepAt(roadSample):null,depth=!S.air&&sfi===1&&P===MAIN&&!(S.mudDone>S.s)?clamp(RUTS[roadSample]/.29,0,1.35)*(dpz?sstep(.5,1.3,Math.abs(S.d-ribC(dpz,S.s))):1-sstep(.6,1.75,Math.abs(S.d))):0;
  const isDeepMud=P===MAIN&&SURFH[roadSample]>=0&&HZ[SURFH[roadSample]]?.skin==='deep';
  const wet=WX==='rain'?1:isDeepMud?clamp(.75+S.wet*.25,0,1):clamp(.24+S.wet*.58,0,1),slow=sstep(14,3,S.v);
  const throttle=DRV.on?DRV.throttle:.72,turn=DRV.on?Math.abs(DRV.sw):Math.min(1,Math.abs(S.psi)*4);
@@ -3766,17 +3809,18 @@ function physics(dt){let P=PATHS[S.path];
   S.mudTip=S.time+5;
   rate(DRV.on?'泥地打滑・靠高處走':'泥地打滑・先小心','late');dogSay('輪胎在空轉！',1300);
  }
- const pressure=depth*(.58+.58*wet)*(S.boostT>0?1.52:throttle*slow*1.22+turn*.36)*(1-brakePower);
+ const pressure=depth*(.58+.58*wet)*(S.boostT>0?1.52:throttle*slow*1.22+turn*.36)*(1-brakePower)+(dpz?depth*1.3:0);
  S.mudLoad=clamp(S.mudLoad+(pressure*(S.tp==='L'?.6:1)-.46)*dt,0,1.2);
  if(S.state==='run'&&depth>.52&&S.mudLoad>=.92&&!(S.mudGrace>S.time)){
   if(!roadJob('bog','深泥裡油門太急'))return;S.stats.mudBogs=(S.stats.mudBogs||0)+1;
+  {let e=roadSample;while(e<MAIN.len&&SURFM[e]===1)e++;S.mudDone=e+6}
   S.boostT=0;S.v=0;S.vy=0;S.psi*=.25;S.y=axleY(P,S.s,S.d);S.susp-=.11;
   breakFlow();S.confirm=null;S.rescue=null;addMud(3);
   {const wf=MUD_FORKS.find(f=>f.wet&&S.s>f.s&&S.s<f.merge);if(wf){const k=forkNote(wf)?.side==='R'||S.wetRoute==='call'?'路線選錯':'沒喊';S.causes[k]=(S.causes[k]||0)+1;showWhy('泥地陷車',k)}}
   rate('陷車了！下車一起救','bad');beepNoise(.38,450,.3);return;
  }
  // 深泥沼澤
- if(isDeepMud&&!S.air&&S.state==='run'){
+ if(isDeepMud&&!S.air&&S.state==='run'&&!(dpz&&Math.abs(S.d-ribC(dpz,S.s))<.5)){
   const h=HZ[SURFH[roadSample]];
   if(!h.sank){h.sank=1;const fast=S.v>22;
    for(const sd of [-1.1,1.1]){const q=carWorld(sd,1.6);puff(q.x,q.y,q.z,fast?14:7,0x3e2a1a,fast?2.6:1.8,2.2,fast?3.2:2,1.3)}
@@ -3862,7 +3906,7 @@ function physics(dt){let P=PATHS[S.path];
  // 方向
  const v=Math.max(.5,S.v),dS0=Math.abs(kr)>.008?Math.sign(kr)*(S.flow?.48:-Math.min(1.1,Math.abs(kr)*40)):0;const ovT=S.path===0&&!DRV.on&&Math.abs(kr)<.018?passLine(dS0):0;S.ov=(S.ov||0)+(ovT-(S.ov||0))*(1-Math.exp(-3.5*dt));
  const firmLine=!DRV.on&&P===MAIN&&sfi===1&&RUTS[roadSample]>.05&&(S.mudCareUntil>S.time||HZ[SURFH[roadSample]]?.lock);
- const rl=DRV.on?null:riverLane(),dS=(HELP.on&&P===MAIN?2.1:null)??(P===MAIN?blowLane():null)??rl??(P===MAIN?hzLane():null)??(firmLine?(S.d<-.15?-2.35:2.35):dS0+S.ov+(S.dst?S.dst.bias:0));
+ const rl=DRV.on?null:riverLane(),dS=(S.dg&&S.time<S.dg.until&&P===MAIN?S.dg.d:null)??(P===MAIN?deepLane():null)??(HELP.on&&P===MAIN?2.1:null)??(P===MAIN?blowLane():null)??rl??(P===MAIN?hzLane():null)??(firmLine?(S.d<-.15?-2.35:2.35):dS0+S.ov+(S.dst?S.dst.bias:0));
  const gk=clamp(22/Math.max(S.v,12),.12,1);
  let c=kr-.06*gk*gk*(S.d-dS)-.7*gk*S.psi;
  let cmax=GRIP*sf.g*tpFx(sfi).g*(TUNE.psiOk?1.12:1)*(ISSUES.has('grip')?.95:1)*(1-.08*(S.shw||0))*(1-depth*(.27+.18*wet)*(TUNE.psiOk?.8:1))*(1-.35*shoulder)/(v*v);
@@ -5820,6 +5864,8 @@ function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf
  const inSlowZone=inMud||inRoller||slow<34;
  if(r.id==='frog'&&prog>.52&&!r.broken)vt*=.9;
  if(r.broken){r.v=0;r.s=BRK.s;r.d=BRK.d;return}
+ if(inDeepMud&&r.bogFor!==rHz){r.bogFor=rHz;if(Math.random()<.5){r.bogT=3.5+Math.random()*2.5;if(main){dogSay('對手陷進泥裡了！',1600);rvSay('哇！陷住了！',1600,r)}}}
+ if(r.bogT>0){r.bogT-=dt;r.v=0;if(Math.random()<.35){const p=at(MAIN,r.s);puff(p.x+Math.cos(p.th)*r.d,p.y+.3,p.z+Math.sin(p.th)*r.d,2,0x3a2716,1.6,.8,1.2,.9)}return}
  if(r.id==='frog'&&BRK&&r.s>=BRK.s-1){r.broken=true;r.v=0;r.s=BRK.s;r.d=BRK.d;r.truck.hood.rotation.x=-.7;return}
  for(let a=10;a<=90;a+=10){const k=Math.abs(kAt(MAIN,r.s+a));if(k>.004){const sfG=SURFP[SURFM[clamp((r.s+a)|0,0,SURFM.length-1)]].g;vt=Math.min(vt,Math.sqrt(GRIP*(DRV.on?RIV_DRV.g:.82)*sfG/k)*.95+a*.03)}}
  if(jumpAhead)vt=Math.min(vt,34);
@@ -8237,7 +8283,7 @@ function peerClean(d){try{return JSON.parse(JSON.stringify(d),(k,v)=>typeof v===
 function p2pDriver(){peerLib().then(()=>{const open=()=>{const p=new Peer(peerId(ROOM));NET.peer=p;
   p.on('open',()=>{NET.err=false;NET.tries=0;coopUi()});
   p.on('connection',c=>c.on('open',()=>{if(NET.conn&&NET.conn!==c)NET.conn.close();NET.conn=c;NET.navAt=performance.now();try{c.send(coopMsg())}catch(x){}
-   c.on('data',d=>{NET.navAt=performance.now();if(d&&d.rd!=null)NET.rd=Number(d.rd)||0;if(d&&d.tap!=null)NET.tap=Number(d.tap)||0;if(d)coopNav(d.m)});c.on('close',()=>{if(NET.conn===c)NET.conn=null})}));
+   c.on('data',d=>{NET.navAt=performance.now();if(d&&d.rd!=null)NET.rd=d.rs===COOP.sid?Number(d.rd)||0:0;if(d&&d.tap!=null)NET.tap=Number(d.tap)||0;if(d)coopNav(d.m)});c.on('close',()=>{if(NET.conn===c)NET.conn=null})}));
   p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();NET.tries++;coopUi();setTimeout(open,NET.tries>8?3000:1500);return}
    if(e.type!=='peer-unavailable'){NET.err=true;coopUi()}});
   p.on('disconnected',()=>setTimeout(()=>{if(!p.destroyed)p.reconnect()},2000))};open()}).catch(()=>{NET.err=true;coopUi()})}
@@ -8268,7 +8314,7 @@ const SAY_NAME={L:'◀ 左轉',S:'▲ 直走',R:'右轉 ▶',B:'衝！',W:'小�
 const NSAY={mode:(()=>{try{return localStorage.getItem('rallyNavSay')==='btn'?'btn':'voice'}catch(e){return'voice'}})(),n:0,c:'-',at:0};
 let flashT=0,coopLastSt='';
 function callFlash(t,kind='',ms=1400){let e=$('callflash');if(!e){e=document.createElement('div');e.id='callflash';e.setAttribute('role','status');$('view').appendChild(e)}e.textContent=t;e.className='on '+kind;clearTimeout(flashT);flashT=setTimeout(()=>e.className=kind,ms)}
-const navPkt=()=>({tap:NTAP.n,m:navMsg(),rd:NAVS.ready?1:0});
+const navPkt=()=>({tap:NTAP.n,m:navMsg(),rd:NAVS.ready&&NAVS.sid?1:0,rs:NAVS.sid||''});
 const navMsg=()=>(NSAY.mode==='btn'?'b':'v')+'.'+NSAY.n+'.'+NSAY.c;
 function navCall(c){if(S.state!=='run'||!SAY_NAME[c]||performance.now()-NSAY.at<350)return;NSAY.at=performance.now();NSAY.n++;NSAY.c=c;bookReceipt('傳給駕駛：'+SAY_NAME[c],'ok',1.6);const k=NET.conn;if(NET.mode==='p2p'&&k&&k.open)try{k.send(navPkt())}catch(e){}}
 function navWipe(){if(S.state!=='run'||wipeT>0)return;NSAY.at=performance.now();NSAY.n++;NSAY.c='P';wipe();const k=NET.conn;if(NET.mode==='p2p'&&k&&k.open)try{k.send(navPkt())}catch(e){}}
@@ -8324,7 +8370,7 @@ function navPoll(){
  if(IDLE)return;
  if(NET.mode==='p2p'){const c=NET.conn;if(c&&c.open)try{c.send(navPkt())}catch(e){}if(NET.last)navGot({...NET.last,age:(performance.now()-NET.lastAt)/1000});return}
  if(NET.mode!=='http'||NAVS.busy||performance.now()-(NAVS.req||0)<90)return;NAVS.busy=true;NAVS.req=performance.now();
- cjson('/_coop/state'+COOPQ+'&tap='+NTAP.n+'&rd='+(NAVS.ready?1:0)+'&m='+navMsg(),{cache:'no-store'}).then(navGot).catch(()=>{}).then(()=>{NAVS.busy=false})}
+ cjson('/_coop/state'+COOPQ+'&tap='+NTAP.n+'&rd='+(NAVS.ready&&NAVS.sid?1:0)+'&rs='+(NAVS.sid||'')+'&m='+navMsg(),{cache:'no-store'}).then(navGot).catch(()=>{}).then(()=>{NAVS.busy=false})}
 function navGot(j){if(j.none){NAVS.m=null;return}
   if(j.swap){if(NAVS.sid!==j.sid||NAVS.swapping)return;NAVS.swapping=1;try{sessionStorage.removeItem('rallyCup:'+ROOM)}catch(e){}const u=new URL(location.href);u.searchParams.set('role','driver');for(const k of ['seed','wx','day','region'])u.searchParams.delete(k);location.replace(u.toString());return}
   if(j.seed!==SEEDV||j.wx!==WX||(j.day||1)!==CUP_DAY||(j.rg||'')!==(REGION||'')||!!j.short!==Q.has('short')){const u=new URL(location.href);u.searchParams.set('seed',j.seed);u.searchParams.set('wx',j.wx);u.searchParams.set('day',j.day||1);if(j.rg)u.searchParams.set('region',j.rg);else u.searchParams.delete('region');if(j.short)u.searchParams.set('short','1');else u.searchParams.delete('short');location.replace(u.toString());return}
@@ -8381,7 +8427,7 @@ function navUi(){if(!ROOM)return;
   {const up=!!m&&age<4;if(!up)NAVS.ready=false;const b=$('navready');if(b){b.disabled=!up;b.classList.toggle('on',!!NAVS.ready);const t=NAVS.ready?'✓ 準備好了・等駕駛按開始（再按一下取消）':up?'✅ 我準備好了':'等連上駕駛…';if(b.textContent!==t)b.textContent=t}}
  $('navst').textContent=!m&&NET.err?'⚠ 連線服務連不上。請確認網路，然後重新整理。':!m?'⚪ 還沒連上駕駛。請駕駛打開遊戲頁，或把下面的邀請連結傳給朋友。':age>=4?'⚠ 駕駛斷線了，等他重新連上…':NAVS.ready?'你準備好了。等駕駛按開始。':'已連上駕駛。選好報路方式，按「我準備好了」，駕駛才能開始。'}
 if(ROLE==='driver'){
- DRV.on=true;applyDrive();
+ DRV.on=true;applyDrive();if($('start'))$('start').disabled=true;
  const c=$('card');c.querySelector('.sub').textContent='你是駕駛。副駕駛在另一台裝置上看路書、用喊的指路，你只能用聽的。';
  c.querySelector('ul').innerHTML='<li><b>← →</b> 轉向、<b>↑</b> 油門、<b>↓</b> 煞車、<b>空白</b> 衝（手機左手拖方向，右手操作踏板）。</li><li>這個畫面<b>沒有路書、沒有報路</b>：坑、落石、彎道、岔路，全靠副駕駛喊。聽到「土坡」「落石」就放油門，聽到「左轉」就往左打。</li>';
  const dl=$('dm').closest('label');if(dl)dl.style.display='none';
@@ -8484,7 +8530,7 @@ const TRY=TESTRUN&&Q.get('try');
 const TRY_JOBS=['tyre','bog','leak','belt','spark','wire','susp','snorkel'];
 if(TRY){S.noRec=true;const timer=setInterval(()=>{if(S.state!=='run')return;clearInterval(timer);
  const holes=HZ.find(h=>h.type==='holes'),deep=DEEPS[0];let to=700;
- if(TRY==='holes'&&holes)to=holes.s-130;else if(TRY==='bog'&&deep)to=deep.s-60;else if(TRY==='end')to=FIN-160;
+ if(TRY==='holes'&&holes)to=holes.s-130;else if(TRY==='bog'&&deep)to=deep.s-60;else if(TRY==='mud'&&deep)to=deep.s-150;else if(TRY==='end')to=FIN-160;
  else if(TRY==='hill'){let g=0;for(let i=500;i<FIN-500;i+=20){const v=(MAIN.pts[i+120].y-MAIN.pts[i].y)/120;if(v>g){g=v;to=i-40}}}
  for(const h of HZ)if(h.s<to)h.passed=h.done=true;for(const h of CLIMBS)if(h.s<to)h.passed=1;for(const f of FORKS)if(f.s<to+20)S.decided[f.id]='main';
  S.s=to;S.d=0;S.psi=0;S.v=22;S.y=yAt(MAIN,to);S.vy=0;S.air=false;for(const r of RVS)r.s=to-60;
