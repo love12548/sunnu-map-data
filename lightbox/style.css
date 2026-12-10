@@ -234,7 +234,7 @@ body.mood-dark .vignette {
   background: rgba(22, 19, 16, 0.84);
   border: 1px solid rgba(var(--glow-rgb), 0.65);
   color: rgb(var(--glow-rgb));
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   white-space: nowrap;
@@ -426,7 +426,7 @@ body.play-ready {
   gap: 7px;
   font-size: 12.5px;
   color: var(--muted);
-  opacity: 0.48;
+  opacity: 0.72; /* 未選中的字對比要到 4.5:1（原本 0.48 只有約 3:1） */
   transition: opacity 0.25s ease, color 0.25s ease;
 }
 
@@ -528,10 +528,11 @@ body.play-ready {
   background: rgba(166, 114, 42, 0.12);
   color: var(--text);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  position: relative;
 }
 
 .ep-icon {
@@ -554,6 +555,9 @@ body.play-ready {
   display: flex;
   align-items: center;
   gap: 3px;
+  /* 橫向可捲動的容器會裁掉超出的點擊範圍：上下各撐 6px（再用負邊距抵銷，外觀不變） */
+  padding: 6px 0;
+  margin: -6px 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -567,12 +571,25 @@ body.play-ready {
   background: transparent;
   color: var(--muted);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 6px 10px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
+  position: relative;
   transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* 看不見的放大點擊範圍：按鈕外觀不變，但手指可以點到的高度到 44（Apple 建議 44×44） */
+.embed-tab::after,
+.embed-play-btn::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 .embed-tab:hover {
@@ -864,13 +881,25 @@ body.embed-mode .control-dock.visible {
     gap: 5px;
     max-width: 97vw;
   }
+  /* 手機：播放鈕只留圖示（讀屏仍念得到），省下的寬度讓每個章節鈕變寬 */
   .embed-play-btn {
-    padding: 5px 8px;
-    font-size: 10.5px;
+    padding: 0;
+    width: 34px;
+    height: 32px;
+    justify-content: center;
+  }
+  .embed-play-btn #embedPlayLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .embed-tab {
-    padding: 5px 6px;
-    font-size: 11px;
+    padding: 8px 6px;
+    font-size: 12px;
+    min-width: 36px;
   }
   .big-metric {
     font-size: 2.35rem;
@@ -908,4 +937,47 @@ body.embed-mode .control-dock.visible {
 /* 開場兩段之間沒有逗號，留一個字寬的一半當間隔 */
 .brush-title .bt-img.bt-gap {
   margin-right: 0.42em;
+}
+
+/* 只給讀屏軟體念的文字 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 系統開了「減少動態效果」：停掉一直重複的提示動畫 */
+@media (prefers-reduced-motion: reduce) {
+  .cue-line {
+    animation: none;
+    transform: none;
+    opacity: 0.8;
+  }
+}
+
+/* 窄手機（iPhone SE、mini、360 寬安卓）：章節鈕縮一點間距，八個章節都放得下，不被裁掉 */
+.embed-tab {
+  flex-shrink: 0;
+}
+@media (max-width: 385px) {
+  .embed-tabs {
+    gap: 1px;
+  }
+  .embed-tab {
+    padding: 8px 4px;
+    min-width: 32px;
+  }
+  .embed-bar {
+    gap: 3px;
+  }
+}
+@media (max-width: 340px) {
+  .embed-tab {
+    font-size: 11px;
+    padding: 8px 3px;
+    min-width: 29px;
+  }
 }

@@ -2419,6 +2419,16 @@ let embedPlayhead = 0;
 let embedTarget = 0;
 let embedFlingV = 0;     // 手機放手後的滑行速度（進度／秒）
 let lastUserInput = 0;   // 最後一次滑動／滾輪的時間
+// 停手自動接著播：客人開始滑過之後，停手 3 秒就從目前位置自動往下播，播到「收尾」停住；一碰就停
+const AUTO_IDLE_MS = 3000;
+let userEngaged = false;     // 客人滑過／點過章節才算開始（完全沒碰過就停在開頭）
+let autoSuppressed = false;  // 客人自己按了暫停：等他下一次滑動前都不自動接著播
+let lastPageScrollT = 0;     // 一般網頁模式：最後一次頁面捲動（含手指放開後的慣性）
+function markUserInput() {
+  lastUserInput = performance.now();
+  userEngaged = true;
+  autoSuppressed = false;
+}
 // 背景載入的重活（編譯、上傳貼圖）等使用者停手、畫面也停下來才做，滑動中不會被打斷
 function waitQuiet(ms = 350) {
   return new Promise((resolve) => {
@@ -2451,7 +2461,9 @@ function syncChapterHUD(pct) {
     if (IS_EMBED) {
       const activeTab = cur[3];
       embedTabEls.forEach((btn) => {
-        btn.classList.toggle('active', Number(btn.dataset.embedCh) === activeTab);
+        const on = Number(btn.dataset.embedCh) === activeTab;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
       });
     }
   }
@@ -2933,6 +2945,9 @@ function stopAutoReel() {
 if (btnAutoReel) {
   btnAutoReel.addEventListener('click', () => {
     autoReelActive = !autoReelActive;
+    userEngaged = true;
+    lastUserInput = performance.now();
+    autoSuppressed = !autoReelActive;   // 客人自己按暫停：下次滑動前不自動接著播
     btnAutoReel.classList.toggle('playing', autoReelActive);
     autoReelText.textContent = autoReelActive ? '暫停演示' : '自動演示';
     if (autoReelActive) {
@@ -2945,11 +2960,20 @@ if (btnAutoReel) {
   window.addEventListener('wheel', stopAutoReel, { passive: true });
   window.addEventListener('touchstart', stopAutoReel, { passive: true });
 }
+if (!IS_EMBED) {
+  // 一般網頁模式：客人自己滑動／按鍵才算操作；自動演示造成的捲動不算
+  window.addEventListener('wheel', markUserInput, { passive: true });
+  window.addEventListener('touchstart', () => { stopAutoReel(); markUserInput(); }, { passive: true });
+  window.addEventListener('touchmove', markUserInput, { passive: true });
+  window.addEventListener('keydown', (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(e.key)) { stopAutoReel(); markUserInput(); } });
+  window.addEventListener('scroll', () => { if (!autoReelActive) lastPageScrollT = performance.now(); }, { passive: true });
+}
 
 document.querySelectorAll('[data-scroll-p]').forEach((a) => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
     stopAutoReel();
+    markUserInput();
     const p = Number(a.dataset.scrollP);
     const maxY = document.documentElement.scrollHeight - window.innerHeight;
     const targetY = Math.round(maxY * p);
@@ -2961,7 +2985,10 @@ document.querySelectorAll('[data-scroll-p]').forEach((a) => {
 let embedTween = null;
 function setEmbedPlaying(play) {
   embedPlaying = play;
-  if (embedPlayBtn) embedPlayBtn.classList.toggle('active', play);
+  if (embedPlayBtn) {
+    embedPlayBtn.classList.toggle('active', play);
+    embedPlayBtn.setAttribute('aria-pressed', play ? 'true' : 'false');
+  }
   if (embedPlayLabel) embedPlayLabel.textContent = play ? '播放中' : '播放';
   if (play && embedPlayhead >= 94) {
     embedPlayhead = 0;
@@ -2973,7 +3000,11 @@ if (IS_EMBED) setEmbedPlaying(false);
 if (embedPlayBtn) {
   embedPlayBtn.addEventListener('click', () => {
     if (embedTween) { embedTween.kill(); embedTween = null; }
+    const wasPlaying = embedPlaying;
     setEmbedPlaying(!embedPlaying);
+    userEngaged = true;
+    lastUserInput = performance.now();
+    autoSuppressed = wasPlaying;
   });
 }
 
@@ -2987,7 +3018,7 @@ if (IS_EMBED) {
     if (embedPlaying) setEmbedPlaying(false);
     if (embedTween) { embedTween.kill(); embedTween = null; }
     embedFlingV = 0;
-    lastUserInput = performance.now();
+    markUserInput();
     embedTarget = Math.max(0, Math.min(100, embedTarget + e.deltaY * 0.032));
   }, { passive: false });
 
@@ -3005,6 +3036,8 @@ if (IS_EMBED) {
     embedTouchY = e.touches[0].clientY;
     embedTouchT = performance.now();
     lastUserInput = embedTouchT;
+    // 手指一碰到畫面，自動播放就停下來，換客人自己控制
+    if (embedPlaying) setEmbedPlaying(false);
   }, { passive: true });
 
   window.addEventListener('touchmove', (e) => {
@@ -3020,7 +3053,7 @@ if (IS_EMBED) {
     if (embedPlaying) setEmbedPlaying(false);
     if (embedTween) { embedTween.kill(); embedTween = null; }
     embedTarget = Math.max(0, Math.min(100, embedTarget + dy * 0.14));
-    lastUserInput = performance.now();
+    markUserInput();
     // 記下手指速度（每秒走多少進度），放手後照這個速度慢慢滑停，像原生捲動一樣有慣性
     const now = performance.now();
     const v = (dy * 0.14) / Math.max(8, now - embedTouchT) * 1000;
@@ -3046,6 +3079,7 @@ embedTabEls.forEach((btn) => {
     setEmbedPlaying(false);
     if (embedTween) embedTween.kill();
     embedFlingV = 0;
+    markUserInput();
     embedTarget = targetT;
     const proxy = { t: embedPlayhead };
     embedTween = gsap.to(proxy, {
@@ -3057,7 +3091,8 @@ embedTabEls.forEach((btn) => {
         embedTarget = proxy.t;
         if (masterTL) masterTL.time(embedPlayhead, false);
         syncChapterHUD(embedPlayhead);
-      }
+      },
+      onComplete: () => { embedTween = null; lastUserInput = performance.now(); }
     });
   });
 });
@@ -3280,6 +3315,25 @@ function updateIntroLight() {
 // ---------------------------------------------------------------------------
 let lastFrameTime = 0;
 
+function updateAutoResume() {
+  if (!userEngaged || autoSuppressed || play.down || S.playground) return;
+  const now = performance.now();
+  if (now - lastUserInput < AUTO_IDLE_MS) return;
+  if (IS_EMBED) {
+    if (embedPlaying || embedTween || embedTouching || !masterTL) return;
+    if (Math.abs(embedFlingV) > 0.05 || Math.abs(embedTarget - embedPlayhead) > 0.05) return; // 還在滑行
+    if (embedPlayhead >= PLAY_AT - 0.5) return;  // 已經在收尾
+    setEmbedPlaying(true);
+  } else {
+    if (autoReelActive || now - lastPageScrollT < 600) return;  // 手指放開後頁面還在慣性捲動
+    const maxY = document.documentElement.scrollHeight - window.innerHeight;
+    if (window.scrollY >= maxY * 0.97) return;
+    autoReelActive = true;
+    if (btnAutoReel) btnAutoReel.classList.add('playing');
+    if (autoReelText) autoReelText.textContent = '暫停演示';
+  }
+}
+
 const cssVarCache = new Map();
 function setCssVar(k, v) {
   if (cssVarCache.get(k) === v) return;
@@ -3300,18 +3354,21 @@ function renderFrame(time) {
   if (autoReelActive && !IS_EMBED) {
     const maxY = document.documentElement.scrollHeight - window.innerHeight;
     const nextY = window.scrollY + maxY * (dt / 32); // 約 32 秒走完整支產品片
-    if (nextY >= maxY * 0.96) {
+    if (nextY >= maxY - 1) {
+      window.scrollTo(0, maxY);
       stopAutoReel();
     } else {
       window.scrollTo(0, nextY);
     }
   }
+  updateAutoResume();
 
   // SHOPLINE ?embed=1：滾輪平滑插值控時軸（預設不自動播放，僅手動開啟才輪播）
   if (IS_EMBED && masterTL) {
     if (embedPlaying && !S.playground) {
       embedTarget += dt * 3.2;
-      if (embedTarget >= 93.8) embedTarget = 0;
+      // 播到「收尾」就停住，讓客人自己玩燈（不再跳回開頭重播）
+      if (embedTarget >= 100) { embedTarget = 100; setEmbedPlaying(false); }
     }
     if (!embedTouching && Math.abs(embedFlingV) > 0.05) {
       embedTarget = Math.max(0, Math.min(100, embedTarget + embedFlingV * dt));
