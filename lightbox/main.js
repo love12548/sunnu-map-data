@@ -78,10 +78,10 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const BG_DAY = new THREE.Color('#f6f1e6');
-const BG_TWILIGHT = new THREE.Color('#1c1815');
+const BG_DAY = new THREE.Color('#14110f');
+const BG_TWILIGHT = new THREE.Color('#0c0a09');
 scene.background = BG_DAY.clone();
-scene.fog = new THREE.FogExp2(0xf6f1e6, 0.012);
+scene.fog = new THREE.FogExp2(0x14110f, 0.024);
 
 const camera = new THREE.PerspectiveCamera(27, window.innerWidth / window.innerHeight, 0.08, 70);
 camera.position.set(0, 2.1, 11.4);
@@ -95,9 +95,9 @@ const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.14,
-  0.40,
-  0.94  // 高門檻確保奶白牆面不溢光，僅發光燈珠呈現柔光暈！
+  0.22,
+  0.46,
+  0.86  // 蘋果暗調舞台讓 5 顆 LED 燈珠透射呈現精緻電影光暈！
 );
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
@@ -123,10 +123,10 @@ function makeSoftboxTexture(innerHex, outerHex) {
 
 function createPhotorealStudioEnv(gl) {
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x4b443b);
+  envScene.background = new THREE.Color(0x0c0b0a);
 
-  const warmBoxTex = makeSoftboxTexture('#fffaf0', '#706557');
-  const coolStripTex = makeSoftboxTexture('#eef6ff', '#454a52');
+  const warmBoxTex = makeSoftboxTexture('#fff8ec', '#1a1510');
+  const coolStripTex = makeSoftboxTexture('#dff0ff', '#0b0e14');
 
   const addSoftbox = (w, h, tex, mul, pos, look = [0, 1.6, 0]) => {
     const m = new THREE.Mesh(
@@ -142,25 +142,22 @@ function createPhotorealStudioEnv(gl) {
     envScene.add(m);
   };
 
-  // 左上方大型自然落地窗光（拉出壓克力倒角與冷灰 ABS 機身立體輪廓）
-  addSoftbox(12, 10, warmBoxTex, 1.95, [-10.5, 6.2, 6.8]);
-  // 頂部棚拍柔光（清晰照亮頂部圓形指紋觸控感應區）
-  addSoftbox(12, 4, warmBoxTex, 1.45, [0, 11.5, 1.8]);
-  // 右後方冷調輪廓條燈（勾勒右側機身與壓克力雙層邊緣）
-  addSoftbox(4.5, 12, coolStripTex, 1.75, [9.8, 4.4, -6.2]);
-  // 右前方溫和補光（讓黑底款邊緣與字樣外框在日光下依然清晰）
-  addSoftbox(7, 8, coolStripTex, 0.78, [8.5, 3.0, 7.5]);
-  // 下方淺橡木桌面暖色反彈光
+  // Apple 級雙側銳利條燈輪廓光（在深暖炭舞台中精準切出壓克力清漆亮邊與冷灰機身材質分離！）
+  addSoftbox(4.2, 12, warmBoxTex, 2.35, [-9.5, 5.2, 4.8]);
+  addSoftbox(11, 2.4, warmBoxTex, 1.55, [0, 11.5, 1.4]);
+  addSoftbox(3.8, 12, coolStripTex, 2.25, [9.2, 4.4, -5.8]);
+  addSoftbox(6, 7, coolStripTex, 0.48, [8.5, 3.0, 7.5]);
+
   const floorBounce = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xbfa485).multiplyScalar(0.85), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0x463020).multiplyScalar(0.65), side: THREE.DoubleSide })
   );
   floorBounce.position.set(0, -4.2, 0);
   floorBounce.lookAt(0, 2, 0);
   envScene.add(floorBounce);
 
   const pmrem = new THREE.PMREMGenerator(gl);
-  const envTex = pmrem.fromScene(envScene, 0.032).texture;
+  const envTex = pmrem.fromScene(envScene, 0.03).texture;
   pmrem.dispose();
   warmBoxTex.dispose();
   coolStripTex.dispose();
@@ -168,20 +165,19 @@ function createPhotorealStudioEnv(gl) {
 }
 
 scene.environment = createPhotorealStudioEnv(renderer);
-scene.environmentIntensity = 0.78;
+scene.environmentIntensity = 0.72;
 
-// 建築實拍多層布光：RectAreaLight 落地窗柔光 + 主日光 + 輪廓光 + 窗影斜射
-const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xbfa88a, 0.75);
+// Apple Chiaroscuro 多層布光：中央頂置舞台聚光 + RectAreaLight 絲綢側邊掃光 + 冷調輪廓切邊
+const hemiLight = new THREE.HemisphereLight(0xf3eee6, 0x2a1f16, 0.34);
 scene.add(hemiLight);
 
-// GitHub/Three.js 高階面光源：真實落地窗柔光條，在壓克力與橡木上拉出絲綢漸層高光！
-const windowRectLight = new THREE.RectAreaLight(0xfff7ea, 3.6, 5.2, 8.8);
-windowRectLight.position.set(-5.6, 4.4, 4.8);
+const windowRectLight = new THREE.RectAreaLight(0xfff5e4, 2.8, 4.2, 9.2);
+windowRectLight.position.set(-5.8, 4.2, 4.6);
 windowRectLight.lookAt(0, 1.5, 0);
 scene.add(windowRectLight);
 
-const windowKeyLight = new THREE.DirectionalLight(0xfff9f0, 1.25);
-windowKeyLight.position.set(-5.4, 8.8, 6.2);
+const windowKeyLight = new THREE.DirectionalLight(0xfff7ea, 0.92);
+windowKeyLight.position.set(-5.4, 8.6, 6.2);
 windowKeyLight.castShadow = true;
 windowKeyLight.shadow.mapSize.set(2048, 2048);
 windowKeyLight.shadow.camera.near = 1.5;
@@ -194,19 +190,18 @@ windowKeyLight.shadow.bias = -0.00035;
 windowKeyLight.shadow.radius = 4.5;
 scene.add(windowKeyLight);
 
-const rimLight = new THREE.DirectionalLight(0xdceaff, 0.68);
-rimLight.position.set(5.8, 4.6, -5.2);
+const rimLight = new THREE.DirectionalLight(0xd6e8ff, 1.05);
+rimLight.position.set(5.8, 4.6, -5.0);
 scene.add(rimLight);
 
-// 建築背景牆柔和斜向窗光洗牆燈
-const wallWashSpot = new THREE.SpotLight(0xfff1dc, 22, 20, Math.PI * 0.42, 0.90, 1.2);
-wallWashSpot.position.set(-4.6, 6.8, -1.2);
-wallWashSpot.target.position.set(0.5, 2.2, -5.2);
+// Apple 級中央聚光燈：在深暖炭背牆與實木桌中央打出一圈溫柔舞台聚光，四周自然沉入暗調！
+const wallWashSpot = new THREE.SpotLight(0xffe8cc, 28, 19, Math.PI * 0.28, 0.92, 1.35);
+wallWashSpot.position.set(0.2, 7.6, -0.8);
+wallWashSpot.target.position.set(0, 1.8, -5.2);
 scene.add(wallWashSpot);
 scene.add(wallWashSpot.target);
 
-// 背面強磁與 USB-C 特寫掃光
-const detailKeyLight = new THREE.DirectionalLight(0xfffcf6, 0);
+const detailKeyLight = new THREE.DirectionalLight(0xf6f8fc, 0);
 detailKeyLight.position.set(-3.0, 3.8, 5.4);
 scene.add(detailKeyLight);
 
@@ -2000,24 +1995,23 @@ function renderFrame(time) {
   blackLamp.root.scale.setScalar(Math.max(0.0001, S.bScale));
   blackLamp.root.visible = S.bScale > 0.02;
 
-  // 動態切換「孫女奶白日光攝影棚」↔「高級暖暮點燈室」
+  // Apple 舞台深暖炭聚光調控（點燈/調光幕再微降環境光 35%，讓 LED 發光感更強烈！）
   const mood = clamp01(S.roomMood);
-  document.body.classList.toggle('mood-dark', mood > 0.45);
   scene.background.copy(BG_DAY).lerp(BG_TWILIGHT, mood);
   scene.fog.color.copy(scene.background);
-  scene.fog.density = lerp(0.012, 0.022, mood);
-  scene.environmentIntensity = lerp(0.84, 0.46, mood);
-  hemiLight.intensity = lerp(0.78, 0.24, mood);
-  windowRectLight.intensity = lerp(3.6, 1.05, mood);
-  windowKeyLight.intensity = lerp(1.25, 0.56, mood);
-  rimLight.intensity = lerp(0.68, 0.48, mood);
-  studioBackWallMat.color.setRGB(lerp(1, 0.28, mood), lerp(1, 0.25, mood), lerp(1, 0.22, mood));
-  deskMat.color.setRGB(lerp(0.90, 0.42, mood), lerp(0.84, 0.34, mood), lerp(0.76, 0.27, mood));
-  slatMat.color.setRGB(lerp(0.83, 0.20, mood), lerp(0.78, 0.17, mood), lerp(0.70, 0.14, mood));
+  scene.fog.density = lerp(0.020, 0.028, mood);
+  scene.environmentIntensity = lerp(0.76, 0.50, mood);
+  hemiLight.intensity = lerp(0.36, 0.22, mood);
+  windowRectLight.intensity = lerp(2.8, 1.35, mood);
+  windowKeyLight.intensity = lerp(0.92, 0.56, mood);
+  rimLight.intensity = lerp(1.05, 0.72, mood);
+  studioBackWallMat.color.setRGB(lerp(0.24, 0.14, mood), lerp(0.21, 0.12, mood), lerp(0.18, 0.10, mood));
+  deskMat.color.setRGB(lerp(0.46, 0.30, mood), lerp(0.36, 0.23, mood), lerp(0.28, 0.18, mood));
+  slatMat.color.setRGB(lerp(0.18, 0.10, mood), lerp(0.15, 0.08, mood), lerp(0.12, 0.07, mood));
 
   deskEnvGroup.visible = S.wallBlend < 0.96;
   deskEnvGroup.position.y = -S.wallBlend * 3.8;
-  wallWashSpot.intensity = (1 - S.wallBlend) * lerp(22, 10, mood);
+  wallWashSpot.intensity = (1 - S.wallBlend) * lerp(28, 14, mood);
 
   wallEnvGroup.visible = S.wallBlend > 0.02;
   if (wallEnvGroup.visible) {
