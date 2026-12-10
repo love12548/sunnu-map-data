@@ -78,10 +78,10 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const BG_DAY = new THREE.Color('#14110f');
-const BG_TWILIGHT = new THREE.Color('#0c0a09');
+const BG_DAY = new THREE.Color('#0d0b0a');
+const BG_TWILIGHT = new THREE.Color('#070605');
 scene.background = BG_DAY.clone();
-scene.fog = new THREE.FogExp2(0x14110f, 0.024);
+scene.fog = new THREE.FogExp2(0x0d0b0a, 0.026);
 
 const camera = new THREE.PerspectiveCamera(27, window.innerWidth / window.innerHeight, 0.08, 70);
 camera.position.set(0, 2.1, 11.4);
@@ -125,8 +125,8 @@ function createPhotorealStudioEnv(gl) {
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x0c0b0a);
 
-  const warmBoxTex = makeSoftboxTexture('#fff8ec', '#1a1510');
-  const coolStripTex = makeSoftboxTexture('#dff0ff', '#0b0e14');
+  const warmBoxTex = makeSoftboxTexture('#fff6e6', '#16110d');
+  const coolStripTex = makeSoftboxTexture('#fff0db', '#0d0a08');
 
   const addSoftbox = (w, h, tex, mul, pos, look = [0, 1.6, 0]) => {
     const m = new THREE.Mesh(
@@ -142,11 +142,11 @@ function createPhotorealStudioEnv(gl) {
     envScene.add(m);
   };
 
-  // Apple 級雙側銳利條燈輪廓光（在深暖炭舞台中精準切出壓克力清漆亮邊與冷灰機身材質分離！）
-  addSoftbox(4.2, 12, warmBoxTex, 2.35, [-9.5, 5.2, 4.8]);
-  addSoftbox(11, 2.4, warmBoxTex, 1.55, [0, 11.5, 1.4]);
-  addSoftbox(3.8, 12, coolStripTex, 2.25, [9.2, 4.4, -5.8]);
-  addSoftbox(6, 7, coolStripTex, 0.48, [8.5, 3.0, 7.5]);
+  // Apple 級雙側銳利條燈輪廓光（高反差柔光條燈＋深黑負補光，讓金屬倒角與壓克力亮邊極致立體！）
+  addSoftbox(3.8, 13, warmBoxTex, 2.75, [-9.2, 5.2, 4.6]);
+  addSoftbox(11, 2.2, warmBoxTex, 1.85, [0, 11.4, 1.4]);
+  addSoftbox(3.4, 13, coolStripTex, 2.55, [9.0, 4.4, -5.6]);
+  addSoftbox(5.5, 6.5, coolStripTex, 0.62, [8.5, 3.0, 7.2]);
 
   const floorBounce = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),
@@ -167,39 +167,47 @@ function createPhotorealStudioEnv(gl) {
 scene.environment = createPhotorealStudioEnv(renderer);
 scene.environmentIntensity = 0.72;
 
-// Apple Chiaroscuro 多層布光：中央頂置舞台聚光 + RectAreaLight 絲綢側邊掃光 + 冷調輪廓切邊
-const hemiLight = new THREE.HemisphereLight(0xf3eee6, 0x2a1f16, 0.34);
+// Apple Chiaroscuro 多層布光：主側光真實柔邊陰影 + 絲綢條燈 + 冷調輪廓切邊
+const hemiLight = new THREE.HemisphereLight(0xf3eee6, 0x241a12, 0.18);
 scene.add(hemiLight);
 
-const windowRectLight = new THREE.RectAreaLight(0xfff5e4, 2.8, 4.2, 9.2);
+const windowRectLight = new THREE.RectAreaLight(0xfff5e4, 2.1, 4.0, 9.2);
 windowRectLight.position.set(-5.8, 4.2, 4.6);
 windowRectLight.lookAt(0, 1.5, 0);
 scene.add(windowRectLight);
 
-const windowKeyLight = new THREE.DirectionalLight(0xfff7ea, 0.92);
-windowKeyLight.position.set(-5.4, 8.6, 6.2);
+const windowKeyLight = new THREE.DirectionalLight(0xfff6e8, 2.15);
+windowKeyLight.position.set(-4.6, 6.8, 5.4);
 windowKeyLight.castShadow = true;
 windowKeyLight.shadow.mapSize.set(2048, 2048);
-windowKeyLight.shadow.camera.near = 1.5;
-windowKeyLight.shadow.camera.far = 26;
-windowKeyLight.shadow.camera.left = -6.0;
-windowKeyLight.shadow.camera.right = 6.0;
-windowKeyLight.shadow.camera.top = 6.0;
-windowKeyLight.shadow.camera.bottom = -6.0;
-windowKeyLight.shadow.bias = -0.00035;
-windowKeyLight.shadow.radius = 4.5;
+windowKeyLight.shadow.camera.near = 1.2;
+windowKeyLight.shadow.camera.far = 24;
+windowKeyLight.shadow.camera.left = -5.6;
+windowKeyLight.shadow.camera.right = 5.6;
+windowKeyLight.shadow.camera.top = 5.6;
+windowKeyLight.shadow.camera.bottom = -5.6;
+windowKeyLight.shadow.bias = -0.00022;
+windowKeyLight.shadow.normalBias = 0.025;
+windowKeyLight.shadow.radius = 5.5;
 scene.add(windowKeyLight);
 
-const rimLight = new THREE.DirectionalLight(0xd6e8ff, 1.05);
-rimLight.position.set(5.8, 4.6, -5.0);
+const rimLight = new THREE.DirectionalLight(0xffebd2, 1.05);
+rimLight.position.set(5.8, 4.8, -4.8);
 scene.add(rimLight);
 
 // Apple 級中央聚光燈：在深暖炭背牆與實木桌中央打出一圈溫柔舞台聚光，四周自然沉入暗調！
-const wallWashSpot = new THREE.SpotLight(0xffe8cc, 28, 19, Math.PI * 0.28, 0.92, 1.35);
+const wallWashSpot = new THREE.SpotLight(0xffe8cc, 24, 19, Math.PI * 0.27, 0.92, 1.35);
 wallWashSpot.position.set(0.2, 7.6, -0.8);
 wallWashSpot.target.position.set(0, 1.8, -5.2);
 scene.add(wallWashSpot);
 scene.add(wallWashSpot.target);
+
+// 磁吸不鏽鋼牆面專用斜向掠光（拉出水平金屬拉絲各向異性高光與建築立體陰影）
+const magnetSpot = new THREE.SpotLight(0xfff4e6, 0, 19, Math.PI * 0.34, 0.84, 1.15);
+magnetSpot.position.set(-2.6, 5.6, 4.8);
+magnetSpot.target.position.set(0.8, 1.7, -0.1);
+scene.add(magnetSpot);
+scene.add(magnetSpot.target);
 
 const detailKeyLight = new THREE.DirectionalLight(0xf6f8fc, 0);
 detailKeyLight.position.set(-3.0, 3.8, 5.4);
@@ -549,6 +557,241 @@ function makeFingerprintTexture() {
   return t;
 }
 
+function makeKeyboardKeyTex() {
+  const w = 256; const h = 96;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#25272b';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#383b42';
+  const rows = 5; const cols = 15;
+  const padX = 8; const padY = 6;
+  const cellW = (w - padX * 2) / cols;
+  const cellH = (h - padY * 2) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      if (r === 4 && col >= 4 && col <= 8) {
+        if (col === 4) g.fillRect(padX + col * cellW + 1, padY + r * cellH + 1.5, cellW * 5 - 2, cellH - 3);
+        continue;
+      }
+      g.fillRect(padX + col * cellW + 1, padY + r * cellH + 1.5, cellW - 2.2, cellH - 3);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeBrushedSteelPBR() {
+  // 航太級水平髮絲拉絲不鏽鋼／槍灰鋼板 PBR（Albedo + Roughness + Bump 三圖聯動）
+  const s = 512;
+  const rand = mulberry32(8821);
+  const cCol = document.createElement('canvas'); cCol.width = s; cCol.height = s;
+  const cRough = document.createElement('canvas'); cRough.width = s; cRough.height = s;
+  const cBump = document.createElement('canvas'); cBump.width = s; cBump.height = s;
+  const ctxC = cCol.getContext('2d');
+  const ctxR = cRough.getContext('2d');
+  const ctxB = cBump.getContext('2d');
+
+  ctxC.fillStyle = '#4c525c'; ctxC.fillRect(0, 0, s, s);
+  ctxR.fillStyle = '#686868'; ctxR.fillRect(0, 0, s, s);
+  ctxB.fillStyle = '#808080'; ctxB.fillRect(0, 0, s, s);
+
+  for (let i = 0; i < 2400; i++) {
+    const y = rand() * s;
+    const x = rand() * s;
+    const len = 45 + rand() * 210;
+    const delta = (rand() - 0.5) * 38;
+    const v = Math.min(255, Math.max(0, Math.round(78 + delta)));
+    ctxC.fillStyle = `rgba(${v},${v + 3},${v + 8},${0.16 + rand() * 0.24})`;
+    ctxC.fillRect(x, y, len, 1.0);
+    if (x + len > s) ctxC.fillRect(0, y, x + len - s, 1.0);
+
+    const rv = Math.min(220, Math.max(45, Math.round(105 - delta * 1.3)));
+    ctxR.fillStyle = `rgba(${rv},${rv},${rv},0.28)`;
+    ctxR.fillRect(x, y, len, 1.0);
+
+    const bv = Math.min(225, Math.max(35, Math.round(128 + delta * 1.6)));
+    ctxB.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
+    ctxB.fillRect(x, y, len, 1.0);
+  }
+
+  // 細微建築鋼板橫向拼接溝槽與雷射定位刻度
+  ctxC.fillStyle = 'rgba(18,20,24,0.45)';
+  ctxC.fillRect(0, s * 0.5, s, 2);
+  ctxB.fillStyle = 'rgba(20,20,20,0.85)';
+  ctxB.fillRect(0, s * 0.5, s, 2);
+
+  const wrap = (c, isSRGB) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1.8, 3.2);
+    if (isSRGB) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = maxAniso;
+    return t;
+  };
+  return { colTex: wrap(cCol, true), roughTex: wrap(cRough, false), bumpTex: wrap(cBump, false) };
+}
+
+function makeDeskMatPBR() {
+  // 深炭灰細織羊毛氈／霧面皮革桌墊（含四周精緻車縫線紋理）
+  const w = 512; const h = 256;
+  const rand = mulberry32(4419);
+  const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h;
+  const cBump = document.createElement('canvas'); cBump.width = w; cBump.height = h;
+  const ctxC = cCol.getContext('2d');
+  const ctxB = cBump.getContext('2d');
+  ctxC.fillStyle = '#1f1d1b'; ctxC.fillRect(0, 0, w, h);
+  ctxB.fillStyle = '#808080'; ctxB.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 6500; i++) {
+    const x = rand() * w; const y = rand() * h;
+    const v = 24 + Math.round(rand() * 20);
+    ctxC.fillStyle = `rgba(${v + 4},${v + 2},${v},0.35)`;
+    ctxC.fillRect(x, y, 2, 1.5);
+    const bv = 108 + Math.round(rand() * 40);
+    ctxB.fillStyle = `rgba(${bv},${bv},${bv},0.45)`;
+    ctxB.fillRect(x, y, 2, 1.5);
+  }
+  // 精緻邊緣車縫虛線
+  ctxC.strokeStyle = 'rgba(130, 122, 112, 0.32)';
+  ctxC.lineWidth = 1.4;
+  ctxC.setLineDash([6, 4]);
+  ctxC.strokeRect(10, 10, w - 20, h - 20);
+  ctxB.strokeStyle = 'rgba(210, 210, 210, 0.65)';
+  ctxB.lineWidth = 1.6;
+  ctxB.setLineDash([6, 4]);
+  ctxB.strokeRect(10, 10, w - 20, h - 20);
+
+  const colTex = new THREE.CanvasTexture(cCol); colTex.colorSpace = THREE.SRGBColorSpace; colTex.anisotropy = maxAniso;
+  const bumpTex = new THREE.CanvasTexture(cBump); bumpTex.anisotropy = maxAniso;
+  return { colTex, bumpTex };
+}
+
+function makeSoftRectGlowTex() {
+  // Apple MagSafe 風格柔和圓角矩形磁吸定位光暈（純羽化柔光，零生硬多邊形！）
+  const w = 256; const h = 512;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  g.save();
+  g.shadowColor = 'rgba(255,255,255,0.95)';
+  g.shadowBlur = 26;
+  g.strokeStyle = 'rgba(255,255,255,0.88)';
+  g.lineWidth = 5;
+  const rx = 56; const ry = 56; const rw = w - 112; const rh = h - 112; const r = 22;
+  g.beginPath();
+  g.roundRect(rx, ry, rw, rh, r);
+  g.stroke();
+  // 內層微光填充
+  g.shadowBlur = 0;
+  const grd = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, h * 0.42);
+  grd.addColorStop(0, 'rgba(255,255,255,0.22)');
+  grd.addColorStop(0.65, 'rgba(255,255,255,0.06)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, w, h);
+  g.restore();
+  return new THREE.CanvasTexture(c);
+}
+
+function makeSoftBloomWaveTex() {
+  // 磁吸貼合瞬間的柔邊金屬衝擊光波（細膩漸層羽化光環，完全無塑膠實心色帶！）
+  const s = 512;
+  const c = document.createElement('canvas'); c.width = s; c.height = s;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(s / 2, s / 2, s * 0.14, s / 2, s / 2, s * 0.49);
+  grd.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  grd.addColorStop(0.46, 'rgba(255,255,255,0.05)');
+  grd.addColorStop(0.66, 'rgba(255,255,255,0.52)');
+  grd.addColorStop(0.76, 'rgba(255,255,255,0.16)');
+  grd.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, s, s);
+  return new THREE.CanvasTexture(c);
+}
+
+function makeSmartLockKeypadTex() {
+  // 現代極簡電子門鎖背光數字鍵盤（一眼辨識「這是一扇真實玄關大門！」）
+  const w = 128; const h = 256;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0e1013';
+  g.fillRect(0, 0, w, h);
+  // 頂部指紋感應圓環
+  g.strokeStyle = 'rgba(180,210,255,0.55)';
+  g.lineWidth = 3;
+  g.beginPath(); g.arc(w / 2, 46, 16, 0, Math.PI * 2); g.stroke();
+  // 3x4 極簡微亮數字圓點
+  g.fillStyle = 'rgba(230,240,255,0.72)';
+  g.font = '500 18px -apple-system, BlinkMacSystemFont, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+  keys.forEach((k, idx) => {
+    const col = idx % 3;
+    const row = Math.floor(idx / 3);
+    g.fillText(k, 30 + col * 34, 96 + row * 34);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeMonitorScreenTex() {
+  // 下班後深夜辦公室的休眠／待機電腦桌面（極低亮度暖暗調，絕不搶燈箱風采！）
+  const w = 512; const h = 288;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  // 深夜暖炭抽象地平線壁紙
+  const bg = g.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#090808');
+  bg.addColorStop(0.52, '#14100d');
+  bg.addColorStop(1, '#0b0908');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+
+  // 極柔暗琥珀抽象光弧
+  const arc = g.createRadialGradient(w * 0.56, h * 0.44, 12, w * 0.56, h * 0.44, w * 0.42);
+  arc.addColorStop(0, 'rgba(135, 92, 58, 0.24)');
+  arc.addColorStop(0.55, 'rgba(72, 48, 32, 0.10)');
+  arc.addColorStop(1, 'rgba(10, 9, 8, 0)');
+  g.fillStyle = arc;
+  g.fillRect(0, 0, w, h);
+
+  // 頂部極細 macOS 狀態列（下班時間 21:48）
+  g.fillStyle = 'rgba(255, 244, 228, 0.05)';
+  g.fillRect(0, 0, w, 14);
+  g.fillStyle = 'rgba(255, 240, 220, 0.34)';
+  g.font = '500 9px -apple-system, BlinkMacSystemFont, sans-serif';
+  g.textAlign = 'right';
+  g.fillText('21:48', w - 12, 10);
+
+  // 底部極簡毛玻璃 Dock 膠囊
+  g.fillStyle = 'rgba(255, 242, 224, 0.07)';
+  g.beginPath();
+  g.roundRect(w * 0.33, h - 24, w * 0.34, 16, 6);
+  g.fill();
+  for (let i = 0; i < 7; i++) {
+    g.fillStyle = 'rgba(235, 222, 206, 0.16)';
+    g.beginPath();
+    g.roundRect(w * 0.355 + i * 22, h - 21, 12, 10, 3);
+    g.fill();
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const monitorScreenTex = makeMonitorScreenTex();
+
+const softRectGlowTex = makeSoftRectGlowTex();
+const softBloomWaveTex = makeSoftBloomWaveTex();
+const smartLockTex = makeSmartLockKeypadTex();
+
+const brushedSteelPBR = makeBrushedSteelPBR();
+const deskMatPBR = makeDeskMatPBR();
+
 const deskPBR = makeWalnutDeskPBR();
 const doorPBR = makeWalnutDoorPBR();
 const plasterPBR = makePlasterWallPBR();
@@ -587,15 +830,17 @@ const FACE_TEX = {
 // ---------------------------------------------------------------------------
 const deskEnvGroup = new THREE.Group();
 
-// 1. 厚實淺白橡木實木桌面（還原 IMG_6595 實拍溫潤橡木質感，跟孫女奶白網站零違和！）
-const deskMat = new THREE.MeshStandardMaterial({
+// 1. 厚實淺白橡木實木桌面（加入實木清漆微反光 clearcoat，捕捉柔光箱與燈箱真實光澤！）
+const deskMat = new THREE.MeshPhysicalMaterial({
   map: deskPBR.colTex,
   roughnessMap: deskPBR.roughTex,
   bumpMap: deskPBR.bumpTex,
-  bumpScale: 0.012,
+  bumpScale: 0.015,
   color: 0xe6d6c2,
-  roughness: 0.68,
-  metalness: 0.02
+  roughness: 0.56,
+  metalness: 0.02,
+  clearcoat: 0.18,
+  clearcoatRoughness: 0.34
 });
 const deskSlab = new THREE.Mesh(new THREE.BoxGeometry(28, 0.34, 12.6), deskMat);
 deskSlab.position.set(0, -0.17, -1.2);
@@ -642,83 +887,375 @@ for (const side of [-1, 1]) {
   }
 }
 
+// 4. Apple 攝影棚級雕塑感辦公桌擺設（圓角鋁合金＋InstancedMesh 62顆實體鍵帽＋Lathe 手作陶杯＋車縫桌墊）
+const deskFeltGeo = new THREE.ExtrudeGeometry(roundedShape(6.2, 2.35, 0.18), {
+  depth: 0.020, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 10
+});
+const deskFeltMat = new THREE.MeshStandardMaterial({
+  map: deskMatPBR.colTex,
+  bumpMap: deskMatPBR.bumpTex,
+  bumpScale: 0.006,
+  roughness: 0.90,
+  metalness: 0.02
+});
+const deskFeltPad = new THREE.Mesh(deskFeltGeo, deskFeltMat);
+deskFeltPad.rotation.x = -Math.PI / 2;
+deskFeltPad.position.set(0.12, 0.002, -1.48);
+deskFeltPad.receiveShadow = true;
+deskEnvGroup.add(deskFeltPad);
+
+// 精密一體成型陽極氧化鋁合金無線鍵盤（RoundedBoxGeometry + 62 顆 InstancedMesh 3D 實體鍵帽，僅 1 次 Draw Call！）
+const aluPropMat = new THREE.MeshPhysicalMaterial({
+  color: 0xa4aab3,
+  metalness: 0.86,
+  roughness: 0.24,
+  clearcoat: 0.22,
+  clearcoatRoughness: 0.24
+});
+const kbGroup = new THREE.Group();
+kbGroup.position.set(-0.12, 0.024, -1.26);
+kbGroup.rotation.x = 0.048;
+
+const kbChassis = new THREE.Mesh(new RoundedBoxGeometry(2.16, 0.046, 0.80, 3, 0.015), aluPropMat);
+kbChassis.castShadow = true;
+kbChassis.receiveShadow = true;
+kbGroup.add(kbChassis);
+
+const keycapGeo = new RoundedBoxGeometry(0.118, 0.018, 0.112, 2, 0.004);
+const keycapMat = new THREE.MeshStandardMaterial({ color: 0x202226, roughness: 0.52, metalness: 0.08 });
+const keyPositions = [];
+for (let r = 0; r < 5; r++) {
+  const zPos = -0.27 + r * 0.135;
+  for (let c = 0; c < 14; c++) {
+    if (r === 4 && c >= 4 && c <= 9) continue; // Spacebar 留空另外放長鍵
+    keyPositions.push([-0.94 + c * 0.144, 0.028, zPos]);
+  }
+}
+const keyInst = new THREE.InstancedMesh(keycapGeo, keycapMat, keyPositions.length);
+const tmpM = new THREE.Matrix4();
+keyPositions.forEach((p, idx) => {
+  tmpM.makeTranslation(p[0], p[1], p[2]);
+  keyInst.setMatrixAt(idx, tmpM);
+});
+keyInst.instanceMatrix.needsUpdate = true;
+keyInst.castShadow = true;
+keyInst.receiveShadow = true;
+kbGroup.add(keyInst);
+
+const spacebarMesh = new THREE.Mesh(new RoundedBoxGeometry(0.84, 0.018, 0.112, 2, 0.004), keycapMat);
+spacebarMesh.position.set(-0.02, 0.028, -0.27 + 4 * 0.135);
+kbGroup.add(spacebarMesh);
+deskEnvGroup.add(kbGroup);
+
+// 鍵盤底部柔軟接觸陰影
+const kbAO = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.42, 1.02),
+  new THREE.MeshBasicMaterial({ map: contactAOTex, transparent: true, opacity: 0.65, depthWrite: false })
+);
+kbAO.rotation.x = -Math.PI / 2;
+kbAO.position.set(-0.12, 0.024, -1.26);
+deskEnvGroup.add(kbAO);
+
+// 太空灰蝕刻霧面玻璃觸控板（緊鄰鍵盤右側，保留桌邊給燈箱擺放！）
+const tpGroup = new THREE.Group();
+tpGroup.position.set(1.56, 0.024, -1.26);
+tpGroup.rotation.x = 0.036;
+const tpBase = new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.026, 0.60, 3, 0.010), aluPropMat);
+tpBase.castShadow = true;
+tpBase.receiveShadow = true;
+tpGroup.add(tpBase);
+const tpGlass = new THREE.Mesh(
+  new RoundedBoxGeometry(0.72, 0.010, 0.56, 2, 0.004),
+  new THREE.MeshPhysicalMaterial({ color: 0x1c1e22, roughness: 0.22, metalness: 0.12, clearcoat: 0.72, clearcoatRoughness: 0.18 })
+);
+tpGlass.position.y = 0.012;
+tpGroup.add(tpGlass);
+deskEnvGroup.add(tpGroup);
+
+const tpAO = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.96, 0.80),
+  new THREE.MeshBasicMaterial({ map: contactAOTex, transparent: true, opacity: 0.55, depthWrite: false })
+);
+tpAO.rotation.x = -Math.PI / 2;
+tpAO.position.set(1.56, 0.024, -1.26);
+deskEnvGroup.add(tpAO);
+
+// 左側手作職人粗陶咖啡杯＋瓷盤（LatheGeometry 真實溫潤弧度＋黑咖啡液面＋柔和接觸陰影）
+const cupGroup = new THREE.Group();
+cupGroup.position.set(-3.08, 0.022, -0.88);
+
+const stonewareMat = new THREE.MeshPhysicalMaterial({
+  color: 0x2b2825,
+  roughness: 0.64,
+  metalness: 0.04,
+  clearcoat: 0.18,
+  clearcoatRoughness: 0.42
+});
+const saucerPts = [
+  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.24, 0.0), new THREE.Vector2(0.36, 0.035),
+  new THREE.Vector2(0.38, 0.052), new THREE.Vector2(0.35, 0.055), new THREE.Vector2(0.22, 0.022), new THREE.Vector2(0.0, 0.022)
+];
+const saucerMesh = new THREE.Mesh(new THREE.LatheGeometry(saucerPts, 36), stonewareMat);
+saucerMesh.castShadow = true;
+saucerMesh.receiveShadow = true;
+cupGroup.add(saucerMesh);
+
+const cupPts = [
+  new THREE.Vector2(0.0, 0.022), new THREE.Vector2(0.18, 0.022), new THREE.Vector2(0.225, 0.12),
+  new THREE.Vector2(0.245, 0.34), new THREE.Vector2(0.248, 0.50), new THREE.Vector2(0.236, 0.525),
+  new THREE.Vector2(0.215, 0.505), new THREE.Vector2(0.205, 0.08), new THREE.Vector2(0.0, 0.08)
+];
+const cupMesh = new THREE.Mesh(new THREE.LatheGeometry(cupPts, 36), stonewareMat);
+cupMesh.castShadow = true;
+cupMesh.receiveShadow = true;
+cupGroup.add(cupMesh);
+
+const cupCoffee = new THREE.Mesh(
+  new THREE.CircleGeometry(0.212, 28),
+  new THREE.MeshPhysicalMaterial({ color: 0x1a0e06, roughness: 0.10, metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.08 })
+);
+cupCoffee.rotation.x = -Math.PI / 2;
+cupCoffee.position.y = 0.465;
+cupGroup.add(cupCoffee);
+
+const cupHandle = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 12, 24, Math.PI * 1.15), stonewareMat);
+cupHandle.position.set(-0.23, 0.28, 0);
+cupHandle.rotation.z = Math.PI * 0.46;
+cupHandle.castShadow = true;
+cupGroup.add(cupHandle);
+deskEnvGroup.add(cupGroup);
+
+const cupAO = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.95, 0.95),
+  new THREE.MeshBasicMaterial({ map: contactAOTex, transparent: true, opacity: 0.72, depthWrite: false })
+);
+cupAO.rotation.x = -Math.PI / 2;
+cupAO.position.set(-3.08, 0.023, -0.88);
+deskEnvGroup.add(cupAO);
+
+// 右側精密拉絲鋁合金觸控筆（錐形筆尖＋亮銀環飾）
+const penPts = [
+  new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.022, 0.12), new THREE.Vector2(0.023, 0.88),
+  new THREE.Vector2(0.018, 0.92), new THREE.Vector2(0.0, 0.92)
+];
+const deskPen = new THREE.Mesh(
+  new THREE.LatheGeometry(penPts, 18),
+  new THREE.MeshPhysicalMaterial({ color: 0xc8ced6, metalness: 0.90, roughness: 0.20, clearcoat: 0.25 })
+);
+deskPen.rotation.z = -Math.PI / 2;
+deskPen.rotation.y = 0.34;
+deskPen.position.set(1.48, 0.045, -0.64);
+deskPen.castShadow = true;
+deskEnvGroup.add(deskPen);
+
+// 後方 Apple Studio Display 級極簡鋁合金電腦螢幕（打造真實下班後靜謐辦公桌！）
+const monitorGroup = new THREE.Group();
+monitorGroup.position.set(0, 0, -2.52);
+
+const monStandBase = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.032, 0.78, 3, 0.010), aluPropMat);
+monStandBase.position.set(0, 0.016, 0.08);
+monStandBase.castShadow = true;
+monStandBase.receiveShadow = true;
+monitorGroup.add(monStandBase);
+
+const monStandNeck = new THREE.Mesh(new RoundedBoxGeometry(0.42, 1.18, 0.052, 2, 0.010), aluPropMat);
+monStandNeck.position.set(0, 0.58, -0.06);
+monStandNeck.rotation.x = -0.08;
+monStandNeck.castShadow = true;
+monitorGroup.add(monStandNeck);
+
+const monChassis = new THREE.Mesh(new RoundedBoxGeometry(5.65, 3.12, 0.105, 3, 0.028), aluPropMat);
+monChassis.position.set(0, 2.28, 0);
+monChassis.castShadow = true;
+monChassis.receiveShadow = true;
+monitorGroup.add(monChassis);
+
+// 螢幕黑色玻璃邊框與微亮深夜待機畫面（同時反射前方兩顆燈箱的溫暖自然光！）
+const monBezel = new THREE.Mesh(
+  new THREE.PlaneGeometry(5.52, 3.00),
+  new THREE.MeshPhysicalMaterial({ color: 0x070708, roughness: 0.28, metalness: 0.10, clearcoat: 0.35, clearcoatRoughness: 0.28 })
+);
+monBezel.position.set(0, 2.28, 0.054);
+monitorGroup.add(monBezel);
+
+const monDisplay = new THREE.Mesh(
+  new THREE.PlaneGeometry(5.28, 2.76),
+  new THREE.MeshStandardMaterial({
+    map: monitorScreenTex,
+    emissive: new THREE.Color(0xfff0dc),
+    emissiveMap: monitorScreenTex,
+    emissiveIntensity: 0.42,
+    roughness: 0.36,
+    metalness: 0.06
+  })
+);
+monDisplay.position.set(0, 2.28, 0.056);
+monitorGroup.add(monDisplay);
+
+// 螢幕底座柔和接觸陰影
+const monAO = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.75, 1.15),
+  new THREE.MeshBasicMaterial({ map: contactAOTex, transparent: true, opacity: 0.72, depthWrite: false })
+);
+monAO.rotation.x = -Math.PI / 2;
+monAO.position.set(0, 0.005, 0.08);
+monitorGroup.add(monAO);
+
+deskEnvGroup.add(monitorGroup);
+
 scene.add(deskEnvGroup);
 
 // ---------------------------------------------------------------------------
-// 場景 B：真實玄關「深胡桃木門板 × 消光黑粉體烤漆立體鋼門框」（1:1 還原 IMG_6607）
+// 場景 B：真實現代玄關「拉絲防盜鐵大門 × 門框白牆 × 電子密碼門鎖 × 貓眼」
 // ---------------------------------------------------------------------------
 const wallEnvGroup = new THREE.Group();
 
-// 1. 左側深紅胡桃木實木門板
-const woodDoorPanel = new THREE.Mesh(
-  new THREE.BoxGeometry(8.6, 13, 0.30),
-  new THREE.MeshStandardMaterial({
-    map: doorPBR.colTex,
-    roughnessMap: doorPBR.roughTex,
-    bumpMap: doorPBR.bumpTex,
-    bumpScale: 0.015,
-    color: 0xa67760,
-    roughness: 0.64,
-    metalness: 0.02
-  })
-);
-woodDoorPanel.position.set(-4.72, 2.4, -0.18);
-woodDoorPanel.receiveShadow = true;
-wallEnvGroup.add(woodDoorPanel);
-
-// 門縫深暗建築陰影凹槽
-const doorGap = new THREE.Mesh(
-  new THREE.BoxGeometry(0.10, 13, 0.34),
-  new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 0.95 })
-);
-doorGap.position.set(-0.46, 2.4, -0.12);
-wallEnvGroup.add(doorGap);
-
-// 2. 消光黑細顆粒粉體烤漆立體鋼門框（含金屬細粒 Roughness + Bump）
-const blackSteelMat = new THREE.MeshPhysicalMaterial({
-  color: 0x1b1c1f,
-  bumpMap: powderCoat.bump,
-  bumpScale: 0.011,
-  roughnessMap: powderCoat.rough,
-  roughness: 0.56,
-  metalness: 0.46,
-  clearcoat: 0.18,
-  clearcoatRoughness: 0.44
+// 1. 外圍溫潤建築微水泥玄關白牆（框出完整大門輪廓，0.1 秒一眼認出是大門！）
+const entryWallMat = new THREE.MeshStandardMaterial({
+  map: plasterPBR.colTex,
+  roughnessMap: plasterPBR.roughTex,
+  color: 0x7e766b,
+  roughness: 0.90,
+  metalness: 0.0
 });
-const steelFrameMain = new THREE.Mesh(new THREE.BoxGeometry(4.9, 13, 0.24), blackSteelMat);
-steelFrameMain.position.set(1.9, 2.4, -0.12);
-steelFrameMain.receiveShadow = true;
-wallEnvGroup.add(steelFrameMain);
+const entryWallL = new THREE.Mesh(new THREE.BoxGeometry(10, 16, 0.36), entryWallMat);
+entryWallL.position.set(-9.1, 3.0, -0.16);
+entryWallL.receiveShadow = true;
+wallEnvGroup.add(entryWallL);
 
-const steelStep1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 13, 0.38), blackSteelMat);
-steelStep1.position.set(4.88, 2.4, -0.03);
-steelStep1.receiveShadow = true;
-wallEnvGroup.add(steelStep1);
+const entryWallR = new THREE.Mesh(new THREE.BoxGeometry(10, 16, 0.36), entryWallMat);
+entryWallR.position.set(9.1, 3.0, -0.16);
+entryWallR.receiveShadow = true;
+wallEnvGroup.add(entryWallR);
 
-const steelStep2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 13, 0.34), blackSteelMat);
-steelStep2.position.set(-0.34, 2.4, -0.04);
-steelStep2.receiveShadow = true;
-wallEnvGroup.add(steelStep2);
+const entryWallTop = new THREE.Mesh(new THREE.BoxGeometry(28, 6.0, 0.36), entryWallMat);
+entryWallTop.position.set(0, 8.65, -0.16);
+entryWallTop.receiveShadow = true;
+wallEnvGroup.add(entryWallTop);
 
-// 最右側建築粉刷微灰白牆（對應 IMG_6607 最右邊）
-const plasterWall = new THREE.Mesh(
-  new THREE.BoxGeometry(4.2, 13, 0.24),
-  new THREE.MeshStandardMaterial({
-    map: plasterPBR.colTex,
-    color: 0x7e7c78,
-    roughness: 0.90,
-    metalness: 0.0
-  })
+// 2. 厚實深炭鋼製三面立體門框（左、右、頂三側完整包覆大門！）
+const doorFrameMat = new THREE.MeshPhysicalMaterial({
+  color: 0x24272c,
+  bumpMap: powderCoat.bump,
+  bumpScale: 0.010,
+  roughness: 0.44,
+  metalness: 0.72,
+  clearcoat: 0.16
+});
+const frameLeft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 10.6, 0.46), doorFrameMat);
+frameLeft.position.set(-3.98, 0.55, -0.08);
+frameLeft.receiveShadow = true;
+wallEnvGroup.add(frameLeft);
+
+const frameRight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 10.6, 0.46), doorFrameMat);
+frameRight.position.set(3.98, 0.55, -0.08);
+frameRight.receiveShadow = true;
+wallEnvGroup.add(frameRight);
+
+const frameTop = new THREE.Mesh(new THREE.BoxGeometry(8.38, 0.42, 0.46), doorFrameMat);
+frameTop.position.set(0, 5.66, -0.08);
+frameTop.receiveShadow = true;
+wallEnvGroup.add(frameTop);
+
+// 3. 髮絲拉絲槍灰防盜鋼大門主門板（燈箱直接磁吸在這片真實金屬大門上！）
+const blackSteelMat = new THREE.MeshPhysicalMaterial({
+  map: brushedSteelPBR.colTex,
+  bumpMap: brushedSteelPBR.bumpTex,
+  bumpScale: 0.013,
+  roughnessMap: brushedSteelPBR.roughTex,
+  color: 0x5c636e,
+  roughness: 0.42,
+  metalness: 0.84,
+  clearcoat: 0.16,
+  clearcoatRoughness: 0.38
+});
+const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(7.52, 10.2, 0.24), blackSteelMat);
+doorLeaf.position.set(0, 0.38, -0.12);
+doorLeaf.receiveShadow = true;
+wallEnvGroup.add(doorLeaf);
+
+// 門板建築線條凹槽裝飾框（讓大門具有現代精品防盜門的建築比例！）
+const trimMat = new THREE.MeshPhysicalMaterial({ color: 0x202328, metalness: 0.78, roughness: 0.35 });
+const doorGrooveTop = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.045, 0.025), trimMat);
+doorGrooveTop.position.set(0, 4.78, 0.004);
+wallEnvGroup.add(doorGrooveTop);
+
+const doorGrooveMid = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.045, 0.025), trimMat);
+doorGrooveMid.position.set(0, -1.15, 0.004);
+wallEnvGroup.add(doorGrooveMid);
+
+const doorGrooveL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 5.98, 0.025), trimMat);
+doorGrooveL.position.set(-3.2, 1.82, 0.004);
+wallEnvGroup.add(doorGrooveL);
+
+const doorGrooveR = new THREE.Mesh(new THREE.BoxGeometry(0.045, 5.98, 0.025), trimMat);
+doorGrooveR.position.set(3.2, 1.82, 0.004);
+wallEnvGroup.add(doorGrooveR);
+
+// 4. 門上黃銅／拉絲銀貓眼（Peephole，高度 4.25，一眼強化「真實公寓大門」印象！）
+const steelBevelMat = new THREE.MeshPhysicalMaterial({ color: 0xbac2ce, metalness: 0.94, roughness: 0.18, clearcoat: 0.35 });
+const peepholeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.06, 28), steelBevelMat);
+peepholeRing.rotation.x = Math.PI / 2;
+peepholeRing.position.set(0, 4.18, 0.02);
+wallEnvGroup.add(peepholeRing);
+
+const peepholeLens = new THREE.Mesh(
+  new THREE.CircleGeometry(0.072, 24),
+  new THREE.MeshPhysicalMaterial({ color: 0x06080c, roughness: 0.06, metalness: 0.1, clearcoat: 1.0 })
 );
-plasterWall.position.set(7.45, 2.4, -0.12);
-plasterWall.receiveShadow = true;
-wallEnvGroup.add(plasterWall);
+peepholeLens.position.set(0, 4.18, 0.052);
+wallEnvGroup.add(peepholeLens);
 
-// 磁吸瞬間光環（兩顆燈箱吸附到門框時的精準金屬接觸波紋）
-function makeSnapRing() {
+// 5. 現代智能電子密碼門鎖＋人體工學水平門把（左側 x = -2.62，與右側兩顆燈箱完美錯開！）
+const lockGroup = new THREE.Group();
+lockGroup.position.set(-2.62, 0.45, 0.02);
+
+const lockChassis = new THREE.Mesh(
+  new RoundedBoxGeometry(0.46, 1.72, 0.12, 3, 0.04),
+  new THREE.MeshPhysicalMaterial({ color: 0x16181c, metalness: 0.72, roughness: 0.28, clearcoat: 0.55 })
+);
+lockChassis.castShadow = true;
+lockGroup.add(lockChassis);
+
+const lockKeypad = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.36, 0.78),
+  new THREE.MeshBasicMaterial({ map: smartLockTex })
+);
+lockKeypad.position.set(0, 0.36, 0.063);
+lockGroup.add(lockKeypad);
+
+const handleSteelMat = new THREE.MeshPhysicalMaterial({
+  color: 0xcbd2dc,
+  metalness: 0.92,
+  roughness: 0.20,
+  clearcoat: 0.32
+});
+const handleStem = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.22, 20), handleSteelMat);
+handleStem.rotation.x = Math.PI / 2;
+handleStem.position.set(0, -0.34, 0.14);
+lockGroup.add(handleStem);
+
+const handleGrip = new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.095, 0.065, 3, 0.025), handleSteelMat);
+handleGrip.position.set(0.30, -0.34, 0.24);
+handleGrip.castShadow = true;
+lockGroup.add(handleGrip);
+wallEnvGroup.add(lockGroup);
+
+// 6. 底部玄關門檻石材與地坪
+const entryFloor = new THREE.Mesh(
+  new THREE.BoxGeometry(26, 0.30, 8.0),
+  new THREE.MeshStandardMaterial({ color: 0x201e1c, roughness: 0.68, metalness: 0.08 })
+);
+entryFloor.position.set(0, -4.65, 2.8);
+entryFloor.receiveShadow = true;
+wallEnvGroup.add(entryFloor);
+
+// 7. Apple MagSafe 級柔和磁吸定位投影框（懸浮時柔和投影在鐵門上）＋柔邊金屬衝擊光波（貼合瞬間！）
+function makeSoftWavePlane(tex, w, h) {
   const m = new THREE.Mesh(
-    new THREE.RingGeometry(0.45, 0.50, 48),
+    new THREE.PlaneGeometry(w, h),
     new THREE.MeshBasicMaterial({
+      map: tex,
       color: 0xffe4b8,
       transparent: true,
       opacity: 0,
@@ -726,9 +1263,36 @@ function makeSnapRing() {
       depthWrite: false
     })
   );
-  m.position.z = 0.015;
+  m.position.z = 0.014;
   wallEnvGroup.add(m);
   return m;
+}
+const snapHaloW = makeSoftWavePlane(softBloomWaveTex, 3.2, 4.6);
+const snapHaloB = makeSoftWavePlane(softBloomWaveTex, 3.2, 4.6);
+
+// 懸浮定位磁吸目標光框（柔邊發光矩形投影，取代突兀的多邊形大圓環！）
+function makeFluxGroup() {
+  const g = new THREE.Group();
+  const target = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.96 * 1.48, 3.24 * 1.20),
+    new THREE.MeshBasicMaterial({
+      map: softRectGlowTex,
+      color: 0xffe4b8,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  g.add(target);
+  wallEnvGroup.add(g);
+  return { group: g, target };
+}
+const fluxW = makeFluxGroup();
+const fluxB = makeFluxGroup();
+
+function makeSnapRing() {
+  return makeSoftWavePlane(softRectGlowTex, 0.96 * 1.42, 3.24 * 1.18);
 }
 const snapRingW = makeSnapRing();
 const snapRingB = makeSnapRing();
@@ -1078,8 +1642,8 @@ const S = {
   bRotX: 0,
   bScale: 1,
 
-  tempW: 2.0,
-  tempB: 0.0,
+  tempW: 1.0,
+  tempB: 1.0,
   brightW: 0.96,
   brightB: 0.96,
   pulse: 0,
@@ -1178,35 +1742,35 @@ function sampleTempColor(tVal, outCol, outEmis) {
 function applyLampLight(lamp, g, col, emis, t, isFocused) {
   const isWhite = lamp.variant === 'white';
 
-  // 真實物理 5 顆 LED 燈珠透射倍率（100% 對齊 IMG_6608 & IMG_6607）
+  // 真實物理 5 顆 LED 燈珠透射倍率（深夜下班辦公桌中發光更飽滿清晰！）
   lamp.frontMat.emissive.copy(emis);
-  lamp.frontMat.emissiveIntensity = g * (isWhite ? 1.98 : 2.58);
+  lamp.frontMat.emissiveIntensity = g * (isWhite ? 2.28 : 2.85);
 
   // 厚乳白半透壓克力側面溫潤透光（清漆亮邊＋內部 LED 漫射）
   lamp.capMat.emissive.copy(emis);
-  lamp.capMat.emissiveIntensity = g * (isWhite ? 0.68 : 0.58);
+  lamp.capMat.emissiveIntensity = g * (isWhite ? 0.86 : 0.72);
 
-  // 燈箱自身點光源照亮實木桌毛孔與烤漆鋼框
+  // 燈箱自身點光源照亮深夜辦公桌實木紋理、鍵盤與電腦底座（貼上拉絲金屬牆時柔化點光源強度，消除小白點！）
   lamp.lampLight.color.copy(col);
-  lamp.lampLight.intensity = g * (isWhite ? 10.2 : 8.4);
+  lamp.lampLight.intensity = g * (isWhite ? 14.8 : 12.6) * (1 - S.wallBlend * 0.78);
 
   // 實木桌接觸陰影（抬離桌面或轉場門框時自然淡出）
   const onDesk = Math.max(0, 1 - S.wallBlend * 1.4) * Math.max(0, 1 - lamp.root.position.y * 2.4);
-  lamp.deskAOMat.opacity = onDesk * 0.90;
+  lamp.deskAOMat.opacity = onDesk * 0.92;
   lamp.deskAO.visible = lamp.deskAOMat.opacity > 0.01;
 
-  // 實木桌柔和溢光（融入木紋，不搶眼、無硬邊）
+  // 實木桌柔和自然光暈（在深夜辦公桌上明顯照亮桌墊與木紋，無硬邊！）
   lamp.deskReflMat.color.copy(col);
-  lamp.deskReflMat.opacity = g * onDesk * (isWhite ? 0.24 : 0.17);
+  lamp.deskReflMat.opacity = g * onDesk * (isWhite ? 0.42 : 0.32);
   lamp.deskRefl.visible = lamp.deskReflMat.opacity > 0.008;
   lamp.deskRefl.rotation.z = -lamp.pivot.rotation.y;
 
-  // 磁吸鋼框專用緊密接觸陰影 & 細長邊緣溢光（靠牆貼合才亮起！）
+  // 磁吸鋼框專用緊密接觸陰影 & 細長邊緣溢光（靠牆貼合才亮起，貼合瞬間更絢麗擴散！）
   const onWall = S.wallBlend * Math.max(0, 1 - Math.abs(lamp.root.position.z) * 1.4);
-  lamp.wallAOMat.opacity = onWall * 0.86;
+  lamp.wallAOMat.opacity = onWall * 0.90;
   lamp.wallAO.visible = lamp.wallAOMat.opacity > 0.01;
   lamp.wallSpillMat.color.copy(col);
-  lamp.wallSpillMat.opacity = g * onWall * (isWhite ? 0.30 : 0.24);
+  lamp.wallSpillMat.opacity = g * onWall * ((isWhite ? 0.36 : 0.30) + S.snapPulse * 0.28);
   lamp.wallSpill.visible = lamp.wallSpillMat.opacity > 0.01;
 
   // 頂部指紋狀態與按壓高亮反饋（平時清晰顯示灰黑指紋，手指按下時泛起明顯光暈波紋！）
@@ -1289,9 +1853,9 @@ const CHAPTERS = [
   [23, '02', '三段光色', 2],
   [41, '03', '長按調光', 3],
   [56, '04', '實木辦公桌', 0],
-  [67, '05', '背面強磁', 4],
+  [67, '05', '背面磁鐵', 4],
   [76, '05', 'USB-C 充電', 5],
-  [84, '06', '強磁瞬貼', 6],
+  [84, '06', '磁吸瞬貼', 6],
   [95, '07', '親手試玩', 7]
 ];
 
@@ -1301,7 +1865,7 @@ const EMBED_TARGETS = [
   { t: 15.6, label: '點按開燈' },
   { t: 29.8, label: '三段色溫' },
   { t: 46.8, label: '長按調光' },
-  { t: 71.0, label: '背面強磁' },
+  { t: 71.0, label: '背面磁鐵' },
   { t: 79.8, label: 'USB-C' },
   { t: 89.2, label: '磁吸瞬貼' },
   { t: 98.5, label: '親手試玩' }
@@ -1376,8 +1940,8 @@ function buildMasterTimeline() {
     bRotY: -0.22,
     bRotX: 0,
     bScale: 1,
-    tempW: 2.0,
-    tempB: 0.0,
+    tempW: 1.0,
+    tempB: 1.0,
     brightW: 0.96,
     brightB: 0.96,
     pulse: 0,
@@ -1502,17 +2066,17 @@ function buildMasterTimeline() {
   hide('#p-dim', 53.5, 1.9);
   hide('#r-dim', 53.5, 1.9);
 
-  // ── 04. 實木辦公桌 × 雙款對照（回歸孫女溫潤日光攝影棚！） ──
+  // ── 04. 深夜下班實木辦公桌（真實比例放在螢幕與辦公桌兩旁，散發 2800K 暖黃微光！） ──
   show('#p-desk', 56.5, 2.1);
   tl.to(S, {
-    camAz: -0.18, camY: mob ? 2.3 : 2.6, camR: mob ? 13.6 : 11.2, lookX: 0, lookY: 1.82,
-    wallBlend: 0, roomMood: 0, snapPulse: 0, detailLight: 0,
-    wX: mob ? -0.84 : -1.08, wY: 0, wZ: 0.08, wRotY: 0.22, wRotX: 0, wScale: 1,
-    bX: mob ? 0.84 : 1.08, bY: 0, bZ: 0.08, bRotY: -0.22, bRotX: 0, bScale: 1,
-    brightW: 0.96, brightB: 0.96, tempW: 2.0, tempB: 0.0,
+    camAz: -0.22, camY: mob ? 2.25 : 2.55, camR: mob ? 14.4 : 11.4, lookX: 0, lookY: 1.62,
+    wallBlend: 0, roomMood: 0.88, snapPulse: 0, detailLight: 0,
+    wX: mob ? -1.78 : -2.18, wY: 0, wZ: -0.52, wRotY: 0.32, wRotX: 0, wScale: 0.56,
+    bX: mob ? 1.88 : 2.38, bY: 0, bZ: -0.52, bRotY: -0.34, bRotX: 0, bScale: 0.56,
+    brightW: 1.0, brightB: 1.0, tempW: 2.0, tempB: 2.0,
     duration: 4.0, ease: E
   }, 56.0)
-    .to(S, { camAz: 0.20, camY: mob ? 2.1 : 2.32, duration: 4.8, ease: 'sine.inOut' }, 60.2);
+    .to(S, { camAz: 0.18, camY: mob ? 2.1 : 2.32, duration: 4.8, ease: 'sine.inOut' }, 60.2);
 
   hide('#p-desk', 64.8, 1.9);
 
@@ -1543,39 +2107,39 @@ function buildMasterTimeline() {
 
   hide('#p-usbc', 82.4, 1.7);
 
-  // ── 06. 強磁吸附瞬貼演繹（先懸停門框前 → 瞬間磁吸「啪！」一貼即穩！） ──
+  // ── 06. 強磁吸附瞬貼演繹（真實玄關鐵大門＋電子鎖＋貓眼：3/4 側角懸浮定位 → 強磁「啪！」一貼即穩！） ──
   show('#p-magnet', 85.6, 2.0);
-  // 階段 1：門框滑入，雙燈箱懸浮在鋼門框前方 0.85 單位蓄勢微傾
+  // 階段 1：完整玄關鐵大門就位，雙燈箱懸浮在鐵大門前方，門上浮現柔和磁吸定位光框
   tl.to(S, {
-    wallBlend: 1, roomMood: 0.92, detailLight: 0, snapPulse: 0,
-    wX: mob ? -0.74 : 0.74, wY: mob ? 0.82 : 0.46, wZ: 0.88, wRotY: 0.14, wRotX: 0.12, wScale: 0.96,
-    bX: mob ? 0.74 : 2.30, bY: mob ? 0.52 : 0.16, bZ: 0.95, bRotY: -0.14, bRotX: 0.12, bScale: 0.96,
+    wallBlend: 1, roomMood: 0.60, detailLight: 0, snapPulse: 0,
+    wX: mob ? -0.32 : 0.25, wY: mob ? 0.85 : 0.56, wZ: 1.28, wRotY: 0.34, wRotX: 0.06, wScale: mob ? 0.72 : 0.80,
+    bX: mob ? 0.92 : 1.72, bY: mob ? 0.62 : 0.32, bZ: 1.40, bRotY: 0.24, bRotX: 0.06, bScale: mob ? 0.72 : 0.80,
     brightW: 0.98, brightB: 0.98, tempW: 2.0, tempB: 0.0,
-    camAz: -0.18, camY: 2.02, camR: mob ? 13.8 : 10.4, lookX: mob ? 0 : 0.68, lookY: mob ? 1.48 : 1.92,
+    camAz: -0.42, camY: 2.05, camR: mob ? 17.5 : 13.8, lookX: mob ? -0.45 : -0.35, lookY: mob ? 1.48 : 1.98,
     duration: 2.8, ease: 'power2.out'
   }, 83.8)
-    // 階段 2：強磁引力瞬吸貼合鋼框（清脆 back.out 回彈 + 金屬光環波紋！）
+    // 階段 2：強磁引力瞬吸貼合防盜鐵大門（俐落吸附＋柔邊金屬衝擊光波！）
     .to(S, {
       wZ: 0, wRotY: 0, wRotX: 0,
       bZ: 0, bRotY: 0, bRotX: 0,
       snapPulse: 1,
-      camAz: -0.06,
-      duration: 1.25, ease: 'power4.in'
-    }, 86.7)
-    .to(S, { snapPulse: 0, duration: 1.5, ease: 'power2.out' }, 88.0)
-    // 階段 3：穩固貼合後緩慢電影側移展示真實建築門框與烤漆質感
-    .to(S, { camAz: -0.34, camR: mob ? 12.2 : 9.8, duration: 4.5, ease: 'sine.inOut' }, 88.4);
+      camR: mob ? 16.9 : 13.3,
+      duration: 0.78, ease: 'power4.in'
+    }, 86.75)
+    .to(S, { snapPulse: 0, camR: mob ? 17.2 : 13.6, duration: 1.65, ease: 'power2.out' }, 87.55)
+    // 階段 3：穩固貼合後緩慢電影環繞，完整呈現防盜鐵大門、電子鎖、貓眼與雙燈箱！
+    .to(S, { camAz: -0.14, camR: mob ? 16.4 : 13.0, duration: 4.5, ease: 'sine.inOut' }, 88.4);
 
   hide('#p-magnet', 93.2, 1.8);
 
-  // ── 07. 自由互動體驗台（回歸孫女奶白日光棚，360° 檢視產品超清楚！） ──
+  // ── 07. 最後深夜辦公桌情境 × 自由互動體驗台（真實比例置於桌邊，暖黃光點亮靜謐辦公室！） ──
   show('#p-play', 95.5, 2.0);
   tl.to(S, {
-    wallBlend: 0, roomMood: 0, snapPulse: 0, detailLight: 0,
-    camAz: 0, camY: mob ? 2.05 : 2.3, camR: mob ? 13.6 : 11.2, lookX: 0, lookY: 1.88,
-    wX: mob ? -0.84 : -1.08, wY: 0, wZ: 0, wRotY: 0.22, wRotX: 0, wScale: 1,
-    bX: mob ? 0.84 : 1.08, bY: 0, bZ: 0, bRotY: -0.22, bRotX: 0, bScale: 1,
-    brightW: 0.96, brightB: 0.96, tempW: 2.0, tempB: 0.0,
+    wallBlend: 0, roomMood: 0.86, snapPulse: 0, detailLight: 0,
+    camAz: -0.14, camY: mob ? 2.15 : 2.42, camR: mob ? 14.4 : 11.4, lookX: 0, lookY: 1.62,
+    wX: mob ? -1.78 : -2.18, wY: 0, wZ: -0.52, wRotY: 0.32, wRotX: 0, wScale: 0.58,
+    bX: mob ? 1.88 : 2.38, bY: 0, bZ: -0.52, bRotY: -0.34, bRotX: 0, bScale: 0.58,
+    brightW: 1.0, brightB: 1.0, tempW: 2.0, tempB: 2.0,
     duration: 4.0, ease: E
   }, 95.2);
 
@@ -1604,27 +2168,28 @@ function applyPlaygroundScene(instant = false) {
   const rotXBase = isUsbc ? -1.18 : 0;
   const liftY = isUsbc ? 0.78 : (isBack ? 0.36 : (isMagnet ? 0.26 : 0));
 
+  const isDesk = S.pgScene === 'desk';
   gsap.to(S, {
-    camAz: 0,
-    camY: isUsbc ? 1.38 : (isBack ? 2.1 : (mob ? 2.05 : 2.28)),
-    camR: isUsbc ? (mob ? 8.8 : 6.8) : (both ? (mob ? 13.6 : 11.2) : (mob ? 10.6 : 8.6)),
-    lookX: isMagnet ? 1.2 : 0,
-    lookY: isUsbc ? 1.48 : 1.50,
+    camAz: isMagnet ? -0.22 : (isDesk ? -0.14 : 0),
+    camY: isUsbc ? 1.38 : (isBack ? 2.1 : (isDesk ? (mob ? 2.15 : 2.42) : (mob ? 2.05 : 2.28))),
+    camR: isUsbc ? (mob ? 8.8 : 6.8) : (isMagnet ? (mob ? 17.0 : 13.4) : (isDesk ? (mob ? 14.4 : 11.4) : (mob ? 10.6 : 8.6))),
+    lookX: isMagnet ? -0.25 : 0,
+    lookY: isUsbc ? 1.48 : (isMagnet ? 1.92 : (isDesk ? 1.62 : 1.50)),
     wallBlend: isMagnet ? 1 : 0,
-    roomMood: isMagnet ? 0.92 : 0,
+    roomMood: isMagnet ? 0.60 : (isDesk ? 0.86 : 0.35),
     detailLight: (isBack || isUsbc) ? 1 : 0,
-    wX: isMagnet ? (both ? 0.48 : 1.2) : (both ? (mob ? -0.84 : -1.08) : 0),
-    wY: liftY + (isMagnet && both ? 0.14 : (isUsbc ? 0 : 0.18)),
-    wZ: 0,
-    wRotY: isBack ? Math.PI - 0.18 : rotYBase,
+    wX: isMagnet ? (both ? 0.25 : 0.85) : (isDesk ? (both ? (mob ? -1.78 : -2.18) : (mob ? 1.75 : 2.25)) : 0),
+    wY: liftY + (isMagnet && both ? 0.30 : (isDesk ? 0 : (isUsbc ? 0 : 0.18))),
+    wZ: isDesk ? -0.52 : 0,
+    wRotY: isBack ? Math.PI - 0.18 : (isDesk ? (both ? 0.32 : -0.30) : rotYBase),
     wRotX: rotXBase,
-    wScale: S.pgVariant === 'black' ? 0.001 : 1,
-    bX: isMagnet ? (both ? 1.96 : 1.2) : (both ? (mob ? 0.84 : 1.08) : 0),
-    bY: liftY - (isMagnet && both ? 0.1 : (isUsbc ? 0 : -0.18)),
-    bZ: 0,
-    bRotY: isBack ? Math.PI + 0.18 : (both && !isMagnet ? -0.22 : rotYBase),
+    wScale: S.pgVariant === 'black' ? 0.001 : (isMagnet ? 0.80 : (isDesk ? 0.58 : 1)),
+    bX: isMagnet ? (both ? 1.72 : 0.85) : (isDesk ? (both ? (mob ? 1.88 : 2.38) : (mob ? 1.75 : 2.25)) : 0),
+    bY: liftY + (isMagnet && both ? 0.06 : (isDesk ? 0 : (isUsbc ? 0 : 0.18))),
+    bZ: isDesk ? -0.52 : 0,
+    bRotY: isBack ? Math.PI + 0.18 : (isDesk ? -0.34 : (both && !isMagnet ? -0.22 : rotYBase)),
     bRotX: rotXBase,
-    bScale: S.pgVariant === 'white' ? 0.001 : 1,
+    bScale: S.pgVariant === 'white' ? 0.001 : (isMagnet ? 0.80 : (isDesk ? 0.58 : 1)),
     duration: dur,
     ease: 'power3.out'
   });
@@ -1995,41 +2560,67 @@ function renderFrame(time) {
   blackLamp.root.scale.setScalar(Math.max(0.0001, S.bScale));
   blackLamp.root.visible = S.bScale > 0.02;
 
-  // Apple 舞台深暖炭聚光調控（點燈/調光幕再微降環境光 35%，讓 LED 發光感更強烈！）
+  // 深夜下班靜謐辦公桌氛圍（環境降暗、純暖自然調無冷色，讓 4200K 燈箱發光成為桌面唯一主角！）
   const mood = clamp01(S.roomMood);
   scene.background.copy(BG_DAY).lerp(BG_TWILIGHT, mood);
   scene.fog.color.copy(scene.background);
-  scene.fog.density = lerp(0.020, 0.028, mood);
-  scene.environmentIntensity = lerp(0.76, 0.50, mood);
-  hemiLight.intensity = lerp(0.36, 0.22, mood);
-  windowRectLight.intensity = lerp(2.8, 1.35, mood);
-  windowKeyLight.intensity = lerp(0.92, 0.56, mood);
-  rimLight.intensity = lerp(1.05, 0.72, mood);
-  studioBackWallMat.color.setRGB(lerp(0.24, 0.14, mood), lerp(0.21, 0.12, mood), lerp(0.18, 0.10, mood));
-  deskMat.color.setRGB(lerp(0.46, 0.30, mood), lerp(0.36, 0.23, mood), lerp(0.28, 0.18, mood));
-  slatMat.color.setRGB(lerp(0.18, 0.10, mood), lerp(0.15, 0.08, mood), lerp(0.12, 0.07, mood));
+  scene.fog.density = lerp(0.024, 0.032, mood);
+  scene.environmentIntensity = lerp(0.56, 0.36, mood);
+  hemiLight.intensity = lerp(0.11, 0.06, mood);
+  windowRectLight.intensity = lerp(0.95, 0.45, mood);
+  windowKeyLight.intensity = lerp(1.05, 0.52, mood);
+  rimLight.intensity = lerp(0.92, 0.62, mood);
+  studioBackWallMat.color.setRGB(lerp(0.13, 0.07, mood), lerp(0.11, 0.06, mood), lerp(0.095, 0.05, mood));
+  deskMat.color.setRGB(lerp(0.40, 0.25, mood), lerp(0.31, 0.19, mood), lerp(0.24, 0.15, mood));
+  slatMat.color.setRGB(lerp(0.10, 0.055, mood), lerp(0.08, 0.045, mood), lerp(0.068, 0.038, mood));
 
   deskEnvGroup.visible = S.wallBlend < 0.96;
   deskEnvGroup.position.y = -S.wallBlend * 3.8;
-  wallWashSpot.intensity = (1 - S.wallBlend) * lerp(28, 14, mood);
+  wallWashSpot.intensity = (1 - S.wallBlend) * lerp(10.5, 4.8, mood);
+  magnetSpot.intensity = S.wallBlend * 28;
 
   wallEnvGroup.visible = S.wallBlend > 0.02;
   if (wallEnvGroup.visible) {
     const targetWallZ = -(BODY_D / 2 + CAP_D / 2) - 0.014;
     wallEnvGroup.position.z = lerp(-6.5, targetWallZ, S.wallBlend);
 
-    // 強磁瞬貼光環動畫
+    // 1. 磁吸懸浮期間的柔和矩形定位投影（在鐵大門表面柔和呼吸，取代醜陋塑膠大圓環！）
+    const updateFlux = (flux, lx, ly, lz, sc, col) => {
+      const gap = clamp01((lz - 0.06) / 1.25);
+      flux.group.visible = gap > 0.02 && S.wallBlend > 0.55;
+      if (!flux.group.visible) return;
+      flux.group.position.set(lx, ly + H * 0.5 * sc, 0.015);
+      const pulse = 1 + Math.sin(time * 4.2) * 0.035;
+      flux.target.scale.setScalar(sc * (0.94 + gap * 0.14) * pulse);
+      flux.target.material.color.copy(col);
+      flux.target.material.opacity = gap * 0.58 * S.wallBlend;
+    };
+    updateFlux(fluxW, S.wX, S.wY, S.wZ, S.wScale, tmpColorW);
+    updateFlux(fluxB, S.bX, S.bY, S.bZ, S.bScale, tmpColorB);
+
+    // 2. 磁吸貼合瞬間的柔邊金屬衝擊光波（全羽化漸層，無任何多邊形硬邊！）
     const sp = S.snapPulse;
-    const scaleRing = 1 + (1 - sp) * 2.2;
-    snapRingW.position.set(S.wX, S.wY + H * 0.5, 0.015);
-    snapRingW.scale.set(scaleRing, scaleRing * 1.9, 1);
-    snapRingW.material.opacity = sp * 0.72 * S.wallBlend;
+    const waveScale = 0.72 + (1 - sp) * 1.15;
+
+    snapRingW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.018);
+    snapRingW.scale.setScalar(S.wScale * (1.02 + (1 - sp) * 0.18));
+    snapRingW.material.opacity = sp * 0.78 * S.wallBlend;
     snapRingW.material.color.copy(tmpColorW);
 
-    snapRingB.position.set(S.bX, S.bY + H * 0.5, 0.015);
-    snapRingB.scale.set(scaleRing, scaleRing * 1.9, 1);
-    snapRingB.material.opacity = sp * 0.72 * S.wallBlend;
+    snapHaloW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.014);
+    snapHaloW.scale.setScalar(S.wScale * waveScale);
+    snapHaloW.material.opacity = sp * 0.52 * S.wallBlend;
+    snapHaloW.material.color.copy(tmpColorW);
+
+    snapRingB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.018);
+    snapRingB.scale.setScalar(S.bScale * (1.02 + (1 - sp) * 0.18));
+    snapRingB.material.opacity = sp * 0.78 * S.wallBlend;
     snapRingB.material.color.copy(tmpColorB);
+
+    snapHaloB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.014);
+    snapHaloB.scale.setScalar(S.bScale * waveScale);
+    snapHaloB.material.opacity = sp * 0.52 * S.wallBlend;
+    snapHaloB.material.color.copy(tmpColorB);
   }
 
   sampleTempColor(S.tempW, tmpColorW, tmpEmisW);
@@ -2041,8 +2632,8 @@ function renderFrame(time) {
   applyLampLight(whiteLamp, gW, tmpColorW, tmpEmisW, time, S.activeLamp === 'white');
   applyLampLight(blackLamp, gB, tmpColorB, tmpEmisB, time, S.activeLamp === 'black');
 
-  // 實拍鏡頭柔和微光暈 + 背面特寫掃光
-  bloomPass.strength = 0.02 + maxGlow * 0.20;
+  // 實拍鏡頭柔和微光暈（深夜辦公桌自然光暈更明顯飽滿！）
+  bloomPass.strength = 0.04 + maxGlow * 0.27;
   detailKeyLight.intensity = S.detailLight * 1.75;
   detailKeyLight.position.x = -2.8 + Math.sin(time * 0.9) * 1.4;
 
