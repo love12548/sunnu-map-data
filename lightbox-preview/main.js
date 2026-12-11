@@ -1931,13 +1931,13 @@ function createLightbox(variant) {
             ? '(0.7 + 0.3 * hx) * (0.56 + 0.5 * spot) + 0.9 * core'
             : '(0.36 + 0.64 * pow(hx, 1.5)) * (0.6 + 0.35 * spot) + 0.3 * core'};
           float dimP = ${variant === 'white'
-            ? '(0.7 + 0.3 * hx) * (0.28 + 1.35 * spot) + 1.2 * core'
+            ? '(0.72 + 0.28 * hx) * (0.66 + 0.7 * spot) + 0.6 * core'
             // 黑款：咖啡色底，中間燈珠那一直線透光最亮，左右邊緣暗但仍看得出咖啡色（最暗實拍）
             : '(0.3 + 0.7 * pow(hx, 1.6)) * (0.35 + 1.1 * spot) + 1.0 * core'};
           float faceP = mix(fullP, dimP, dimT) * edgeV;
           ${variant === 'black'
             // 黑款底是咖啡色印刷：透過來的光是咖啡色（實拍三種光色底都是咖啡色，不是黑灰色）；字的部分不染色
-            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.36) * 1.7 * mix(0.55, 1.0, dimT), inkBg);'
+            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.36) * 1.7 * mix(0.55, 0.72, dimT), inkBg);'
             // 白款：字是薄薄的咖啡色印刷，背光透過來是偏紅的銅橘色（實拍全亮），不是淡淡的灰褐色
             : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.4) * 0.85, inkW);'}
           // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
@@ -2329,6 +2329,13 @@ function setLampShown(lamp, on) {
     for (const o of lamp.hiddenParts || []) o.visible = true;
     lamp.hiddenParts = [];
   }
+}
+
+// 實際燈箱調到最暗仍然是亮的（使用者實拍：最暗時燈面還是乳白、字清楚、看得到燈珠）；
+// 0～5% 只用在關燈／開燈的過渡，5%～100% 對應「最暗～全亮」
+const LAMP_MIN_LEVEL = 0.62;
+function lampLevel(b) {
+  return b < 0.05 ? LAMP_MIN_LEVEL * Math.max(0, b) / 0.05 : LAMP_MIN_LEVEL + (1 - LAMP_MIN_LEVEL) * (b - 0.05) / 0.95;
 }
 
 function applyLampLight(lamp, g, col, emis, t, isFocused) {
@@ -3564,8 +3571,8 @@ function renderFrame(time) {
 
   sampleTempColor(S.tempW, tmpColorW, tmpEmisW);
   sampleTempColor(S.tempB, tmpColorB, tmpEmisB);
-  const gW = whiteLamp.shown ? S.brightW * S.introMulW : 0;
-  const gB = blackLamp.shown ? S.brightB * S.introMulB : 0;
+  const gW = whiteLamp.shown ? lampLevel(S.brightW) * S.introMulW : 0;
+  const gB = blackLamp.shown ? lampLevel(S.brightB) * S.introMulB : 0;
   const maxGlow = Math.max(gW, gB);
 
   applyLampLight(whiteLamp, gW, tmpColorW, tmpEmisW, time, S.activeLamp === 'white');
