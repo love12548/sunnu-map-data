@@ -1833,15 +1833,19 @@ function createLightbox(variant) {
   });
   // 機身圓角邊緣一條暖色細反光（真實霧面塑膠在斜角處會微微反亮），讓外殼有實品的厚度與做工感
   bodyMat.userData.uRim = { value: 0 };
+  bodyMat.userData.uBounce = { value: 0 };
   bodyMat.onBeforeCompile = (shader) => {
     shader.uniforms.uRim = bodyMat.userData.uRim;
+    shader.uniforms.uBounce = bodyMat.userData.uBounce;
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uRim;\nvoid main() {')
+      .replace('void main() {', 'uniform float uRim;\nuniform float uBounce;\nvoid main() {')
       .replace(
         '#include <opaque_fragment>',
         `{
           float rimF = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
           outgoingLight += vec3(1.0, 0.9, 0.78) * uRim * pow(rimF, 3.2);
+          // 貼在米白冰箱上時，冰箱把暖光反射到機身側面：側面變成實品那種淺銀灰，不再偏藍偏暗
+          outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3333))) * vec3(1.06, 1.0, 0.9), uBounce * 0.55) + diffuseColor.rgb * vec3(1.0, 0.9, 0.76) * uBounce * 0.22;
         }
         #include <opaque_fragment>`
       );
@@ -2281,6 +2285,7 @@ const S = {
   pulse: 0,
 
   wallBlend: 0,
+  magLit: 1, // 冰箱照明：1 = 全亮；磁吸一幕飛過去時先暗，貼上後全亮
   followB: 0,    // 一鏡到底跟拍：1 = 鏡頭看的點鎖在燈上
   followPair: 0, // 0 = 跟黑燈，1 = 跟兩盞燈中間
   dofPull: 0,    // 跟拍飛行時背景失焦（0..1）
@@ -2479,6 +2484,7 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   lamp.wallDrop.visible = lamp.wallDropMat.opacity > 0.01;
   // 邊緣細反光：暗場景較明顯，貼冰箱（主光很亮）時收小
   lamp.bodyMat.userData.uRim.value = (lamp.shown ? 1 : 0) * lerp(0.42, 0.2, S.wallBlend);
+  lamp.bodyMat.userData.uBounce.value = clamp01(S.wallBlend);
   lamp.wallSpillMat.color.copy(col);
   lamp.wallSpillMat.opacity = g * onWall * ((isWhite ? 0.74 : 0.6) + S.snapPulse * 0.28);
   lamp.wallSpill.visible = lamp.wallSpillMat.opacity > 0.01;
@@ -2890,10 +2896,15 @@ function buildMasterTimeline() {
     wallBlend: 1, roomMood: MAGNET_MOOD, detailLight: 0, snapPulse: 0, snapFx: 0,
     wX: mob ? MAG_MOB.x : 0.64, wY: mob ? MAG_MOB.wY : 0.27, wZ: mob ? 0.7 : 0.61, wRotY: 0.34, wRotX: 0.06, wScale: REAL,
     bX: mob ? MAG_MOB.x : 1.33, bY: mob ? MAG_MOB.bY : 0.15, bZ: mob ? 0.78 : 0.67, bRotY: 0.24, bRotX: 0.06, bScale: REAL,
-    brightW: 0.98, brightB: 0.98, tempW: 1.0, tempB: 1.0, // 磁吸：兩盞都用自然光，畫面顏色統一
+    tempW: 1.0, tempB: 1.0, // 磁吸：兩盞都用自然光，畫面顏色統一
     camAz: -0.42, camY: mob ? 1.62 : 0.97, camR: mob ? 8.35 : 6.56, lookX: mob ? 0.02 : 0.35, lookY: mob ? 1.5 : 0.94, lookZ: 0,
     duration: 2.8, ease: 'power2.out'
   }, 83.8)
+    // 明暗節奏：飛過去時場景暗、燈也收暗；越靠近冰箱越亮；「啪」一貼上整個點亮
+    .to(S, { magLit: 0.12, brightW: 0.42, brightB: 0.42, duration: 1.4, ease: 'sine.inOut' }, 83.8)
+    .to(S, { magLit: 0.45, brightW: 0.74, brightB: 0.74, duration: 2.3, ease: 'sine.in' }, 85.2)
+    .to(S, { magLit: 1, duration: 1.5, ease: 'power2.out' }, 87.5)
+    .to(S, { brightW: 0.98, brightB: 0.98, duration: 0.7, ease: 'power2.out' }, 87.5)
     // 階段 2：磁吸瞬吸貼合冰箱門（俐落吸附＋柔邊衝擊光波！）
     .to(S, {
       wZ: 0, wRotY: 0, wRotX: 0,
@@ -3677,7 +3688,13 @@ function renderFrame(time) {
   deskEnvGroup.visible = S.wallBlend < 0.96;
   deskEnvGroup.position.y = -S.wallBlend * 3.8;
   wallWashSpot.intensity = (1 - S.wallBlend) * lerp(10.5, 2.6, mood);
-  magnetSpot.intensity = S.wallBlend * 28;
+  magnetSpot.intensity = S.wallBlend * lerp(5, 28, S.magLit);
+  // 冰箱主要靠環境反光照亮：磁吸飛過去時一起收暗，貼上後回到全亮
+  const magK = lerp(0.22, 1, S.magLit);
+  fridgePaintMat.envMapIntensity = 1.6 * magK;
+  fridgeHandleMat.envMapIntensity = 1.25 * magK;
+  entryWallMat.envMapIntensity = magK;
+  if (S.magLit < 1) { const dk = lerp(1, magK, S.wallBlend); windowRectLight.intensity *= dk; windowKeyLight.intensity *= dk; rimLight.intensity *= dk; hemiLight.intensity *= dk; scene.environmentIntensity *= dk; }
 
   wallEnvGroup.visible = S.wallBlend > 0.02;
   if (wallEnvGroup.visible) {
