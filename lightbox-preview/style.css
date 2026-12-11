@@ -520,7 +520,13 @@ body.play-ready {
   box-shadow: 0 14px 36px rgba(34, 28, 20, 0.14);
   pointer-events: auto;
   z-index: 30;
-  transition: background 0.4s ease, border-color 0.4s ease;
+  transition: background 0.4s ease, border-color 0.4s ease, opacity 0.9s ease, translate 0.9s ease;
+}
+/* 自動播放時沒人碰：章節列淡掉（底下細細的進度線還在）。淡掉時點不到，碰畫面會先讓它出現 */
+body.embed-mode.bar-idle .embed-bar {
+  opacity: 0;
+  translate: 0 10px;
+  pointer-events: none;
 }
 
 .embed-play-btn {

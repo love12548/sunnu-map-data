@@ -3250,8 +3250,23 @@ document.querySelectorAll('[data-scroll-p]').forEach((a) => {
 
 // SHOPLINE ?embed=1 內嵌模式控制（滑鼠滾輪直控進度 + 一鍵直達章節，不自動亂跳）
 let embedTween = null;
+// 下方章節列：自動播放時 2.5 秒沒人碰就慢慢淡掉，一碰畫面（或滑鼠移過）就再出現；暫停或播完都一直顯示
+let barIdleTimer = null;
+function wakeEmbedBar() {
+  if (!IS_EMBED) return;
+  document.body.classList.remove('bar-idle');
+  clearTimeout(barIdleTimer);
+  barIdleTimer = setTimeout(() => {
+    if (embedPlaying) document.body.classList.add('bar-idle');
+  }, 2500);
+}
+if (IS_EMBED) {
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(ev, wakeEmbedBar, { passive: true });
+}
+
 function setEmbedPlaying(play) {
   embedPlaying = play;
+  wakeEmbedBar();
   if (embedPlayBtn) {
     embedPlayBtn.classList.toggle('active', play);
     embedPlayBtn.setAttribute('aria-pressed', play ? 'true' : 'false');
