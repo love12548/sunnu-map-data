@@ -1895,13 +1895,15 @@ function createLightbox(variant) {
   // 發光貼圖只存透光率（紙／暖棕墨／黑底／白字），燈珠分布在這裡依亮度 uLed 即時計算
   frontMat.userData.uLed = { value: 1 };
   frontMat.userData.uNeutral = { value: 0 };
+  frontMat.userData.uWarm = { value: 0 };
   // 白款、黑款的燈面算法不同：各自一份著色程式（否則兩盞會共用先編譯的那一份）
   frontMat.customProgramCacheKey = () => 'lampFace-' + variant;
   frontMat.onBeforeCompile = (shader) => {
     shader.uniforms.uLed = frontMat.userData.uLed;
     shader.uniforms.uNeutral = frontMat.userData.uNeutral;
+    shader.uniforms.uWarm = frontMat.userData.uWarm;
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uLed;\nuniform float uNeutral;\nvoid main() {')
+      .replace('void main() {', 'uniform float uLed;\nuniform float uNeutral;\nuniform float uWarm;\nvoid main() {')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -1933,18 +1935,18 @@ function createLightbox(variant) {
           float dimP = ${variant === 'white'
             ? '(0.72 + 0.28 * hx) * (0.66 + 0.7 * spot) + 0.6 * core'
             // 黑款：咖啡色底，中間燈珠那一直線透光最亮，左右邊緣暗但仍看得出咖啡色（最暗實拍）
-            : '(0.3 + 0.7 * pow(hx, 1.6)) * (0.35 + 1.1 * spot) + 1.0 * core'};
+            : '(0.5 + 0.5 * pow(hx, 1.4)) * (0.5 + 0.9 * spot) + 0.8 * core'};
           float faceP = mix(fullP, dimP, dimT) * edgeV;
           ${variant === 'black'
             // 黑款底是咖啡色印刷：透過來的光是咖啡色（實拍三種光色底都是咖啡色，不是黑灰色）；字的部分不染色
-            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.36) * 1.7 * mix(0.55, 0.72, dimT), inkBg);'
-            // 白款：字是薄薄的咖啡色印刷，背光透過來是偏紅的銅橘色（實拍全亮），不是淡淡的灰褐色
-            : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.4) * 0.85, inkW);'}
+            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.36) * 1.7 * mix(0.55, 1.25, dimT), inkBg);'
+            // 白款：字是薄薄的咖啡色印刷；暖黃光透過來是偏紅的銅橘色，自然光是深咖啡色（兩張實拍）
+            : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), mix(vec3(0.8, 0.74, 0.7), vec3(1.0, 0.6, 0.4) * 0.85, uWarm), inkW);'}
           // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
           {
             float warmR = clamp(spotWarm / max(spot, 1e-4), 0.0, 1.0);
-            vec3 mixTint = mix(vec3(0.9, 0.99, 1.1), vec3(1.18, 0.95, 0.72), warmR);
-            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.35, 1.0, dimT));
+            vec3 mixTint = mix(vec3(0.92, 0.96, 1.0), vec3(1.28, 0.95, 0.62), warmR);
+            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * clamp(spot * 1.6, 0.0, 1.0) * mix(0.35, 1.0, dimT));
           }
           totalEmissiveRadiance *= faceP;
         }`
@@ -2349,6 +2351,7 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   // 燈珠清楚程度只跟「調光」設定走（開頭點亮過程不算調暗，否則暗著時反而燈珠最明顯）
   lamp.frontMat.userData.uLed.value = isWhite ? S.brightW : S.brightB;
   lamp.frontMat.userData.uNeutral.value = clamp01(1 - Math.abs((isWhite ? S.tempW : S.tempB) - 1));
+  lamp.frontMat.userData.uWarm.value = clamp01((isWhite ? S.tempW : S.tempB) - 1);
 
   // 厚乳白半透壓克力側面溫潤透光（清漆亮邊＋內部 LED 漫射）
   lamp.capMat.emissive.copy(emis);
