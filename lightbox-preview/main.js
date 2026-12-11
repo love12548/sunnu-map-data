@@ -87,6 +87,26 @@ scene.background = BG_DAY.clone();
 scene.fog = new THREE.FogExp2(0x0d0b0a, 0.026);
 
 const camera = new THREE.PerspectiveCamera(27, window.innerWidth / window.innerHeight, 0.08, 70);
+// 手機鏡頭是照直長的畫面（約 402×874）設計的。畫面比這個矮時（例如商品頁 3:4 的框），
+// 把鏡頭拉近一些，燈箱才不會跟著框變小；最多拉近到原本的 MOB_ZOOM_MAX 倍
+const MOB_ASPECT = 402 / 874;
+let MOB_ZOOM_MAX = 1.3;
+let camZoomK = 1; // 1 = 不拉近；越小拉得越近
+function fitCameraFov() {
+  const a = window.innerWidth / window.innerHeight;
+  camZoomK = isMobile() && a > MOB_ASPECT ? Math.max(1 / MOB_ZOOM_MAX, MOB_ASPECT / a) : 1;
+  camera.aspect = a;
+  applyCameraZoom(0);
+}
+// relax：0 = 照 camZoomK 拉近；1 = 不拉近（冰箱那幕兩盞燈上下疊著比較高，要看得完整）
+function applyCameraZoom(relax) {
+  const k = camZoomK + (1 - camZoomK) * relax;
+  const fov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(27 / 2)) * k) * 180 / Math.PI;
+  if (Math.abs(fov - camera.fov) < 1e-4 && relax !== 0) return;
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
+fitCameraFov();
 camera.position.set(0, 2.1, 11.4);
 
 const rt = new THREE.WebGLRenderTarget(
@@ -3721,6 +3741,10 @@ function renderFrame(time) {
     camera.position.x += Math.sin(time * 37 + 1) * S.kick * 0.012;
   }
   camera.lookAt(lkX, lkY, lkZ);
+  if (camZoomK < 1) { // 矮框手機：冰箱那幕不拉近，飛回桌角後只拉近一半（不擋到上方提示）
+    const tt = masterTL ? masterTL.time() : 0;
+    applyCameraZoom(Math.max(S.wallBlend, 0.5 * smooth01((tt - 92.6) / 5.2)));
+  }
   dofPass.comp.material.uniforms.uFocus.value = Math.hypot(camera.position.x - lkX, camera.position.y - lkY, camera.position.z - lkZ);
 
   S.dragRotY += (S.targetDragY - S.dragRotY) * 0.09;
@@ -4433,8 +4457,7 @@ window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     const dpr = getDpr();
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    fitCameraFov();
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setSize(window.innerWidth, window.innerHeight);
