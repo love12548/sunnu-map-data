@@ -2379,7 +2379,7 @@ function setLampShown(lamp, on) {
 
 // 實際燈箱調到最暗仍然是亮的（使用者實拍：最暗時燈面還是乳白、字清楚、看得到燈珠）；
 // 0～5% 只用在關燈／開燈的過渡，5%～100% 對應「最暗～全亮」
-const LAMP_MIN_LEVEL = 0.62;
+const LAMP_MIN_LEVEL = 0.3;
 function lampLevel(b) {
   return b < 0.05 ? LAMP_MIN_LEVEL * Math.max(0, b) / 0.05 : LAMP_MIN_LEVEL + (1 - LAMP_MIN_LEVEL) * (b - 0.05) / 0.95;
 }
