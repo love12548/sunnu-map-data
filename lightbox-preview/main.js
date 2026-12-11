@@ -1922,7 +1922,7 @@ function createLightbox(variant) {
             spot += e;
             // 自然光：暖黃、冷白燈珠交錯排列（第 1、3、5 顆暖黃，第 2、4 顆冷白）
             // 顏色用很寬的光暈算：乳白壓克力把兩種光混在一起，暖冷之間是柔和漸層，不會一格一格
-            float ew = exp(-pow(dy / 0.13, 2.0));
+            float ew = exp(-pow(dy / 0.2, 2.0));
             wideAll += ew;
             if (i == 0 || i == 2 || i == 4) spotWarm += ew;
             // 燈珠本身：一顆很小、很亮的光點（實拍裡最一眼看出「裡面有燈珠」的地方）
@@ -1949,8 +1949,8 @@ function createLightbox(variant) {
           // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
           {
             float warmR = clamp(spotWarm / max(wideAll, 1e-4), 0.0, 1.0);
-            vec3 mixTint = mix(vec3(0.96, 0.98, 1.01), vec3(1.22, 0.96, 0.7), smoothstep(0.0, 1.0, warmR));
-            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.25, 0.95, dimT));
+            vec3 mixTint = mix(vec3(0.98, 0.99, 1.01), vec3(1.1, 0.98, 0.84), warmR);
+            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.2, 0.6, dimT));
           }
           totalEmissiveRadiance *= faceP;
         }`
