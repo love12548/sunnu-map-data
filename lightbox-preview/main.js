@@ -1934,7 +1934,7 @@ function createLightbox(variant) {
           float dimT = smoothstep(0.0, 1.0, clamp((1.0 - uLed) / 0.85, 0.0, 1.0));
           // 全亮也看得出燈珠（使用者要求：不要像一整片在發光）；越暗越分明
           float fullP = ${variant === 'white'
-            ? '(0.7 + 0.3 * hx) * (0.56 + 0.5 * spot) + 0.9 * core'
+            ? '(0.7 + 0.3 * hx) * (0.86 + 0.16 * spot) + 0.25 * core'
             : '(0.36 + 0.64 * pow(hx, 1.5)) * (0.6 + 0.35 * spot) + 0.3 * core'};
           float dimP = ${variant === 'white'
             ? '(0.72 + 0.28 * hx) * (0.66 + 0.7 * spot) + 0.6 * core'
