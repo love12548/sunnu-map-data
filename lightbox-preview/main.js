@@ -697,6 +697,17 @@ function makeContactAOTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+// 白色柔光貼圖：iPhone 的 Safari 畫漸層時會在紅綠藍各自加抖色，光暈上就出現彩色雜點。
+// 畫完後把顏色統一改回純白、只留透明度，雜點就不會帶顏色。
+function whiteGlowTex(c) {
+  const g = c.getContext('2d');
+  const img = g.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = 255; }
+  g.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+
 function makeVerticalEdgeSpillTexture() {
   // 磁吸鋼框上的貼牆長條柔光溢光（精準置中，四邊完全衰減至 0 零矩形裁切！）
   const w = 256; const h = 512;
@@ -713,7 +724,7 @@ function makeVerticalEdgeSpillTexture() {
   g.fillStyle = grd;
   g.fillRect(-w / 2, -w / 2, w, w);
   g.restore();
-  return new THREE.CanvasTexture(c);
+  return whiteGlowTex(c);
 }
 
 function makeFingerprintTexture() {
@@ -823,7 +834,7 @@ function makeSoftRectGlowTex() {
   g.fillStyle = grd;
   g.fillRect(0, 0, w, h);
   g.restore();
-  return new THREE.CanvasTexture(c);
+  return whiteGlowTex(c);
 }
 
 function makeSoftBloomWaveTex() {
@@ -839,7 +850,7 @@ function makeSoftBloomWaveTex() {
   grd.addColorStop(1.0, 'rgba(255,255,255,0.0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, s, s);
-  return new THREE.CanvasTexture(c);
+  return whiteGlowTex(c);
 }
 
 function makeHandNoteTex({ w = 256, h = 336, bg = '#f5efe2', ink = 'rgba(78, 64, 54, 0.85)', rows = [70, 118, 166, 214, 262], lens = [0.62, 0.48, 0.7, 0.4, 0.55], heart = true, seed = 611 } = {}) {
