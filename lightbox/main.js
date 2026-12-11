@@ -2617,22 +2617,21 @@ const CHAPTERS = [
   [23, '02', '三段光色', 2],
   [41, '03', '長按調光', 3],
   [56, '04', '實木辦公桌', 3], // 桌面這一幕延續「調光」分頁，不要跳回「雙款」
-  [67, '05', '背面磁鐵', 4],
-  [76, '05', 'USB-C 充電', 5],
-  [84, '06', '磁吸瞬貼', 6],
-  [95, '07', '桌角收尾', 7]
+  [67, '05', 'USB-C 充電', 4],
+  [76, '05', '背面磁鐵', 5], // 背面磁鐵和貼冰箱都算「磁吸」分頁
+  [84, '06', '磁吸瞬貼', 5],
+  [95, '07', '桌角收尾', 6]
 ];
 
 // SHOPLINE 內嵌分頁對應之時間軸秒數（0..100）
 const EMBED_TARGETS = [
-  { t: 0,    label: '雙款' },
+  { t: 0,    label: '兩款' },
   { t: 15.6, label: '開燈' },
   { t: 29.8, label: '光色' },
-  { t: 46.8, label: '調光' },
-  { t: 71.0, label: '磁背' },
-  { t: 79.8, label: 'USB-C' },
-  { t: 89.2, label: '磁吸' },
-  { t: 100, label: '收尾' }
+  { t: 46.8, label: '亮度' },
+  { t: 71.0, label: '充電' },
+  { t: 79.8, label: '磁吸' }, // 從背面磁鐵開始看，接著貼冰箱
+  { t: 100, label: '體驗' }
 ];
 
 // 自動播放時，畫面幾乎不動的段落（停留、慢慢轉）播快一點，整支從約 31 秒縮到約 28 秒；其他段落速度不變
@@ -2916,32 +2915,33 @@ function buildMasterTimeline() {
 
   hide('#p-desk', 64.8, 1.9);
 
-  // ── 05A. 凌空 180° 翻轉：背面整片強磁背貼（100% 還原 IMG_6605） ──
-  show('#p-back', 68.0, 2.1);
+  // ── 05A. 凌空仰角特寫：底部隱藏式 USB-C 充電孔（100% 還原 IMG_6596） ──
+  // 順序：充電 → 背面磁鐵 → 貼冰箱（兩段講磁的接在一起）。白燈在這裡先收起來，到冰箱那幕再出現
+  show('#p-usbc', 68.0, 2.1);
   tl.to(S, {
     wX: -5.4, wScale: 0.001,
-    bX: focusX, bY: 0.09, bZ: 0, bRotY: Math.PI - 0.32, bRotX: 0.05, bScale: REAL,
+    bX: mob ? -0.62 : -0.72, bY: 0.30, bZ: 0,
+    bRotY: 0.24, bRotX: -1.18, bScale: REAL,
     brightW: 0, brightB: 0.55,
     detailLight: 1.0,
-    camAz: 0.0, camY: 0.82, camR: mob ? 4.79 : 3.46, lookX: focusX * 0.77, lookY: mob ? 0.76 : 0.73, lookZ: 0,
+    camAz: 0.0, camY: 0.52, camR: mob ? 3.72 : 2.47, lookX: mob ? -0.62 : -0.58, lookY: mob ? 0.97 : 0.56, lookZ: 0,
     duration: 4.0, ease: 'power3.inOut'
   }, 67.0)
-    .to(S, { bRotY: Math.PI + 0.26, bY: 0.12, duration: 3.8, ease: 'sine.inOut' }, 71.0);
+    .to(S, { bRotY: -0.22, duration: 3.8, ease: 'sine.inOut' }, 71.0);
 
-  hide('#p-back', 74.2, 1.7);
+  hide('#p-usbc', 74.2, 1.7);
 
-  // ── 05B. 凌空仰角特寫：底部隱藏式 USB-C 充電孔（100% 還原 IMG_6596） ──
-  show('#p-usbc', 77.2, 1.9);
+  // ── 05B. 凌空 180° 翻轉：背面整片磁鐵（100% 還原 IMG_6605），接著就飛去貼冰箱 ──
+  show('#p-back', 77.2, 1.9);
   tl.to(S, {
-    bX: mob ? -0.62 : -0.72, bY: 0.30, bZ: 0,
-    bRotY: 0.24, bRotX: -1.18,
+    bX: focusX, bY: 0.09, bZ: 0, bRotY: Math.PI - 0.32, bRotX: 0.05,
     detailLight: 1.0, brightB: 0.55,
-    camAz: 0.0, camY: 0.52, camR: mob ? 3.72 : 2.47, lookX: mob ? -0.62 : -0.58, lookY: mob ? 0.97 : 0.56,
+    camAz: 0.0, camY: 0.82, camR: mob ? 4.79 : 3.46, lookX: focusX * 0.77, lookY: mob ? 0.76 : 0.73,
     duration: 3.4, ease: 'power3.inOut'
   }, 76.0)
-    .to(S, { bRotY: -0.22, duration: 3.4, ease: 'sine.inOut' }, 79.5);
+    .to(S, { bRotY: Math.PI + 0.26, bY: 0.12, duration: 3.4, ease: 'sine.inOut' }, 79.5);
 
-  hide('#p-usbc', 82.4, 1.7);
+  hide('#p-back', 82.4, 1.7);
 
   // ── 06. 磁吸瞬貼演繹（廚房冰箱：3/4 側角懸浮定位 → 磁吸「啪！」一貼即穩！） ──
   show('#p-magnet', 85.6, 2.0);
@@ -3250,8 +3250,23 @@ document.querySelectorAll('[data-scroll-p]').forEach((a) => {
 
 // SHOPLINE ?embed=1 內嵌模式控制（滑鼠滾輪直控進度 + 一鍵直達章節，不自動亂跳）
 let embedTween = null;
+// 下方章節列：自動播放時 2.5 秒沒人碰就慢慢淡掉，一碰畫面（或滑鼠移過）就再出現；暫停或播完都一直顯示
+let barIdleTimer = null;
+function wakeEmbedBar() {
+  if (!IS_EMBED) return;
+  document.body.classList.remove('bar-idle');
+  clearTimeout(barIdleTimer);
+  barIdleTimer = setTimeout(() => {
+    if (embedPlaying) document.body.classList.add('bar-idle');
+  }, 2500);
+}
+if (IS_EMBED) {
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(ev, wakeEmbedBar, { passive: true });
+}
+
 function setEmbedPlaying(play) {
   embedPlaying = play;
+  wakeEmbedBar();
   if (embedPlayBtn) {
     embedPlayBtn.classList.toggle('active', play);
     embedPlayBtn.setAttribute('aria-pressed', play ? 'true' : 'false');
