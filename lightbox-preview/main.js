@@ -1863,12 +1863,23 @@ function createLightbox(variant) {
   });
   // 厚壓克力「邊緣導光」：LED 光在壓克力內部全反射，側邊與圓角越斜看越亮（實品最有質感的光邊）
   // 只在既有 shader 內多一行菲涅耳運算，零貼圖、零額外 draw call
+  capMat.userData.uLed = { value: 1 };
   capMat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uLed = capMat.userData.uLed;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float uLed;\nvoid main() {')
+      .replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
       float capEdge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-      totalEmissiveRadiance *= 0.55 + 2.6 * pow(capEdge, 1.6);`
+      totalEmissiveRadiance *= 0.55 + 2.6 * pow(capEdge, 1.6);
+      // 側面乳白壓克力也透出 5 顆燈珠的柔光（越暗越看得出來）
+      {
+        float cb = 0.0;
+        for (int i = 0; i < 5; i++) { float dy = vEmissiveMapUv.y - (0.12 + 0.19 * float(i)); cb += exp(-pow(dy / 0.075, 2.0)); }
+        float capDim = smoothstep(0.0, 1.0, clamp((1.0 - uLed) / 0.85, 0.0, 1.0));
+        totalEmissiveRadiance *= mix(0.9 + 0.2 * cb, 0.68 + 0.6 * cb, capDim);
+      }`
     );
   };
   const capMesh = new THREE.Mesh(capGeo, capMat);
@@ -1940,16 +1951,27 @@ function createLightbox(variant) {
             // 黑款：咖啡色底，中間燈珠那一直線透光最亮，左右邊緣暗但仍看得出咖啡色（最暗實拍）
             : '(0.5 + 0.5 * pow(hx, 1.4)) * (0.5 + 0.9 * spot) + 0.8 * core'};
           float faceP = mix(fullP, dimP, dimT) * edgeV;
+          float coolT = clamp(1.0 - uNeutral - uWarm, 0.0, 1.0);
+          // 三種光色對照最暗實拍：暖黃更飽和（藍少一點）、冷白是帶一點綠的中性白，不是偏藍
+          totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.97, 0.78), uWarm) * mix(vec3(1.0), vec3(0.94, 1.0, 0.86), coolT);
           ${variant === 'black'
             // 黑款底是咖啡色印刷：透過來的光是咖啡色（實拍三種光色底都是咖啡色，不是黑灰色）；字的部分不染色
-            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.36) * 1.7 * mix(0.55, 1.25, dimT), inkBg);'
+            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r);' +
+              // 底色依光色（三張實拍）：暖黃是飽和的咖啡橘、冷白是偏灰的咖啡、自然介於中間
+              'vec3 bgTint = mix(mix(vec3(1.0, 0.6, 0.36), vec3(1.0, 0.9, 0.72), coolT), vec3(1.0, 0.58, 0.28) * 1.35, uWarm);' +
+              'totalEmissiveRadiance *= mix(vec3(1.0), bgTint * 1.7 * mix(0.55, 1.25, dimT), inkBg);' +
+              // 白字邊緣的柔光（實拍：光從字的透光處往外暈開一點）
+              'float halo = 0.0; vec2 hs = vec2(0.014, 0.0042);' +
+              'for (int k = 0; k < 8; k++) { float a = float(k) * 0.7853982; halo += texture2D(emissiveMap, vEmissiveMapUv + vec2(cos(a), sin(a)) * hs).r; }' +
+              'halo = smoothstep(0.12, 0.55, halo / 8.0);' +
+              'totalEmissiveRadiance += emissive * vec3(1.0, 0.86, 0.68) * halo * inkBg * 0.32;'
             // 白款：字是薄薄的咖啡色印刷；暖黃光透過來是偏紅的銅橘色，自然光是深咖啡色（兩張實拍）
             : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), mix(vec3(0.8, 0.74, 0.7), vec3(1.0, 0.6, 0.4) * 0.85, uWarm), inkW);'}
           // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
           {
             float warmG = clamp(spotWarm, 0.0, 1.0);
             // 實拍（自然、最暗）：整面是奶油色，暖黃燈珠是比較飽和的黃色光團
-            vec3 mixTint = mix(vec3(0.94, 0.9, 0.74), vec3(1.25, 0.93, 0.52) * (1.0 + 0.55 * dimT), warmG);
+            vec3 mixTint = mix(vec3(0.94, 0.9, 0.74), vec3(1.25, 0.93, 0.52) * (1.0 + 0.75 * dimT), warmG);
             totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.35, 1.0, dimT));
           }
           totalEmissiveRadiance *= faceP;
@@ -2359,6 +2381,7 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
 
   // 厚乳白半透壓克力側面溫潤透光（清漆亮邊＋內部 LED 漫射）
   lamp.capMat.emissive.copy(emis);
+  lamp.capMat.userData.uLed.value = isWhite ? S.brightW : S.brightB;
   lamp.capMat.emissiveIntensity = gFace * (isWhite ? 0.86 : 0.72);
 
   // 正面面光源（主要照明）：照亮前方桌面，亮面桌上自然出現長條倒影
