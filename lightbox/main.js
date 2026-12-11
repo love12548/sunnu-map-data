@@ -119,14 +119,15 @@ class SoftDofPass extends Pass {
     }));
     // 景深共用：深度轉成「模糊程度」（對焦的燈箱 = 0，後面的螢幕、牆 → 1）
     const COC = `#include <packing>
-      uniform sampler2D tDepth; uniform float uNear; uniform float uFar; uniform float uFocus;
+      uniform sampler2D tDepth; uniform float uNear; uniform float uFar; uniform float uFocus; uniform float uDof;
       float cocAt(vec2 uv) {
         float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar);
         float dz = z - uFocus;
         // 燈箱整支（含特寫時斜放的長度）都在清楚範圍內；後方螢幕與牆面慢慢柔化，前景柔化較快
-        return dz > 0.0 ? smoothstep(1.4, 1.4 + 0.35 * uFocus, dz) : smoothstep(1.4, 1.4 + 0.2 * uFocus, -dz);
+        // uDof：跟拍飛行時背景更早、更快失焦（0 = 平常）
+        return dz > 0.0 ? smoothstep(mix(1.4, 0.5, uDof), mix(1.4 + 0.35 * uFocus, 0.6 + 0.1 * uFocus, uDof), dz) : smoothstep(1.4, 1.4 + 0.2 * uFocus, -dz);
       }`;
-    const shared = { tDepth: { value: null }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 10 } };
+    const shared = { tDepth: { value: null }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 10 }, uDof: { value: 0 } };
     // 縮小時只收「本來就該模糊」的背景像素：清楚的燈箱不會被抹進背景，
     // 否則燈旁邊會出現好幾個硬邊的燈影（使用者看到的方框光暈）
     this.down = mkQuad(
@@ -223,7 +224,8 @@ const gradePass = new ShaderPass({
     uniform float uContrast;
     uniform float uGrain;
     varying vec2 vUv;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    // 不用 sin 的雜訊（手機 GPU 算 sin 大數字會出現一圈一圈的紋路）
+    float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       // 以亮度為基準的柔和 S 曲線：暗部更深、亮部保留，不改色相
@@ -236,9 +238,11 @@ const gradePass = new ShaderPass({
       float v = smoothstep(0.30, 0.82, length(d) * 1.18);
       c *= 1.0 - uVignette * v;
       // 抖色（±0.75/255）：消除深暗漸層的色帶
-      c += (hash(vUv * 1024.0 + fract(uTime) * 61.0) - 0.5) * (1.5 / 255.0);
+      // 整支片統一的影調：暗部帶一點點暖（不偏藍），亮部保持乾淨
+      c *= mix(vec3(1.0), vec3(1.018, 1.0, 0.972), 1.0 - smoothstep(0.0, 0.45, l));
+      c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * (1.5 / 255.0);
       float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c += (hash(vUv * 1931.0 + fract(uTime * 1.37) * 97.0) - 0.5) * uGrain * (1.0 - 0.7 * lg);
+      c += (hash(gl_FragCoord.xy * 1.37 + fract(uTime * 1.37) * 97.0) - 0.5) * uGrain * (1.0 - 0.7 * lg);
       gl_FragColor = vec4(c, 1.0);
     }
   `
@@ -696,6 +700,17 @@ function makeContactAOTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+// 白色柔光貼圖：iPhone 的 Safari 畫漸層時會在紅綠藍各自加抖色，光暈上就出現彩色雜點。
+// 畫完後把顏色統一改回純白、只留透明度，雜點就不會帶顏色。
+function whiteGlowTex(c) {
+  const g = c.getContext('2d');
+  const img = g.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = 255; }
+  g.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+
 function makeVerticalEdgeSpillTexture() {
   // 磁吸鋼框上的貼牆長條柔光溢光（精準置中，四邊完全衰減至 0 零矩形裁切！）
   const w = 256; const h = 512;
@@ -712,7 +727,7 @@ function makeVerticalEdgeSpillTexture() {
   g.fillStyle = grd;
   g.fillRect(-w / 2, -w / 2, w, w);
   g.restore();
-  return new THREE.CanvasTexture(c);
+  return whiteGlowTex(c);
 }
 
 function makeFingerprintTexture() {
@@ -822,7 +837,7 @@ function makeSoftRectGlowTex() {
   g.fillStyle = grd;
   g.fillRect(0, 0, w, h);
   g.restore();
-  return new THREE.CanvasTexture(c);
+  return whiteGlowTex(c);
 }
 
 function makeSoftBloomWaveTex() {
@@ -838,7 +853,22 @@ function makeSoftBloomWaveTex() {
   grd.addColorStop(1.0, 'rgba(255,255,255,0.0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, s, s);
-  return new THREE.CanvasTexture(c);
+  return whiteGlowTex(c);
+}
+
+function makeSoftBlobTex() {
+  // 貼上瞬間的柔光：中間亮、往外慢慢淡掉，沒有任何圈線
+  const s = 256;
+  const c = document.createElement('canvas'); c.width = s; c.height = s;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  grd.addColorStop(0.0, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(0.35, 'rgba(255,255,255,0.3)');
+  grd.addColorStop(0.7, 'rgba(255,255,255,0.08)');
+  grd.addColorStop(1.0, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, s, s);
+  return whiteGlowTex(c);
 }
 
 function makeHandNoteTex({ w = 256, h = 336, bg = '#f5efe2', ink = 'rgba(78, 64, 54, 0.85)', rows = [70, 118, 166, 214, 262], lens = [0.62, 0.48, 0.7, 0.4, 0.55], heart = true, seed = 611 } = {}) {
@@ -960,7 +990,7 @@ function makeMonitorScreenTex() {
 const monitorScreenTex = makeMonitorScreenTex();
 
 const softRectGlowTex = makeSoftRectGlowTex();
-const softBloomWaveTex = makeSoftBloomWaveTex();
+const softBloomWaveTex = makeSoftBlobTex();
 
 const deskMatPBR = makeDeskMatPBR();
 
@@ -1609,12 +1639,13 @@ const fridgePaintMat = new THREE.MeshPhysicalMaterial({
   roughnessMap: makeFridgeSmudgeTex(),
   color: 0xe8e1d3,
   // 不用 clearcoat：冰箱占滿整個畫面，多一層透明漆會讓電腦版掉到約 47 張/秒（拿掉後約 57）
-  roughness: 0.38 * 2, // 霧度貼圖的中間灰是 0.5，乘回來平均仍是 0.38
+  // 烤漆面亮一點：平均霧度 0.38→0.2、環境反光 0.8→1.6，門板上看得到柔和的反光帶（像真的冰箱烤漆，不像霧面塑膠）
+  roughness: 0.2 * 2, // 霧度貼圖的中間灰是 0.5，乘回來平均是 0.2
   metalness: 0.0,
   bumpMap: powderCoat.bump,
   bumpScale: 0.0025,
   envMap: doorEnvTex,
-  envMapIntensity: 0.8
+  envMapIntensity: 1.6
 });
 const fridgeBody = new THREE.Mesh(new THREE.BoxGeometry(FR_W - 0.04, FR_TOP - FR_BOTTOM, 5.6), fridgePaintMat);
 fridgeBody.position.set(FR_CX, (FR_TOP + FR_BOTTOM) / 2, -FR_D - 0.02 - 2.8);
@@ -1647,7 +1678,7 @@ const fridgeHandleMat = new THREE.MeshPhysicalMaterial({
   roughness: 0.3,
   clearcoat: 0.2,
   envMap: studioEnvTex,
-  envMapIntensity: 1.6
+  envMapIntensity: 1.25
 });
 const handleBarX = FR_L + 0.5;
 function addFridgeHandle(yA, yB) {
@@ -1745,6 +1776,7 @@ function makeSnapRing() {
 const snapRingW = makeSnapRing();
 const snapRingB = makeSnapRing();
 // 真實的磁鐵不會發出光圈：定位光框、貼合光圈、擴散光波一律不顯示（使用者要求光影自然真實）
+// 定位光框維持關閉；吸住瞬間的光框與擴散光波保留（只在「啪」一下時出現，每格依亮度開關）
 for (const m of [fluxW.group, fluxB.group, snapRingW, snapRingB, snapHaloW, snapHaloB]) m.visible = false;
 
 wallEnvGroup.position.set(0, 0, -6.5);
@@ -1817,6 +1849,25 @@ function createLightbox(variant) {
     envMap: studioEnvTex,
     envMapIntensity: 1.25
   });
+  // 機身圓角邊緣一條暖色細反光（真實霧面塑膠在斜角處會微微反亮），讓外殼有實品的厚度與做工感
+  bodyMat.userData.uRim = { value: 0 };
+  bodyMat.userData.uBounce = { value: 0 };
+  bodyMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uRim = bodyMat.userData.uRim;
+    shader.uniforms.uBounce = bodyMat.userData.uBounce;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float uRim;\nuniform float uBounce;\nvoid main() {')
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+          float rimF = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
+          outgoingLight += vec3(1.0, 0.9, 0.78) * uRim * pow(rimF, 4.4);
+          // 貼在米白冰箱上時，冰箱把暖光反射到機身側面：側面變成實品那種淺銀灰，不再偏藍偏暗
+          outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3333))) * vec3(1.06, 1.0, 0.9), uBounce * 0.55) + diffuseColor.rgb * vec3(1.0, 0.9, 0.76) * uBounce * 0.22;
+        }
+        #include <opaque_fragment>`
+      );
+  };
   const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
   bodyMesh.position.z = -CAP_D / 2;
   bodyMesh.castShadow = true;
@@ -1846,12 +1897,23 @@ function createLightbox(variant) {
   });
   // 厚壓克力「邊緣導光」：LED 光在壓克力內部全反射，側邊與圓角越斜看越亮（實品最有質感的光邊）
   // 只在既有 shader 內多一行菲涅耳運算，零貼圖、零額外 draw call
+  capMat.userData.uLed = { value: 1 };
   capMat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uLed = capMat.userData.uLed;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float uLed;\nvoid main() {')
+      .replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
       float capEdge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-      totalEmissiveRadiance *= 0.55 + 2.6 * pow(capEdge, 1.6);`
+      totalEmissiveRadiance *= 0.55 + 2.6 * pow(capEdge, 1.6);
+      // 側面乳白壓克力也透出 5 顆燈珠的柔光（越暗越看得出來）
+      {
+        float cb = 0.0;
+        for (int i = 0; i < 5; i++) { float dy = vEmissiveMapUv.y - (0.12 + 0.19 * float(i)); cb += exp(-pow(dy / 0.075, 2.0)); }
+        float capDim = smoothstep(0.0, 1.0, clamp((1.0 - uLed) / 0.85, 0.0, 1.0));
+        totalEmissiveRadiance *= mix(0.9 + 0.2 * cb, 0.68 + 0.6 * cb, capDim);
+      }`
     );
   };
   const capMesh = new THREE.Mesh(capGeo, capMat);
@@ -1872,35 +1934,83 @@ function createLightbox(variant) {
     clearcoat: 0.75,
     clearcoatRoughness: 0.12,
     envMap: studioEnvTex,
-    envMapIntensity: 0.9
+    envMapIntensity: 1.15
   });
   // 內部 5 顆燈珠：亮度越低，燈珠點越明顯；越亮越被乳白壓克力擴散成均勻面光（實品特性）
   // 發光貼圖只存透光率（紙／暖棕墨／黑底／白字），燈珠分布在這裡依亮度 uLed 即時計算
   frontMat.userData.uLed = { value: 1 };
+  frontMat.userData.uNeutral = { value: 0 };
+  frontMat.userData.uWarm = { value: 0 };
+  // 白款、黑款的燈面算法不同：各自一份著色程式（否則兩盞會共用先編譯的那一份）
+  frontMat.customProgramCacheKey = () => 'lampFace-' + variant;
   frontMat.onBeforeCompile = (shader) => {
     shader.uniforms.uLed = frontMat.userData.uLed;
+    shader.uniforms.uNeutral = frontMat.userData.uNeutral;
+    shader.uniforms.uWarm = frontMat.userData.uWarm;
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uLed;\nvoid main() {')
+      .replace('void main() {', 'uniform float uLed;\nuniform float uNeutral;\nuniform float uWarm;\nvoid main() {')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         {
           vec2 lu = vEmissiveMapUv;
           float hx = exp(-pow((lu.x - 0.5) / 0.38, 2.0));
-          float broad = 0.0;
-          float tight = 0.0;
+          float spot = 0.0;
+          float core = 0.0;
+          float spotWarm = 0.0;
           for (int i = 0; i < 5; i++) {
             float dy = lu.y - (0.12 + 0.19 * float(i));
-            broad = max(broad, exp(-pow(dy / 0.085, 2.0)));
-            vec2 dd = vec2((lu.x - 0.5) / 0.34, dy / 0.11);
-            tight += exp(-dot(dd, dd));
+            // 5 顆燈珠：每顆一團、彼此分得開（間距 0.19，寬度 0.065 才不會連成一片）
+            vec2 ds = vec2((lu.x - 0.5) / 0.26, dy / 0.08);
+            float e = exp(-dot(ds, ds));
+            spot += e;
+            // 自然光：暖黃、冷白燈珠交錯排列（第 1、3、5 顆暖黃，第 2、4 顆冷白）
+            // 顏色用很寬的光暈算：乳白壓克力把兩種光混在一起，暖冷之間是柔和漸層，不會一格一格
+            // 實拍：看得出來的是暖黃燈珠透出的一團團圓形黃光（中間），冷白燈珠融在白色燈面裡；不是整條橫帶
+            vec2 dw = vec2((lu.x - 0.5) / 0.2, dy / 0.07);
+            if (i == 0 || i == 2 || i == 4) spotWarm += exp(-dot(dw, dw));
+            // 燈珠本身：一顆很小、很亮的光點（實拍裡最一眼看出「裡面有燈珠」的地方）
+            vec2 dc = vec2((lu.x - 0.5) / 0.15, dy / 0.045);
+            core += exp(-dot(dc, dc));
           }
           float edgeV = sqrt(clamp(min(lu.y, 1.0 - lu.y) / 0.06, 0.0, 1.0));
-          float diffuseP = mix(0.5, 1.0, hx * (0.82 + 0.18 * broad));
-          // 乳白壓克力把燈珠擴散開：暗的時候只看得到很柔的明暗起伏，不會一格一格
-          float ledP = 0.32 + 0.3 * hx + 0.55 * tight;
-          float t = 0.6 * smoothstep(0.0, 1.0, clamp((1.0 - uLed) / 0.9, 0.0, 1.0));
-          totalEmissiveRadiance *= mix(diffuseP, ledP, t) * edgeV;
+          // 燈珠跟著亮度走（使用者實拍）：全亮時被乳白壓克力擴散成柔和均勻的面光；越調暗燈珠越清楚，最暗時一顆一顆分得開
+          float dimT = smoothstep(0.0, 1.0, clamp((1.0 - uLed) / 0.85, 0.0, 1.0));
+          // 全亮也看得出燈珠（使用者要求：不要像一整片在發光）；越暗越分明
+          float fullP = ${variant === 'white'
+            ? '(0.7 + 0.3 * hx) * (0.86 + 0.16 * spot) + 0.25 * core'
+            : '(0.36 + 0.64 * pow(hx, 1.5)) * (0.6 + 0.35 * spot) + 0.3 * core'};
+          float dimP = ${variant === 'white'
+            ? '(0.72 + 0.28 * hx) * (0.66 + 0.7 * spot) + 0.6 * core'
+            // 黑款：咖啡色底，中間燈珠那一直線透光最亮，左右邊緣暗但仍看得出咖啡色（最暗實拍）
+            : '(0.5 + 0.5 * pow(hx, 1.4)) * (0.5 + 0.9 * spot) + 0.8 * core'};
+          float faceP = mix(fullP, dimP, dimT) * edgeV;
+          float coolT = clamp(1.0 - uNeutral - uWarm, 0.0, 1.0);
+          // 三種光色對照最暗實拍：暖黃更飽和（藍少一點）、冷白是帶一點綠的中性白，不是偏藍
+          totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.97, 0.78), uWarm) * mix(vec3(1.0), vec3(0.94, 1.0, 0.86), coolT);
+          ${variant === 'black'
+            // 黑款底是咖啡色印刷：透過來的光是咖啡色（實拍三種光色底都是咖啡色，不是黑灰色）；字的部分不染色
+            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r);' +
+              // 底色依光色（三張實拍）：暖黃是飽和的咖啡橘、冷白是偏灰的咖啡、自然介於中間
+              'vec3 bgTint = mix(mix(vec3(1.0, 0.6, 0.36), vec3(1.0, 0.9, 0.72), coolT), vec3(1.0, 0.58, 0.28) * 1.35, uWarm);' +
+              'totalEmissiveRadiance *= mix(vec3(1.0), bgTint * 1.7 * mix(0.55, 1.25, dimT), inkBg);' +
+              // 白字邊緣的柔光（實拍：光從字的透光處往外暈開一點）
+              'float halo = 0.0; vec2 hs = vec2(0.014, 0.0042);' +
+              'for (int k = 0; k < 8; k++) { float a = float(k) * 0.7853982; halo += texture2D(emissiveMap, vEmissiveMapUv + vec2(cos(a), sin(a)) * hs).r; }' +
+              'halo = smoothstep(0.12, 0.55, halo / 8.0);' +
+              'totalEmissiveRadiance += emissive * vec3(1.0, 0.86, 0.68) * halo * inkBg * 0.32;'
+            // 白款：字是薄薄的咖啡色印刷；暖黃光透過來是偏紅的銅橘色，自然光是深咖啡色（兩張實拍）
+            : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), mix(vec3(0.8, 0.74, 0.7), vec3(1.0, 0.6, 0.4) * 0.85, uWarm), inkW);'}
+          // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
+          {
+            float warmG = clamp(spotWarm, 0.0, 1.0);
+            // 實拍（自然、最暗）：整面是奶油色，暖黃燈珠是比較飽和的黃色光團
+            vec3 mixTint = mix(vec3(0.94, 0.9, 0.74), vec3(1.25, 0.93, 0.52) * (1.0 + 0.75 * dimT), warmG);
+            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.35, 1.0, dimT));
+          }
+          totalEmissiveRadiance *= faceP;
+          // 壓克力燈面：斜看時透光少一點、表面反光多一點（實品斜看會有淡淡的環境倒影）
+          { float fv = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance *= 1.0 - 0.3 * fv * fv; }
         }`
       );
   };
@@ -2046,6 +2156,13 @@ function createLightbox(variant) {
 
   // 9b. 正面投射光（會產生影子）：光從燈面往前、往下照，前方的物品在桌上投出跟著燈走的影子
   const faceSpot = new THREE.SpotLight(0xffc673, 0, 0, 1.05, 1.0, 2.0);
+  // 照到桌面的光也帶燈珠的樣子：越暗越看得出 5 顆燈珠各自的光，自然光時暖冷柔和交錯（一開始就設好，避免中途重新編譯）
+  const spotCanvas = document.createElement('canvas');
+  spotCanvas.width = spotCanvas.height = 64;
+  const spotTex = new THREE.CanvasTexture(spotCanvas);
+  spotTex.colorSpace = THREE.SRGBColorSpace;
+  faceSpot.map = spotTex;
+  faceSpot.userData.spotKey = '';
   faceSpot.position.set(0, -0.2, BODY_D / 2 + CAP_D / 2 + 0.04);
   faceSpot.target.position.set(0, -1.6, BODY_D / 2 + CAP_D / 2 + 4.0);
   faceSpot.castShadow = true;
@@ -2069,6 +2186,18 @@ function createLightbox(variant) {
   wallAO.position.set(0, H / 2, backZ - 0.008);
   root.add(wallAO);
 
+  // 貼在冰箱門上時的柔和落影（主光從左上來，影子往右下偏一點），燈箱才不會像貼紙浮在門上
+  const wallDropMat = new THREE.MeshBasicMaterial({
+    map: contactAOTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+  const wallDrop = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.1, H * 1.32), wallDropMat);
+  wallDrop.position.set(W * 0.2, H / 2 - H * 0.06, backZ - 0.006);
+  wallDrop.visible = false;
+  root.add(wallDrop);
+
   const wallSpillMat = new THREE.MeshBasicMaterial({
     map: edgeSpillTex,
     color: 0xffb866,
@@ -2077,6 +2206,15 @@ function createLightbox(variant) {
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
+  // 冰箱門上的光：沿著燈箱兩側也看得到 5 顆燈珠透出的光斑（燈箱在這張圖中間 0.214～0.786 的高度）
+  wallSpillMat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float bs = 0.0;
+        for (int i = 0; i < 5; i++) { float c = 0.214 + 0.572 * (0.12 + 0.19 * float(i)); bs += exp(-pow((vMapUv.y - c) / 0.06, 2.0)); }
+        diffuseColor.rgb *= 0.8 + 0.45 * bs;
+      }`);
+  };
   const wallSpill = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.2, H * 1.75), wallSpillMat);
   wallSpill.position.set(0, H / 2, backZ - 0.004);
   root.add(wallSpill);
@@ -2115,6 +2253,9 @@ function createLightbox(variant) {
     wallAOMat,
     wallSpill,
     wallSpillMat,
+    wallDrop,
+    wallDropMat,
+    bodyMat,
     touchAnchor,
     leftEdge,
     rightEdge
@@ -2162,8 +2303,18 @@ const S = {
   pulse: 0,
 
   wallBlend: 0,
+  flash: 0, // 開燈那一下的亮光擴散
+  spinW: 0, spinB: 0, // 最後一幕：手指左右滑動轉燈
+  kick: 0, // 貼上那一下的鏡頭輕震
+  landGlow: 1, // 落到桌角時桌面暖光從燈腳下擴散（1 = 全亮）
+  monHide: 0, // 飛回桌角時藏起電腦螢幕（不然會有一大塊黑色滑過）
+  magLit: 1, // 冰箱照明：1 = 全亮；磁吸一幕飛過去時先暗，貼上後全亮
+  followB: 0,    // 一鏡到底跟拍：1 = 鏡頭看的點鎖在燈上
+  followPair: 0, // 0 = 跟黑燈，1 = 跟兩盞燈中間
+  dofPull: 0,    // 跟拍飛行時背景失焦（0..1）
   roomMood: 0, // 0 = 孫女奶白日光建築攝影棚, 1 = 沉靜暖暮點燈/調光展示
   snapPulse: 0,
+  snapFx: 0,
   detailLight: 0,
 
   activeLamp: 'black',
@@ -2269,6 +2420,45 @@ function setLampShown(lamp, on) {
   }
 }
 
+// 實際燈箱調到最暗仍然是亮的（使用者實拍：最暗時燈面還是乳白、字清楚、看得到燈珠）；
+// 0～5% 只用在關燈／開燈的過渡，5%～100% 對應「最暗～全亮」
+const LAMP_MIN_LEVEL = 0.3;
+function lampLevel(b) {
+  return b < 0.05 ? LAMP_MIN_LEVEL * Math.max(0, b) / 0.05 : LAMP_MIN_LEVEL + (1 - LAMP_MIN_LEVEL) * (b - 0.05) / 0.95;
+}
+
+// 桌面光圖：64×64 小圖，只在亮度或光色改變時重畫（很省）
+function drawSpotMap(spot, bright, neutral) {
+  const dimT = smooth01((1 - bright) / 0.85);
+  const key = Math.round(dimT * 40) + '-' + Math.round(neutral * 20);
+  if (spot.userData.spotKey === key) return;
+  spot.userData.spotKey = key;
+  const cv = spot.map.image;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(64, 64);
+  const amp = 0.08 + 0.32 * dimT;
+  for (let y = 0; y < 64; y++) {
+    const v = y / 63;
+    let b = 0, w = 0, all = 0;
+    for (let i = 0; i < 5; i++) {
+      const c = 0.14 + 0.18 * i;
+      const e = Math.exp(-Math.pow((v - c) / 0.075, 2));
+      b += e; all += Math.exp(-Math.pow((v - c) / 0.16, 2));
+      if (i % 2 === 0) w += Math.exp(-Math.pow((v - c) / 0.16, 2));
+    }
+    const lum = 1 - amp + amp * Math.min(1.4, b);
+    const wr = all > 0 ? w / all : 0.5;
+    const k = neutral * (0.25 + 0.5 * dimT);
+    const r = lum * (1 + (wr - 0.5) * 0.3 * k), gg = lum, bb = lum * (1 - (wr - 0.5) * 0.5 * k);
+    for (let x = 0; x < 64; x++) {
+      const o = (y * 64 + x) * 4;
+      img.data[o] = Math.min(255, r * 235); img.data[o + 1] = Math.min(255, gg * 235); img.data[o + 2] = Math.min(255, bb * 235); img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  spot.map.needsUpdate = true;
+}
+
 function applyLampLight(lamp, g, col, emis, t, isFocused) {
   const isWhite = lamp.variant === 'white';
 
@@ -2276,11 +2466,15 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   lamp.frontMat.emissive.copy(emis);
   // 燈面亮度用 g^1.5：調暗時燈面看起來跟著變暗（白燈本身是白色，照直線比例調暗幾乎看不出來）
   const gFace = Math.pow(Math.max(0, g), 1.5);
-  lamp.frontMat.emissiveIntensity = gFace * (isWhite ? 1.85 : 2.85);
-  lamp.frontMat.userData.uLed.value = g;
+  lamp.frontMat.emissiveIntensity = gFace * (isWhite ? 2.3 : 3.0);
+  // 燈珠清楚程度只跟「調光」設定走（開頭點亮過程不算調暗，否則暗著時反而燈珠最明顯）
+  lamp.frontMat.userData.uLed.value = isWhite ? S.brightW : S.brightB;
+  lamp.frontMat.userData.uNeutral.value = clamp01(1 - Math.abs((isWhite ? S.tempW : S.tempB) - 1));
+  lamp.frontMat.userData.uWarm.value = clamp01((isWhite ? S.tempW : S.tempB) - 1);
 
   // 厚乳白半透壓克力側面溫潤透光（清漆亮邊＋內部 LED 漫射）
   lamp.capMat.emissive.copy(emis);
+  lamp.capMat.userData.uLed.value = isWhite ? S.brightW : S.brightB;
   lamp.capMat.emissiveIntensity = gFace * (isWhite ? 0.86 : 0.72);
 
   // 正面面光源（主要照明）：照亮前方桌面，亮面桌上自然出現長條倒影
@@ -2291,13 +2485,15 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   lamp.faceLight.color.copy(col);
   lamp.faceLight.intensity = g * (isWhite ? 1.5 : 1.1);
   // 正面投射光：只照燈前方，物品有影子；燈貼在冰箱上時朝向鏡頭、照不到東西，關掉省效能
-  const spotOn = g * (1 - S.wallBlend);
+  const spotOn = g * (1 - S.wallBlend) * S.landGlow;
   lamp.faceSpot.color.copy(col);
-  lamp.faceSpot.intensity = spotOn * (isWhite ? 8.0 : 6.2);
+  drawSpotMap(lamp.faceSpot, lamp.frontMat.userData.uLed.value, lamp.frontMat.userData.uNeutral.value);
+  lamp.faceSpot.intensity = spotOn * (isWhite ? 8.0 : 6.2) * 1.15;
   lamp.faceSpot.shadow.autoUpdate = spotOn > 0.01 && lamp.shown;
   // 四周漏光只照燈旁邊一點點（越遠越暗）；貼上冰箱時關閉
   lamp.lampLight.color.copy(col);
-  lamp.lampLight.intensity = g * (isWhite ? 1.7 : 1.35) * (1 - S.wallBlend);
+  lamp.lampLight.intensity = g * (isWhite ? 1.7 : 1.35) * (1 - S.wallBlend) * S.landGlow;
+  lamp.lampLight.distance = 4.0 * lerp(0.45, 1, S.landGlow); // 燈旁的暖光範圍放大一點，桌面亮到暗的過渡更柔
 
   // 實木桌接觸陰影（抬離桌面或轉場門框時自然淡出）
   const onDesk = Math.max(0, 1 - S.wallBlend * 1.4) * Math.max(0, 1 - lamp.root.position.y * 2.4);
@@ -2308,8 +2504,13 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   const onWall = S.wallBlend * Math.max(0, 1 - Math.abs(lamp.root.position.z) * 1.4);
   lamp.wallAOMat.opacity = onWall * 0.90;
   lamp.wallAO.visible = lamp.wallAOMat.opacity > 0.01;
+  lamp.wallDropMat.opacity = onWall * 0.62;
+  lamp.wallDrop.visible = lamp.wallDropMat.opacity > 0.01;
+  // 邊緣細反光：暗場景較明顯，貼冰箱（主光很亮）時收小
+  lamp.bodyMat.userData.uRim.value = (lamp.shown ? 1 : 0) * lerp(0.62, 0.28, S.wallBlend); // 機身邊緣一道細亮邊，更有做工感
+  lamp.bodyMat.userData.uBounce.value = clamp01(S.wallBlend);
   lamp.wallSpillMat.color.copy(col);
-  lamp.wallSpillMat.opacity = g * onWall * ((isWhite ? 0.62 : 0.5) + S.snapPulse * 0.28);
+  lamp.wallSpillMat.opacity = g * onWall * ((isWhite ? 0.74 : 0.6) + S.snapPulse * 0.28);
   lamp.wallSpill.visible = lamp.wallSpillMat.opacity > 0.01;
 
   // 頂部指紋狀態與按壓高亮反饋（平時清晰顯示灰黑指紋，手指按下時泛起明顯光暈波紋！）
@@ -2356,7 +2557,8 @@ function updateHandOverlay() {
     const pressing = (S.handOpacity > 0.5 && (S.pulse > 0.35 || S.pressY < -0.012)) || performance.now() < play.badgeUntil;
     touchBadgeEl.classList.toggle('show', pressing);
     if (pressing) {
-      touchBadgeEl.textContent = S.touchBadgeText || '輕點指紋';
+      // 示範段落依目前時間決定標籤（往回滑時也對得上；原本只在往前播時切換，倒退回「開燈」會留著「冷白」）
+      setText(touchBadgeEl, play.ready ? (S.touchBadgeText || '輕點指紋') : demoBadgeAt(masterTL ? masterTL.time() : 0));
     }
   }
 
@@ -2394,7 +2596,7 @@ const CHAPTERS = [
   [9,  '01', '點按開燈', 1],
   [23, '02', '三段光色', 2],
   [41, '03', '長按調光', 3],
-  [56, '04', '實木辦公桌', 0],
+  [56, '04', '實木辦公桌', 3], // 桌面這一幕延續「調光」分頁，不要跳回「雙款」
   [67, '05', '背面磁鐵', 4],
   [76, '05', 'USB-C 充電', 5],
   [84, '06', '磁吸瞬貼', 6],
@@ -2412,6 +2614,14 @@ const EMBED_TARGETS = [
   { t: 89.2, label: '磁吸' },
   { t: 100, label: '收尾' }
 ];
+
+// 自動播放時，畫面幾乎不動的段落（停留、慢慢轉）播快一點，整支從約 31 秒縮到約 28 秒；其他段落速度不變
+const PLAY_FAST = [[6.8, 8.8, 0.6], [20.3, 21.3, 0.6], [38.4, 39.3, 0.6], [44.2, 53.0, 0.3], [63.6, 65.3, 0.6], [71.2, 74.6, 0.6], [79.4, 82.8, 0.6], [88.8, 92.4, 0.6]];
+function playSpeedAt(t) {
+  let k = 1;
+  for (const [a, b, extra] of PLAY_FAST) k += extra * smooth01((t - a + 0.4) / 0.8) * smooth01((b - t + 0.4) / 0.8);
+  return k;
+}
 
 let masterTL = null;
 let embedPlaying = false; // 預設絕不自動播放，完全由使用者滾輪／頁籤控制進度！
@@ -2538,6 +2748,7 @@ function buildMasterTimeline() {
     wallBlend: 0,
     roomMood: 0.82,
     snapPulse: 0,
+    snapFx: 0,
     detailLight: 0,
     activeLamp: 'black',
     handOpacity: 0,
@@ -2562,10 +2773,11 @@ function buildMasterTimeline() {
 
   const tl = gsap.timeline(tlConfig);
 
-  const show = (sel, at, dur = 2.1) =>
-    tl.fromTo(sel, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: dur, ease: 'power2.out' }, at);
-  const hide = (sel, at, dur = 1.9) =>
-    tl.to(sel, { autoAlpha: 0, y: -22, duration: dur, ease: 'power2.in' }, at);
+  // 每一章的標題用同一種出場：同樣的速度慢慢浮上來；離場同樣往上淡出（磁吸那一幕要更快離場）
+  const show = (sel, at) =>
+    tl.fromTo(sel, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1.8, ease: 'power3.out' }, at);
+  const hide = (sel, at, dur = 1.5) =>
+    tl.to(sel, { autoAlpha: 0, y: -14, duration: Math.min(dur, 1.5), ease: 'power2.in' }, at);
 
   // ── 00. Hero 收斂 ──
   tl.to('#p-hero', { autoAlpha: 0, y: -34, duration: 3.4, ease: 'power2.in' }, 3.2);
@@ -2589,6 +2801,7 @@ function buildMasterTimeline() {
     .to(S, { handDx: 0, handDy: 2, handRot: -3.5, duration: 1.2, ease: 'power2.inOut' }, 14.7)
     .to(S, { pressY: -0.042, pulse: 1, duration: 0.28, ease: 'power2.out', onStart: () => triggerRipple() }, 15.9)
     .to(S, { brightB: 1.0, tempB: 2.0, duration: 0.5, ease: 'power1.out' }, 16.0)
+    .fromTo(S, { flash: 1 }, { flash: 0, duration: 0.9, ease: 'power2.out', immediateRender: false }, 16.0)
     .to(S, {
       pressY: 0, pulse: 0, handDx: 58, handDy: -52, handRot: -12,
       camAz: -0.12, camY: mob ? 2.70 : 2.24, camR: mob ? 7.41 : 5.93, lookX: focusX * 0.74, lookY: mob ? 0.74 : 0.70,
@@ -2654,28 +2867,32 @@ function buildMasterTimeline() {
 
   // ── 04. 下班後的辦公桌一角：兩盞燈放在桌角（盆栽、書、筆筒、便利貼旁），不擋螢幕和鍵盤 ──
   show('#p-desk', 56.5, 2.1);
-  // 白燈先放到桌角正上方（鏡頭還在黑燈特寫，看不到），再跟著鏡頭輕輕放下
-  tl.set(S, { wX: CORNER.white[0], wY: 0.9, wZ: CORNER.white[2], wRotY: -0.1, wRotX: 0, wScale: REAL }, 55.95);
-  tl.to(S, {
-    // 先拉出半個桌面（看得到螢幕右半邊），交代這是辦公桌的角落
-    camAz: mob ? 0.0 : -0.3, camY: mob ? 3.1 : 2.75, camR: mob ? 13.6 : 9.6,
-    lookX: mob ? 5.42 : 4.6, lookY: mob ? 1.05 : 0.95, lookZ: mob ? -4.2 : -3.8,
-    wallBlend: 0, roomMood: 0.88, snapPulse: 0, detailLight: 0,
-    wX: CORNER.white[0], wY: CORNER.white[1], wRotY: -0.1, wRotX: 0, wScale: REAL,
-    bX: CORNER.black[0], bRotY: 0.14, bRotX: 0, bScale: REAL,
-    brightW: 1.0, brightB: 1.0, tempW: 2.0, tempB: 2.0,
-    duration: 4.0, ease: E
-  }, 56.0)
-    // 黑燈像被拿起來、再放到書上（先往右再往後，不會穿過螢幕）
-    .to(S, { bZ: CORNER.black[2], duration: 4.0, ease: 'power2.in' }, 56.0)
-    .to(S, { bY: 0.75, duration: 2.0, ease: 'sine.out' }, 56.0)
-    .to(S, { bY: CORNER.black[1], duration: 2.0, ease: 'sine.inOut' }, 58.0)
-    // 再慢慢推近桌角
+  // 黑燈落到書上的時間
+  const landT = 60.6;
+  // 白燈已經亮著放在桌角（鏡頭一路跟著黑燈，放好後才看到它）
+  tl.set(S, { wX: CORNER.white[0], wY: CORNER.white[1], wZ: CORNER.white[2], wRotY: -0.1, wRotX: 0, wScale: REAL, brightW: 1.0 }, 55.95);
+  // 一鏡到底跟拍：鏡頭鎖住黑燈，燈一直在畫面中間，不拉遠也不繞圈
+  tl.to(S, { followB: 1, followPair: 0, duration: 1.2, ease: 'sine.inOut' }, 56.0)
+    .to(S, { camAz: mob ? 0.06 : 0.0, camY: mob ? 2.6 : 2.25, camR: mob ? 7.6 : 5.7, duration: landT - 0.6 - 56.0, ease: 'sine.inOut' }, 56.0)
+    // 放手後要看的位置先移到桌角（跟拍時看不出來）
+    .to(S, { lookX: mob ? 5.45 : 5.22, lookY: mob ? 1.0 : 0.74, lookZ: -4.28, duration: landT - 56.0, ease: 'sine.inOut' }, 56.0)
+    // 房間的光跟著慢慢變
     .to(S, {
-      camAz: mob ? 0.04 : -0.1, camY: mob ? 2.6 : 2.2, camR: mob ? 10.8 : 6.6,
-      lookX: mob ? 5.45 : 5.22, lookY: mob ? 1.0 : 0.74, lookZ: -4.28,
-      duration: 4.8, ease: 'sine.inOut'
-    }, 60.2);
+      wallBlend: 0, roomMood: 0.88, snapPulse: 0, detailLight: 0,
+      bRotY: 0.14, bRotX: 0, bScale: REAL,
+      brightB: 1.0, tempW: 2.0, tempB: 2.0,
+      duration: 6.0, ease: 'sine.inOut'
+    }, 56.0)
+    // 黑燈被拿起來、滑過桌面輕輕放到書上（先往右再往後，不會穿過螢幕；落地前減速）
+    .to(S, { bX: CORNER.black[0], duration: landT - 56.0, ease: 'sine.inOut' }, 56.0)
+    .to(S, { bZ: CORNER.black[2], duration: landT - 56.5, ease: 'sine.inOut' }, 56.5)
+    .to(S, { bY: 0.75, duration: (landT - 56.0) * 0.48, ease: 'sine.out' }, 56.0)
+    .to(S, { bY: CORNER.black[1], duration: (landT - 56.0) * 0.52, ease: 'sine.inOut' }, 56.0 + (landT - 56.0) * 0.48)
+    .to(S, { bY: CORNER.black[1] + 0.012, duration: 0.18, ease: 'power2.out' }, landT)
+    .to(S, { bY: CORNER.black[1], duration: 0.3, ease: 'power2.in' }, landT + 0.18)
+    // 放好後鏡頭放開黑燈、慢慢往後退，露出旁邊亮著的白燈和擺設
+    .to(S, { followB: 0, duration: 2.8, ease: 'sine.inOut' }, landT - 0.6)
+    .to(S, { camAz: mob ? 0.04 : -0.1, camY: mob ? 2.6 : 2.2, camR: mob ? 10.8 : 6.6, duration: 3.8, ease: 'sine.inOut' }, landT - 0.6);
 
   hide('#p-desk', 64.8, 1.9);
 
@@ -2710,40 +2927,70 @@ function buildMasterTimeline() {
   show('#p-magnet', 85.6, 2.0);
   // 階段 1：完整玄關鐵大門就位，雙燈箱懸浮在鐵大門前方，門上浮現柔和磁吸定位光框
   tl.to(S, {
-    wallBlend: 1, roomMood: MAGNET_MOOD, detailLight: 0, snapPulse: 0,
+    wallBlend: 1, roomMood: MAGNET_MOOD, detailLight: 0, snapPulse: 0, snapFx: 0,
     wX: mob ? MAG_MOB.x : 0.64, wY: mob ? MAG_MOB.wY : 0.27, wZ: mob ? 0.7 : 0.61, wRotY: 0.34, wRotX: 0.06, wScale: REAL,
     bX: mob ? MAG_MOB.x : 1.33, bY: mob ? MAG_MOB.bY : 0.15, bZ: mob ? 0.78 : 0.67, bRotY: 0.24, bRotX: 0.06, bScale: REAL,
-    brightW: 0.98, brightB: 0.98, tempW: 2.0, tempB: 0.0,
+    tempW: 1.0, tempB: 1.0, // 磁吸：兩盞都用自然光，畫面顏色統一
     camAz: -0.42, camY: mob ? 1.62 : 0.97, camR: mob ? 8.35 : 6.56, lookX: mob ? 0.02 : 0.35, lookY: mob ? 1.5 : 0.94, lookZ: 0,
     duration: 2.8, ease: 'power2.out'
   }, 83.8)
+    // 明暗節奏：飛過去時場景暗、燈也收暗；越靠近冰箱越亮；「啪」一貼上整個點亮
+    .to(S, { magLit: 0.12, brightW: 0.42, brightB: 0.42, duration: 1.4, ease: 'sine.inOut' }, 83.8)
+    .to(S, { magLit: 0.45, brightW: 0.74, brightB: 0.74, duration: 2.3, ease: 'sine.in' }, 85.2)
+    .to(S, { magLit: 1, duration: 1.5, ease: 'power2.out' }, 87.5)
+    .to(S, { brightW: 0.98, brightB: 0.98, duration: 0.7, ease: 'power2.out' }, 87.62)
     // 階段 2：磁吸瞬吸貼合冰箱門（俐落吸附＋柔邊衝擊光波！）
     .to(S, {
       wZ: 0, wRotY: 0, wRotX: 0,
       bZ: 0, bRotY: 0, bRotX: 0,
-      snapPulse: 1,
+      snapPulse: 1, snapFx: 1,
       camR: mob ? 8.1 : 6.32,
-      duration: 0.78, ease: 'power4.in'
+      duration: 0.78, ease: 'expo.in'
     }, 86.75)
-    .to(S, { snapPulse: 0, camR: mob ? 8.26 : 6.46, duration: 1.65, ease: 'power2.out' }, 87.55)
+    // 「啪」貼上：鏡頭輕震一下，燈瞬間亮一下再回穩
+    .fromTo(S, { kick: 1 }, { kick: 0, duration: 0.55, ease: 'power2.out', immediateRender: false }, 87.53)
+    .to(S, { brightW: 1.0, brightB: 1.0, duration: 0.08, ease: 'none' }, 87.53)
+    // 吸住後燈光持續映在冰箱門上（不再退回幾乎看不見）
+    .to(S, { snapPulse: 0.78, snapFx: 0, camR: mob ? 8.26 : 6.46, duration: 1.65, ease: 'power2.out' }, 87.55)
     // 階段 3：穩固貼合後緩慢電影環繞，完整呈現防盜鐵大門、電子鎖、貓眼與雙燈箱！
-    .to(S, { camAz: -0.14, camR: mob ? 8.05 : 6.18, duration: 4.5, ease: 'sine.inOut' }, 88.4);
+    .to(S, { camAz: -0.12, camR: mob ? 7.95 : 6.08, duration: 4.2, ease: 'sine.inOut' }, 88.4)
+    // 吸住後兩盞輪流輕輕呼吸一下，畫面不會停住
+    .to(S, { brightW: 0.82, duration: 0.8, ease: 'sine.inOut' }, 89.2)
+    .to(S, { brightW: 0.98, duration: 0.9, ease: 'sine.inOut' }, 90.0)
+    .to(S, { brightB: 0.82, duration: 0.8, ease: 'sine.inOut' }, 90.5)
+    .to(S, { brightB: 0.98, duration: 0.9, ease: 'sine.inOut' }, 91.3);
 
-  hide('#p-magnet', 93.2, 1.8);
+  hide('#p-magnet', 92.4, 0.8); // 燈一拿下來文字就淡出
 
   // ── 07. 最後深夜辦公桌情境 × 自由互動體驗台（真實比例置於桌邊，暖黃光點亮靜謐辦公室！） ──
-  show('#p-play', 95.5, 2.0);
-  tl.to(S, {
-    wallBlend: 0, roomMood: 0.86, snapPulse: 0, detailLight: 0,
-    camAz: PLAY_CAM.az(mob), camY: PLAY_CAM.y(mob), camR: PLAY_CAM.r(mob), lookX: PLAY_CAM.x(mob), lookY: PLAY_CAM.ly(mob), lookZ: PLAY_CAM.z,
-    wX: CORNER.white[0], wY: CORNER.white[1], wRotY: -0.1, wRotX: 0, wScale: REAL,
-    bX: CORNER.black[0], bY: CORNER.black[1], bRotY: 0.14, bRotX: 0, bScale: REAL,
-    brightW: 1.0, brightB: 1.0, tempW: 2.0, tempB: 2.0,
-    duration: 3.4, ease: E
-  }, 95.2)
-    // 從冰箱回到桌角：先往右、再往後放，不穿過螢幕
-    .to(S, { wZ: CORNER.white[2], bZ: CORNER.black[2], duration: 3.4, ease: 'power2.in' }, 95.2);
-  // 98.6 之後畫面完全停住（最後一幕不開放操控），往上滑就倒退
+  // 一鏡到底：兩盞燈從冰箱上拿下來，鏡頭鎖住兩盞燈中間一起飛回桌角；
+  // 途中背景失焦，冰箱往上滑走、桌子升上來；到了背景才清楚，鏡頭放開燈往後退一點
+  const flyT = 92.6, arriveT = 97.8;
+  tl.to(S, { wZ: 0.35, bZ: 0.35, snapPulse: 0, snapFx: 0, duration: 0.9, ease: 'sine.out' }, flyT)
+    .to(S, { followB: 1, followPair: 1, duration: 1.6, ease: 'sine.inOut' }, flyT)
+    .to(S, { dofPull: 1, duration: 1.2, ease: 'sine.inOut' }, flyT + 0.4)
+    .to(S, { wallBlend: 0, roomMood: 0.86, detailLight: 0, duration: arriveT - flyT - 1.4, ease: 'sine.inOut' }, flyT + 0.7)
+    .to(S, {
+      wX: CORNER.white[0], wY: CORNER.white[1], bX: CORNER.black[0],
+      wRotY: -0.1, bRotY: 0.14, wRotX: 0, bRotX: 0, wScale: REAL, bScale: REAL,
+      duration: arriveT - flyT - 0.5, ease: 'sine.inOut'
+    }, flyT + 0.5)
+    // 兩盞燈飛行時會左右交換位置：電腦版黑燈從白燈上方越過，不會疊在一起
+    .to(S, { bY: mob ? CORNER.black[1] : 0.85, duration: mob ? arriveT - flyT - 0.5 : (arriveT - flyT - 0.5) * 0.5, ease: mob ? 'sine.inOut' : 'sine.out' }, flyT + 0.5)
+    .to(S, { wZ: CORNER.white[2], bZ: CORNER.black[2], duration: arriveT - flyT - 0.9, ease: 'power1.inOut' }, flyT + 0.9)
+    .to(S, { bY: CORNER.black[1], duration: mob ? 0.01 : (arriveT - flyT - 0.5) * 0.5, ease: 'sine.inOut' }, mob ? arriveT : flyT + 0.5 + (arriveT - flyT - 0.5) * 0.5)
+    .to(S, { brightW: 1.0, brightB: 1.0, tempW: 2.0, tempB: 2.0, duration: 2.0, ease: 'sine.inOut' }, flyT + 1.5)
+    .to(S, { camAz: PLAY_CAM.az(mob), camY: PLAY_CAM.y(mob), camR: mob ? 9.0 : 5.9, duration: arriveT - 0.6 - flyT, ease: 'sine.inOut' }, flyT)
+    .to(S, { lookX: PLAY_CAM.x(mob), lookY: PLAY_CAM.ly(mob), lookZ: PLAY_CAM.z, duration: arriveT - flyT, ease: 'sine.inOut' }, flyT)
+    .to(S, { dofPull: 0, duration: 1.4, ease: 'sine.inOut' }, arriveT - 0.8)
+    .to(S, { followB: 0, camR: PLAY_CAM.r(mob), duration: 2.4, ease: 'sine.inOut' }, arriveT - 0.6);
+  tl.set(S, { monHide: 1, landGlow: 0.2 }, flyT)
+    // 落地：桌面暖光從燈腳下往外擴散，像燈把整張桌子點亮
+    .to(S, { landGlow: 1, duration: 1.9, ease: 'power2.out' }, arriveT - 0.45);
+  show('#p-play', 97.6, 2.0);
+  // 兩個操作提示一個接一個淡入
+  tl.fromTo('.play-hint span, #buyBtn', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.4, ease: 'power2.out' }, 98.5);
+  // 100 之後時間軸停住（最後一幕不開放操控），只剩鏡頭和燈光微微呼吸；往上滑就倒退
 
   tl.set({}, {}, 100);
   masterTL = tl;
@@ -3041,7 +3288,7 @@ if (IS_EMBED) {
   }, { passive: true });
 
   window.addEventListener('touchmove', (e) => {
-    if (play.hold) { if (e.cancelable) e.preventDefault(); return; }
+    if (play.hold || play.spin) { if (e.cancelable) e.preventDefault(); return; }
     if (!embedTouchActive || S.playground) return;
     const y = e.touches[0].clientY;
     const dy = embedTouchY - y; // 手指往上滑 (dy > 0) = 往下看下一幕
@@ -3149,6 +3396,14 @@ function pickPlayLamps(x, y) {
   return [blackLamp, whiteLamp];
 }
 
+function demoBadgeAt(t) {
+  if (t < 23.0) return '輕點';
+  if (t < 28.6) return '冷白';
+  if (t < 34.0) return '自然';
+  if (t < 41.0) return '暖黃';
+  return '長按';
+}
+
 function showPlayBadge(lamp, text, ms) {
   S.activeLamp = lamp === whiteLamp ? 'white' : 'black';
   S.touchBadgeText = text;
@@ -3182,8 +3437,21 @@ window.addEventListener('pointerdown', (e) => {
 
 window.addEventListener('pointermove', (e) => {
   if (!play.down || play.hold || e.pointerId !== play.down.id) return;
-  // 手指移動了就是在滑動頁面，不算點也不算長按
-  if (Math.hypot(e.clientX - play.down.x, e.clientY - play.down.y) > 10) {
+  const mx = e.clientX - play.down.x, my = e.clientY - play.down.y;
+  if (play.spin) {
+    // 左右滑動：轉被按到的那盞燈看側面（放開後會慢慢轉回來）
+    const a = THREE.MathUtils.clamp(mx / window.innerWidth * 4.2, -1.3, 1.3);
+    for (const l of play.lamps) S[l === whiteLamp ? 'spinW' : 'spinB'] = a;
+    return;
+  }
+  // 明顯往左右滑：改成轉燈；其他移動就是在滑動頁面，不算點也不算長按
+  if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my) * 1.6) {
+    clearTimeout(play.timer);
+    play.spin = true;
+    gsap.killTweensOf(S, 'spinW,spinB');
+    return;
+  }
+  if (Math.hypot(mx, my) > 10) {
     clearTimeout(play.timer);
     play.down = null;
   }
@@ -3192,7 +3460,10 @@ window.addEventListener('pointermove', (e) => {
 function endPlayPress(e) {
   if (!play.down || e.pointerId !== play.down.id) return;
   clearTimeout(play.timer);
-  if (play.hold) {
+  if (play.spin) {
+    play.spin = false;
+    gsap.to(S, { spinW: 0, spinB: 0, duration: 1.4, ease: 'power3.inOut', delay: 0.6 });
+  } else if (play.hold) {
     gsap.to(S, { pressY: 0, duration: 0.2, overwrite: 'auto' });
   } else if (e.type === 'pointerup' && play.ready) {
     // 點一下：冷白 → 自然 → 暖黃 → 關燈 → 冷白…（被點的那盞決定下一段，兩盞一起時一起換成同一段）
@@ -3225,6 +3496,16 @@ window.addEventListener('pointercancel', endPlayPress);
 // 長按時不要跳出系統選單
 window.addEventListener('contextmenu', (e) => { if (play.ready) e.preventDefault(); });
 
+// 結尾「立即選購」：嵌入網址帶 &buy=商品網址 才出現（只接受孫女官網的網址）
+const buyBtnEl = document.getElementById('buyBtn');
+{
+  const buy = new URLSearchParams(location.search).get('buy');
+  if (buyBtnEl && buy && /^https:\/\/(www\.)?sunnu\.co\//.test(buy)) {
+    buyBtnEl.href = buy;
+    buyBtnEl.hidden = false;
+  }
+}
+
 function updatePlay(dt) {
   const ready = !!masterTL && masterTL.time() >= PLAY_AT && !S.playground;
   if (ready !== play.ready) {
@@ -3239,6 +3520,8 @@ function updatePlay(dt) {
       play.hold = false;
       play.badgeUntil = 0;
       play.off.W = play.off.B = false;
+      play.spin = false;
+      gsap.to(S, { spinW: 0, spinB: 0, duration: 0.6, ease: 'power2.out' });
       S.activeLamp = 'black';
     }
   }
@@ -3267,7 +3550,7 @@ if (!isMobile()) {
 // ---------------------------------------------------------------------------
 // 開頭：兩盞燈先暗著（只透一點微光），看的人往下滑才慢慢點亮（白款先亮、黑款跟上），往回滑又變暗
 // 保險：畫面已經被看到（在購物頁裡捲到這一區）卻 5 秒都沒滑，就自動慢慢亮起來
-const INTRO_GLOW = 0.12;           // 還沒點亮時的微光
+const INTRO_GLOW = 0;              // 還沒點亮時全暗（使用者要求：開頭關燈，看不到燈珠）
 const INTRO_W = [0.2, 3.4];        // 白款：進度從 0.2 亮到 3.4
 const INTRO_B = [1.0, 4.6];        // 黑款：晚一點跟上
 const intro = { auto: 0, scrolled: false, timer: 0, seen: false, cue: '' };
@@ -3281,7 +3564,17 @@ function playHeroIgnitionIntro() {
     if (intro.scrolled || intro.auto > 0) return;
     intro.timer = setTimeout(() => {
       if (intro.scrolled) return;
-      gsap.to(intro, { auto: 1, duration: 2.6, ease: 'power2.inOut' });
+      // 5 秒都沒滑：從頭自動播放整段（客人一滑／一按就停，交給既有的接手邏輯）
+      userEngaged = true;
+      autoSuppressed = false;
+      lastUserInput = performance.now();
+      if (IS_EMBED) {
+        setEmbedPlaying(true);
+      } else {
+        autoReelActive = true;
+        if (btnAutoReel) btnAutoReel.classList.add('playing');
+        if (autoReelText) autoReelText.textContent = '暫停演示';
+      }
     }, 5000);
   };
   // 在 SHOPLINE 裡是 iframe：要等這一區真的出現在客人螢幕上才開始數 5 秒
@@ -3346,7 +3639,16 @@ function setText(el, v) {
 let lastColorKey = '';
 let lastDimPct = -1;
 
+// 燈箱被滑出畫面或切到別的分頁：整個停下來不算圖，手機省電（回來再接著動）
+let stageOnScreen = true;
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver((entries) => {
+    stageOnScreen = entries.some((en) => en.isIntersecting);
+  }).observe(stageFixedEl);
+}
+
 function renderFrame(time) {
+  if (!stageOnScreen || document.hidden) { lastFrameTime = 0; return; }
   const dt = lastFrameTime ? Math.min(0.05, time - lastFrameTime) : 0.016;
   lastFrameTime = time;
 
@@ -3366,7 +3668,7 @@ function renderFrame(time) {
   // SHOPLINE ?embed=1：滾輪平滑插值控時軸（預設不自動播放，僅手動開啟才輪播）
   if (IS_EMBED && masterTL) {
     if (embedPlaying && !S.playground) {
-      embedTarget += dt * 3.2;
+      embedTarget += dt * 3.2 * playSpeedAt(embedTarget);
       // 播到「收尾」就停住，讓客人自己玩燈（不再跳回開頭重播）
       if (embedTarget >= 100) { embedTarget = 100; setEmbedPlaying(false); }
     }
@@ -3385,22 +3687,41 @@ function renderFrame(time) {
 
   updatePlay(dt);
   updateIntroLight();
+  // 收尾停住後：鏡頭和燈光微微呼吸，畫面不會死掉
+  const endK = masterTL && !S.playground ? smooth01((masterTL.time() - 98.6) / 1.4) : 0;
+  if (endK > 0) {
+    const br = 1 - endK * 0.06 * (0.5 + 0.5 * Math.sin(time * 1.3));
+    S.introMulW *= br;
+    S.introMulB *= br;
+  }
 
   // 微幅電影滑鼠視差平滑跟隨
   S.mouseAz += (S.targetMouseAz - S.mouseAz) * 0.05;
   S.mouseY += (S.targetMouseY - S.mouseY) * 0.05;
   const useParallax = !S.playground && S.handOpacity < 0.05;
-  const effAz = S.camAz + (useParallax ? S.mouseAz : 0);
+  // 一鏡到底跟拍：看的點從原本的位置慢慢鎖到燈上（followPair：跟黑燈或兩盞燈中間）
+  let lkX = S.lookX, lkY = S.lookY, lkZ = S.lookZ;
+  if (S.followB > 0) {
+    const fp = S.followPair;
+    lkX = lerp(lkX, lerp(S.bX, (S.wX + S.bX) / 2, fp), S.followB);
+    lkY = lerp(lkY, S.lookY + 0.3 * lerp(S.bY, (S.wY + S.bY) / 2, fp), S.followB);
+    lkZ = lerp(lkZ, lerp(S.bZ, (S.wZ + S.bZ) / 2, fp), S.followB);
+  }
+  const effAz = S.camAz + (useParallax ? S.mouseAz : 0) + endK * 0.035 * Math.sin(time * 0.22);
   const effY = S.camY + (useParallax ? S.mouseY * Math.min(1, S.camR / 11.4) : 0); // 視差幅度跟鏡頭距離成正比
-  const effR = S.camR + S.introCamZ;
+  const effR = S.camR + S.introCamZ - endK * 0.18 * (0.5 - 0.5 * Math.cos(time * 0.16));
 
   camera.position.set(
-    S.lookX + effR * Math.sin(effAz),
+    lkX + effR * Math.sin(effAz),
     effY,
-    S.lookZ + effR * Math.cos(effAz)
+    lkZ + effR * Math.cos(effAz)
   );
-  camera.lookAt(S.lookX, S.lookY, S.lookZ);
-  dofPass.comp.material.uniforms.uFocus.value = Math.hypot(camera.position.x - S.lookX, camera.position.y - S.lookY, camera.position.z - S.lookZ);
+  if (S.kick > 0.001) { // 貼上冰箱那一下的輕震（越來越小）
+    camera.position.y += Math.sin(time * 48) * S.kick * 0.022;
+    camera.position.x += Math.sin(time * 37 + 1) * S.kick * 0.012;
+  }
+  camera.lookAt(lkX, lkY, lkZ);
+  dofPass.comp.material.uniforms.uFocus.value = Math.hypot(camera.position.x - lkX, camera.position.y - lkY, camera.position.z - lkZ);
 
   S.dragRotY += (S.targetDragY - S.dragRotY) * 0.09;
   S.dragRotX += (S.targetDragX - S.dragRotX) * 0.09;
@@ -3411,12 +3732,12 @@ function renderFrame(time) {
   const pB = S.activeLamp === 'black' ? S.pressY * S.bScale : 0;
 
   whiteLamp.root.position.set(S.wX, S.wY + pW, S.wZ);
-  whiteLamp.pivot.rotation.set(S.wRotX + dX, S.wRotY + dY, 0);
+  whiteLamp.pivot.rotation.set(S.wRotX + dX, S.wRotY + dY + S.spinW, 0);
   whiteLamp.root.scale.setScalar(Math.max(0.0001, S.wScale));
   setLampShown(whiteLamp, S.wScale > 0.02);
 
   blackLamp.root.position.set(S.bX, S.bY + pB, S.bZ);
-  blackLamp.pivot.rotation.set(S.bRotX + dX, S.bRotY + dY, 0);
+  blackLamp.pivot.rotation.set(S.bRotX + dX, S.bRotY + dY + S.spinB, 0);
   blackLamp.root.scale.setScalar(Math.max(0.0001, S.bScale));
   setLampShown(blackLamp, S.bScale > 0.02);
 
@@ -3441,11 +3762,19 @@ function renderFrame(time) {
   deskMat.color.setRGB(lerp(0.56, 0.44, mood), lerp(0.53, 0.41, mood), lerp(0.5, 0.38, mood));
   slatMat.color.setRGB(lerp(0.2, 0.12, mood), lerp(0.16, 0.1, mood), lerp(0.122, 0.08, mood));
   gradePass.uniforms.uTime.value = time;
+  dofPass.comp.material.uniforms.uDof.value = S.dofPull;
 
   deskEnvGroup.visible = S.wallBlend < 0.96;
+  monitorGroup.visible = S.monHide < 0.5;
   deskEnvGroup.position.y = -S.wallBlend * 3.8;
   wallWashSpot.intensity = (1 - S.wallBlend) * lerp(10.5, 2.6, mood);
-  magnetSpot.intensity = S.wallBlend * 28;
+  magnetSpot.intensity = S.wallBlend * lerp(5, 28, S.magLit);
+  // 冰箱主要靠環境反光照亮：磁吸飛過去時一起收暗，貼上後回到全亮
+  const magK = lerp(0.22, 1, S.magLit);
+  fridgePaintMat.envMapIntensity = 1.6 * magK;
+  fridgeHandleMat.envMapIntensity = 1.25 * magK;
+  entryWallMat.envMapIntensity = magK;
+  if (S.magLit < 1) { const dk = lerp(1, magK, S.wallBlend); windowRectLight.intensity *= dk; windowKeyLight.intensity *= dk; rimLight.intensity *= dk; hemiLight.intensity *= dk; scene.environmentIntensity *= dk; }
 
   wallEnvGroup.visible = S.wallBlend > 0.02;
   if (wallEnvGroup.visible) {
@@ -3458,34 +3787,36 @@ function renderFrame(time) {
     // 定位光框已關閉（真實磁鐵不會發光框），不再每格打開
 
     // 2. 磁吸貼合瞬間的柔邊金屬衝擊光波（全羽化漸層，無任何多邊形硬邊！）
-    const sp = S.snapPulse;
+    const sp = S.snapFx;  // 光框與光波只跟著「啪」那一下（燈光映在門上的光暈另外由 snapPulse 持續）
+    for (const m of [snapHaloW, snapHaloB]) m.visible = sp > 0.01;
+    snapRingW.visible = snapRingB.visible = false;
     const waveScale = 0.72 + (1 - sp) * 1.15;
 
     snapRingW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.018);
     snapRingW.scale.setScalar(S.wScale * (1.02 + (1 - sp) * 0.18));
-    snapRingW.material.opacity = sp * 0.78 * S.wallBlend;
+    snapRingW.material.opacity = 0; // 圈線看起來廉價，只留柔光
     snapRingW.material.color.copy(tmpColorW);
 
     snapHaloW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.014);
     snapHaloW.scale.setScalar(S.wScale * waveScale);
-    snapHaloW.material.opacity = sp * 0.52 * S.wallBlend;
+    snapHaloW.material.opacity = sp * 0.75 * S.wallBlend;
     snapHaloW.material.color.copy(tmpColorW);
 
     snapRingB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.018);
     snapRingB.scale.setScalar(S.bScale * (1.02 + (1 - sp) * 0.18));
-    snapRingB.material.opacity = sp * 0.78 * S.wallBlend;
+    snapRingB.material.opacity = 0;
     snapRingB.material.color.copy(tmpColorB);
 
     snapHaloB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.014);
     snapHaloB.scale.setScalar(S.bScale * waveScale);
-    snapHaloB.material.opacity = sp * 0.52 * S.wallBlend;
+    snapHaloB.material.opacity = sp * 0.75 * S.wallBlend;
     snapHaloB.material.color.copy(tmpColorB);
   }
 
   sampleTempColor(S.tempW, tmpColorW, tmpEmisW);
   sampleTempColor(S.tempB, tmpColorB, tmpEmisB);
-  const gW = whiteLamp.shown ? S.brightW * S.introMulW : 0;
-  const gB = blackLamp.shown ? S.brightB * S.introMulB : 0;
+  const gW = whiteLamp.shown ? lampLevel(S.brightW) * S.introMulW : 0;
+  const gB = blackLamp.shown ? lampLevel(S.brightB) * S.introMulB : 0;
   const maxGlow = Math.max(gW, gB);
 
   applyLampLight(whiteLamp, gW, tmpColorW, tmpEmisW, time, S.activeLamp === 'white');
@@ -3513,6 +3844,10 @@ function renderFrame(time) {
   // 實拍鏡頭柔和微光暈（深夜辦公桌自然光暈更明顯飽滿！）
   // 鏡頭光暈：半徑放大、強度隨亮度與房間暗度提升，讓發光在暗處有空氣感而非只是亮塊
   bloomPass.strength = 0.02 + maxGlow * lerp(0.11, 0.15, mood); // 光暈太強會把白底燈箱的黑字洗成灰色，保持輕柔
+  bloomPass.strength += S.kick * 0.22; // 貼上瞬間亮一下
+  // 開燈那一下：光暈短暫擴散（開頭點亮時、第一章輕點開燈時）
+  const introFlash = Math.max(0, Math.sin(Math.PI * clamp01((S.introMulW - 0.25) / 0.75))) * (S.introMulW < 0.999 ? 1 : 0);
+  bloomPass.strength += (S.flash + introFlash * 0.6) * 0.2;
   detailKeyLight.intensity = S.detailLight * 1.75;
   detailKeyLight.position.x = -2.8 + Math.sin(time * 0.9) * 1.4;
 
@@ -3539,6 +3874,7 @@ function renderFrame(time) {
   if (dimBarFillEl && lastDimPct !== dimPct) { lastDimPct = dimPct; dimBarFillEl.style.height = `${dimPct}%`; }
 
   composer.render();
+  if (!document.body.classList.contains('gl-ready')) document.body.classList.add('gl-ready'); // 第一張 3D 畫面出來了，蓋掉載入用的靜態圖
   updateHandOverlay();
 }
 

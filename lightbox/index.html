@@ -9,7 +9,7 @@
   <link rel="preload" as="image" href="./assets/emissive_white.webp?v=17" />
   <link rel="preload" as="image" href="./assets/emissive_black.webp?v=17" />
   <link rel="preload" as="image" href="./assets/hand_girl.webp?v=2" />
-  <link rel="stylesheet" href="./style.css?v=39" />
+  <link rel="stylesheet" href="./style.css?v=42" />
   <script type="importmap">
     {
       "imports": {
@@ -18,8 +18,8 @@
       }
     }
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 </head>
 <body>
   <!-- 極簡頂部導覽列（SHOPLINE 內嵌模式 ?embed=1 自動隱藏） -->
@@ -120,7 +120,8 @@
     <!-- 07. 親手試玩 -->
     <section class="panel panel-top" id="p-play">
       <h2 class="sec-title">換你玩玩看。</h2>
-      <p class="play-hint"><span>點一下・換色／關燈</span><span>按住・調亮暗</span></p>
+      <p class="play-hint"><span>點一下・換色／關燈</span><span>按住・調亮暗</span><span>左右滑・轉看側面</span></p>
+      <a class="buy-btn" id="buyBtn" target="_top" rel="noopener" hidden>立即選購</a>
     </section>
 
     <!-- SHOPLINE 內嵌專用章節切換與輪播列（僅 ?embed=1 模式顯示） -->
@@ -191,6 +192,6 @@
   <!-- 滾動驅動軌道（1250vh 絲滑一鏡到底；?embed=1 時自動停用以避免 SHOPLINE iframe 捲動衝突） -->
   <div id="scroll-track"></div>
 
-  <script type="module" src="./main.js?v=103"></script>
+  <script type="module" src="./main.js?v=196"></script>
 </body>
 </html>

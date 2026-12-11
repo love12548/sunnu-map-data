@@ -380,6 +380,11 @@ body.mood-dark .vignette {
   font-weight: 600;
   letter-spacing: 0.08em;
 }
+@media (max-width: 820px) {
+  /* 手機上提示字放大，一眼看得清楚 */
+  .play-hint { gap: 8px; }
+  .play-hint span { font-size: 15px; padding: 7px 14px; }
+}
 /* 最後一幕長按時不要選到文字、不要跳出系統選單 */
 body.play-ready {
   -webkit-user-select: none;
@@ -980,4 +985,32 @@ body.embed-mode .control-dock.visible {
     padding: 8px 3px;
     min-width: 29px;
   }
+}
+
+/* 載入時先顯示靜態畫面，第一張 3D 畫面出來再淡入 */
+.stage-fixed { background: var(--bg) url("./assets/poster_d.webp?v=1") center / cover no-repeat; }
+@media (max-width: 820px) { .stage-fixed { background-image: url("./assets/poster_m.webp?v=1"); } }
+#webgl { opacity: 0; transition: opacity 0.8s ease; }
+body.gl-ready #webgl { opacity: 1; }
+
+/* 結尾「立即選購」按鈕（嵌入網址帶 buy= 才出現） */
+.buy-btn {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 10px 26px;
+  border-radius: 999px;
+  background: rgb(var(--glow-rgb));
+  color: #1a1410;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  pointer-events: auto;
+  box-shadow: 0 6px 22px rgba(var(--glow-rgb), 0.35);
+}
+.buy-btn[hidden] { display: none; }
+/* 電腦版：按鈕跟提示排在同一行（放下一行會蓋到黑款燈頂） */
+@media (min-width: 821px) {
+  #p-play .play-hint { display: inline-flex; vertical-align: middle; }
+  .buy-btn { margin: 12px 0 0 12px; padding: 6px 20px; font-size: 14px; vertical-align: middle; }
 }
