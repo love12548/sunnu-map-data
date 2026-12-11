@@ -380,6 +380,11 @@ body.mood-dark .vignette {
   font-weight: 600;
   letter-spacing: 0.08em;
 }
+@media (max-width: 820px) {
+  /* 手機上提示字放大，一眼看得清楚 */
+  .play-hint { gap: 8px; }
+  .play-hint span { font-size: 15px; padding: 7px 14px; }
+}
 /* 最後一幕長按時不要選到文字、不要跳出系統選單 */
 body.play-ready {
   -webkit-user-select: none;

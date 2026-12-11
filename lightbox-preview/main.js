@@ -853,6 +853,21 @@ function makeSoftBloomWaveTex() {
   return whiteGlowTex(c);
 }
 
+function makeSoftBlobTex() {
+  // 貼上瞬間的柔光：中間亮、往外慢慢淡掉，沒有任何圈線
+  const s = 256;
+  const c = document.createElement('canvas'); c.width = s; c.height = s;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  grd.addColorStop(0.0, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(0.35, 'rgba(255,255,255,0.3)');
+  grd.addColorStop(0.7, 'rgba(255,255,255,0.08)');
+  grd.addColorStop(1.0, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, s, s);
+  return whiteGlowTex(c);
+}
+
 function makeHandNoteTex({ w = 256, h = 336, bg = '#f5efe2', ink = 'rgba(78, 64, 54, 0.85)', rows = [70, 118, 166, 214, 262], lens = [0.62, 0.48, 0.7, 0.4, 0.55], heart = true, seed = 611 } = {}) {
   // 手寫便條：只畫鉛筆筆跡、不放真的文字（任何裝置字型都一樣，不會變成方塊）
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -972,7 +987,7 @@ function makeMonitorScreenTex() {
 const monitorScreenTex = makeMonitorScreenTex();
 
 const softRectGlowTex = makeSoftRectGlowTex();
-const softBloomWaveTex = makeSoftBloomWaveTex();
+const softBloomWaveTex = makeSoftBlobTex();
 
 const deskMatPBR = makeDeskMatPBR();
 
@@ -2285,6 +2300,9 @@ const S = {
   pulse: 0,
 
   wallBlend: 0,
+  kick: 0, // 貼上那一下的鏡頭輕震
+  landGlow: 1, // 落到桌角時桌面暖光從燈腳下擴散（1 = 全亮）
+  monHide: 0, // 飛回桌角時藏起電腦螢幕（不然會有一大塊黑色滑過）
   magLit: 1, // 冰箱照明：1 = 全亮；磁吸一幕飛過去時先暗，貼上後全亮
   followB: 0,    // 一鏡到底跟拍：1 = 鏡頭看的點鎖在燈上
   followPair: 0, // 0 = 跟黑燈，1 = 跟兩盞燈中間
@@ -2462,14 +2480,15 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   lamp.faceLight.color.copy(col);
   lamp.faceLight.intensity = g * (isWhite ? 1.5 : 1.1);
   // 正面投射光：只照燈前方，物品有影子；燈貼在冰箱上時朝向鏡頭、照不到東西，關掉省效能
-  const spotOn = g * (1 - S.wallBlend);
+  const spotOn = g * (1 - S.wallBlend) * S.landGlow;
   lamp.faceSpot.color.copy(col);
   drawSpotMap(lamp.faceSpot, lamp.frontMat.userData.uLed.value, lamp.frontMat.userData.uNeutral.value);
   lamp.faceSpot.intensity = spotOn * (isWhite ? 8.0 : 6.2) * 1.15;
   lamp.faceSpot.shadow.autoUpdate = spotOn > 0.01 && lamp.shown;
   // 四周漏光只照燈旁邊一點點（越遠越暗）；貼上冰箱時關閉
   lamp.lampLight.color.copy(col);
-  lamp.lampLight.intensity = g * (isWhite ? 1.7 : 1.35) * (1 - S.wallBlend);
+  lamp.lampLight.intensity = g * (isWhite ? 1.7 : 1.35) * (1 - S.wallBlend) * S.landGlow;
+  lamp.lampLight.distance = 3.2 * lerp(0.45, 1, S.landGlow);
 
   // 實木桌接觸陰影（抬離桌面或轉場門框時自然淡出）
   const onDesk = Math.max(0, 1 - S.wallBlend * 1.4) * Math.max(0, 1 - lamp.root.position.y * 2.4);
@@ -2904,21 +2923,29 @@ function buildMasterTimeline() {
     .to(S, { magLit: 0.12, brightW: 0.42, brightB: 0.42, duration: 1.4, ease: 'sine.inOut' }, 83.8)
     .to(S, { magLit: 0.45, brightW: 0.74, brightB: 0.74, duration: 2.3, ease: 'sine.in' }, 85.2)
     .to(S, { magLit: 1, duration: 1.5, ease: 'power2.out' }, 87.5)
-    .to(S, { brightW: 0.98, brightB: 0.98, duration: 0.7, ease: 'power2.out' }, 87.5)
+    .to(S, { brightW: 0.98, brightB: 0.98, duration: 0.7, ease: 'power2.out' }, 87.62)
     // 階段 2：磁吸瞬吸貼合冰箱門（俐落吸附＋柔邊衝擊光波！）
     .to(S, {
       wZ: 0, wRotY: 0, wRotX: 0,
       bZ: 0, bRotY: 0, bRotX: 0,
       snapPulse: 1, snapFx: 1,
       camR: mob ? 8.1 : 6.32,
-      duration: 0.78, ease: 'power4.in'
+      duration: 0.78, ease: 'expo.in'
     }, 86.75)
+    // 「啪」貼上：鏡頭輕震一下，燈瞬間亮一下再回穩
+    .fromTo(S, { kick: 1 }, { kick: 0, duration: 0.55, ease: 'power2.out', immediateRender: false }, 87.53)
+    .to(S, { brightW: 1.0, brightB: 1.0, duration: 0.08, ease: 'none' }, 87.53)
     // 吸住後燈光持續映在冰箱門上（不再退回幾乎看不見）
     .to(S, { snapPulse: 0.78, snapFx: 0, camR: mob ? 8.26 : 6.46, duration: 1.65, ease: 'power2.out' }, 87.55)
     // 階段 3：穩固貼合後緩慢電影環繞，完整呈現防盜鐵大門、電子鎖、貓眼與雙燈箱！
-    .to(S, { camAz: -0.12, camR: mob ? 7.95 : 6.08, duration: 4.2, ease: 'sine.inOut' }, 88.4);
+    .to(S, { camAz: -0.12, camR: mob ? 7.95 : 6.08, duration: 4.2, ease: 'sine.inOut' }, 88.4)
+    // 吸住後兩盞輪流輕輕呼吸一下，畫面不會停住
+    .to(S, { brightW: 0.82, duration: 0.8, ease: 'sine.inOut' }, 89.2)
+    .to(S, { brightW: 0.98, duration: 0.9, ease: 'sine.inOut' }, 90.0)
+    .to(S, { brightB: 0.82, duration: 0.8, ease: 'sine.inOut' }, 90.5)
+    .to(S, { brightB: 0.98, duration: 0.9, ease: 'sine.inOut' }, 91.3);
 
-  hide('#p-magnet', 93.2, 1.8);
+  hide('#p-magnet', 92.4, 0.8); // 燈一拿下來文字就淡出
 
   // ── 07. 最後深夜辦公桌情境 × 自由互動體驗台（真實比例置於桌邊，暖黃光點亮靜謐辦公室！） ──
   // 一鏡到底：兩盞燈從冰箱上拿下來，鏡頭鎖住兩盞燈中間一起飛回桌角；
@@ -2942,7 +2969,12 @@ function buildMasterTimeline() {
     .to(S, { lookX: PLAY_CAM.x(mob), lookY: PLAY_CAM.ly(mob), lookZ: PLAY_CAM.z, duration: arriveT - flyT, ease: 'sine.inOut' }, flyT)
     .to(S, { dofPull: 0, duration: 1.4, ease: 'sine.inOut' }, arriveT - 0.8)
     .to(S, { followB: 0, camR: PLAY_CAM.r(mob), duration: 2.4, ease: 'sine.inOut' }, arriveT - 0.6);
+  tl.set(S, { monHide: 1, landGlow: 0.2 }, flyT)
+    // 落地：桌面暖光從燈腳下往外擴散，像燈把整張桌子點亮
+    .to(S, { landGlow: 1, duration: 1.9, ease: 'power2.out' }, arriveT - 0.45);
   show('#p-play', 97.6, 2.0);
+  // 兩個操作提示一個接一個淡入
+  tl.fromTo('.play-hint span', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.4, ease: 'power2.out' }, 98.5);
   // 100 之後時間軸停住（最後一幕不開放操控），只剩鏡頭和燈光微微呼吸；往上滑就倒退
 
   tl.set({}, {}, 100);
@@ -3641,6 +3673,10 @@ function renderFrame(time) {
     effY,
     lkZ + effR * Math.cos(effAz)
   );
+  if (S.kick > 0.001) { // 貼上冰箱那一下的輕震（越來越小）
+    camera.position.y += Math.sin(time * 48) * S.kick * 0.022;
+    camera.position.x += Math.sin(time * 37 + 1) * S.kick * 0.012;
+  }
   camera.lookAt(lkX, lkY, lkZ);
   dofPass.comp.material.uniforms.uFocus.value = Math.hypot(camera.position.x - lkX, camera.position.y - lkY, camera.position.z - lkZ);
 
@@ -3686,6 +3722,7 @@ function renderFrame(time) {
   dofPass.comp.material.uniforms.uDof.value = S.dofPull;
 
   deskEnvGroup.visible = S.wallBlend < 0.96;
+  monitorGroup.visible = S.monHide < 0.5;
   deskEnvGroup.position.y = -S.wallBlend * 3.8;
   wallWashSpot.intensity = (1 - S.wallBlend) * lerp(10.5, 2.6, mood);
   magnetSpot.intensity = S.wallBlend * lerp(5, 28, S.magLit);
@@ -3708,27 +3745,28 @@ function renderFrame(time) {
 
     // 2. 磁吸貼合瞬間的柔邊金屬衝擊光波（全羽化漸層，無任何多邊形硬邊！）
     const sp = S.snapFx;  // 光框與光波只跟著「啪」那一下（燈光映在門上的光暈另外由 snapPulse 持續）
-    for (const m of [snapRingW, snapRingB, snapHaloW, snapHaloB]) m.visible = sp > 0.01;
+    for (const m of [snapHaloW, snapHaloB]) m.visible = sp > 0.01;
+    snapRingW.visible = snapRingB.visible = false;
     const waveScale = 0.72 + (1 - sp) * 1.15;
 
     snapRingW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.018);
     snapRingW.scale.setScalar(S.wScale * (1.02 + (1 - sp) * 0.18));
-    snapRingW.material.opacity = sp * 0.78 * S.wallBlend;
+    snapRingW.material.opacity = 0; // 圈線看起來廉價，只留柔光
     snapRingW.material.color.copy(tmpColorW);
 
     snapHaloW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.014);
     snapHaloW.scale.setScalar(S.wScale * waveScale);
-    snapHaloW.material.opacity = sp * 0.52 * S.wallBlend;
+    snapHaloW.material.opacity = sp * 0.75 * S.wallBlend;
     snapHaloW.material.color.copy(tmpColorW);
 
     snapRingB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.018);
     snapRingB.scale.setScalar(S.bScale * (1.02 + (1 - sp) * 0.18));
-    snapRingB.material.opacity = sp * 0.78 * S.wallBlend;
+    snapRingB.material.opacity = 0;
     snapRingB.material.color.copy(tmpColorB);
 
     snapHaloB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.014);
     snapHaloB.scale.setScalar(S.bScale * waveScale);
-    snapHaloB.material.opacity = sp * 0.52 * S.wallBlend;
+    snapHaloB.material.opacity = sp * 0.75 * S.wallBlend;
     snapHaloB.material.color.copy(tmpColorB);
   }
 
@@ -3763,6 +3801,7 @@ function renderFrame(time) {
   // 實拍鏡頭柔和微光暈（深夜辦公桌自然光暈更明顯飽滿！）
   // 鏡頭光暈：半徑放大、強度隨亮度與房間暗度提升，讓發光在暗處有空氣感而非只是亮塊
   bloomPass.strength = 0.02 + maxGlow * lerp(0.11, 0.15, mood); // 光暈太強會把白底燈箱的黑字洗成灰色，保持輕柔
+  bloomPass.strength += S.kick * 0.22; // 貼上瞬間亮一下
   detailKeyLight.intensity = S.detailLight * 1.75;
   detailKeyLight.position.x = -2.8 + Math.sin(time * 0.9) * 1.4;
 
