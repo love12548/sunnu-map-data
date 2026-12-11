@@ -3448,7 +3448,17 @@ function playHeroIgnitionIntro() {
     if (intro.scrolled || intro.auto > 0) return;
     intro.timer = setTimeout(() => {
       if (intro.scrolled) return;
-      gsap.to(intro, { auto: 1, duration: 2.6, ease: 'power2.inOut' });
+      // 5 秒都沒滑：從頭自動播放整段（客人一滑／一按就停，交給既有的接手邏輯）
+      userEngaged = true;
+      autoSuppressed = false;
+      lastUserInput = performance.now();
+      if (IS_EMBED) {
+        setEmbedPlaying(true);
+      } else {
+        autoReelActive = true;
+        if (btnAutoReel) btnAutoReel.classList.add('playing');
+        if (autoReelText) autoReelText.textContent = '暫停演示';
+      }
     }, 5000);
   };
   // 在 SHOPLINE 裡是 iframe：要等這一區真的出現在客人螢幕上才開始數 5 秒
