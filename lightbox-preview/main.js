@@ -210,7 +210,8 @@ const gradePass = new ShaderPass({
     uTime: { value: 0 },
     uVignette: { value: 0.26 },
     uContrast: { value: 0.12 },
-    uGrain: { value: 0.022 }
+    uGrain: { value: 0.022 },
+    uFade: { value: 0 }
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -222,6 +223,7 @@ const gradePass = new ShaderPass({
     uniform float uVignette;
     uniform float uContrast;
     uniform float uGrain;
+    uniform float uFade;
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
@@ -239,7 +241,7 @@ const gradePass = new ShaderPass({
       c += (hash(vUv * 1024.0 + fract(uTime) * 61.0) - 0.5) * (1.5 / 255.0);
       float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c += (hash(vUv * 1931.0 + fract(uTime * 1.37) * 97.0) - 0.5) * uGrain * (1.0 - 0.7 * lg);
-      gl_FragColor = vec4(c, 1.0);
+      gl_FragColor = vec4(c * (1.0 - uFade), 1.0);
     }
   `
 });
@@ -2269,6 +2271,8 @@ const S = {
   pulse: 0,
 
   wallBlend: 0,
+  camPull: 0, // 螢幕前→桌角：鏡頭往後拉開再推近的「弧線」份量（0..1）
+  fade: 0,    // 磁吸→收尾：整個畫面關燈變黑（0..1）
   roomMood: 0, // 0 = 孫女奶白日光建築攝影棚, 1 = 沉靜暖暮點燈/調光展示
   snapPulse: 0,
   snapFx: 0,
@@ -2812,28 +2816,35 @@ function buildMasterTimeline() {
 
   // ── 04. 下班後的辦公桌一角：兩盞燈放在桌角（盆栽、書、筆筒、便利貼旁），不擋螢幕和鍵盤 ──
   show('#p-desk', 56.5, 2.1);
-  // 白燈先放到桌角正上方（鏡頭還在黑燈特寫，看不到），再跟著鏡頭輕輕放下
-  tl.set(S, { wX: CORNER.white[0], wY: 0.9, wZ: CORNER.white[2], wRotY: -0.1, wRotX: 0, wScale: REAL }, 55.95);
+  // 白燈先暗著放在桌角（鏡頭還在黑燈特寫，看不到），等鏡頭到了才「啪」一聲點亮
+  tl.set(S, { wX: CORNER.white[0], wY: CORNER.white[1], wZ: CORNER.white[2], wRotY: -0.1, wRotX: 0, wScale: REAL, brightW: 0 }, 55.95);
+  // 黑燈落到書上的時間：手機畫面窄、鏡頭轉得慢，燈也放慢跟著鏡頭
+  const landT = mob ? 61.6 : 60.4;
+  // 一鏡到底：鏡頭一路滑到桌角，中途不停；camPull 讓它順著弧線先拉開半個桌面再推近
   tl.to(S, {
-    // 先拉出半個桌面（看得到螢幕右半邊），交代這是辦公桌的角落
-    camAz: mob ? 0.0 : -0.3, camY: mob ? 3.1 : 2.75, camR: mob ? 13.6 : 9.6,
-    lookX: mob ? 5.42 : 4.6, lookY: mob ? 1.05 : 0.95, lookZ: mob ? -4.2 : -3.8,
-    wallBlend: 0, roomMood: 0.88, snapPulse: 0, detailLight: 0,
-    wX: CORNER.white[0], wY: CORNER.white[1], wRotY: -0.1, wRotX: 0, wScale: REAL,
-    bX: CORNER.black[0], bRotY: 0.14, bRotX: 0, bScale: REAL,
-    brightW: 1.0, brightB: 1.0, tempW: 2.0, tempB: 2.0,
-    duration: 4.0, ease: E
+    camAz: mob ? 0.04 : -0.1, camY: mob ? 2.6 : 2.2, camR: mob ? 10.8 : 6.6, lookY: mob ? 1.0 : 0.74,
+    duration: 9.0, ease: 'sine.inOut'
   }, 56.0)
-    // 黑燈像被拿起來、再放到書上（先往右再往後，不會穿過螢幕）
-    .to(S, { bZ: CORNER.black[2], duration: 4.0, ease: 'power2.in' }, 56.0)
-    .to(S, { bY: 0.75, duration: 2.0, ease: 'sine.out' }, 56.0)
-    .to(S, { bY: CORNER.black[1], duration: 2.0, ease: 'sine.inOut' }, 58.0)
-    // 再慢慢推近桌角
+    .to(S, { lookX: mob ? 5.45 : 5.22, lookZ: -4.28, duration: mob ? 7.6 : 5.0, ease: 'sine.inOut' }, 56.0)
+    .to(S, { camPull: 1, duration: 4.4, ease: 'sine.inOut' }, 56.0)
+    .to(S, { camPull: 0, duration: 4.6, ease: 'sine.inOut' }, 60.4)
+    // 房間的光跟著鏡頭慢慢變，不會一到角落突然變亮
     .to(S, {
-      camAz: mob ? 0.04 : -0.1, camY: mob ? 2.6 : 2.2, camR: mob ? 10.8 : 6.6,
-      lookX: mob ? 5.45 : 5.22, lookY: mob ? 1.0 : 0.74, lookZ: -4.28,
-      duration: 4.8, ease: 'sine.inOut'
-    }, 60.2);
+      wallBlend: 0, roomMood: 0.88, snapPulse: 0, detailLight: 0,
+      bRotY: 0.14, bRotX: 0, bScale: REAL,
+      brightB: 1.0, tempW: 2.0, tempB: 2.0,
+      duration: 6.0, ease: 'sine.inOut'
+    }, 56.0)
+    // 黑燈像被拿起來、再輕輕放到書上（先往右再往後，不會穿過螢幕；落地前減速）
+    .to(S, { bX: CORNER.black[0], duration: landT - 56.0, ease: 'sine.inOut' }, 56.0)
+    .to(S, { bZ: CORNER.black[2], duration: landT - 57.0, ease: 'power2.inOut' }, 57.0)
+    .to(S, { bY: 0.75, duration: (landT - 56.0) * 0.48, ease: 'sine.out' }, 56.0)
+    .to(S, { bY: CORNER.black[1], duration: (landT - 56.0) * 0.52, ease: 'sine.inOut' }, 56.0 + (landT - 56.0) * 0.48)
+    // 落地輕輕彈一下
+    .to(S, { bY: CORNER.black[1] + 0.012, duration: 0.18, ease: 'power2.out' }, landT)
+    .to(S, { bY: CORNER.black[1], duration: 0.3, ease: 'power2.in' }, landT + 0.18)
+    // 鏡頭到了，白燈點亮
+    .to(S, { brightW: 1.0, duration: 0.45, ease: 'power1.out' }, landT + 1.2);
 
   hide('#p-desk', 64.8, 1.9);
 
@@ -2886,23 +2897,30 @@ function buildMasterTimeline() {
     // 吸住後燈光持續映在冰箱門上（不再退回幾乎看不見）
     .to(S, { snapPulse: 0.78, snapFx: 0, camR: mob ? 8.26 : 6.46, duration: 1.65, ease: 'power2.out' }, 87.55)
     // 階段 3：穩固貼合後緩慢電影環繞，完整呈現防盜鐵大門、電子鎖、貓眼與雙燈箱！
-    .to(S, { camAz: -0.14, camR: mob ? 8.05 : 6.18, duration: 4.5, ease: 'sine.inOut' }, 88.4);
+    .to(S, { camAz: -0.08, camR: mob ? 7.9 : 6.02, duration: 5.6, ease: 'sine.inOut' }, 88.4)
+    // 關燈轉場：燈光閃一下 → 燈熄、整個畫面暗到全黑
+    .to(S, { snapPulse: 1, brightW: 1, brightB: 1, duration: 0.22, ease: 'power2.out' }, 93.3)
+    .to(S, { snapPulse: 0, brightW: 0, brightB: 0, duration: 0.55, ease: 'power2.in' }, 93.6)
+    .to(S, { fade: 1, duration: 1.1, ease: 'power2.in' }, 93.7);
 
   hide('#p-magnet', 93.2, 1.8);
 
   // ── 07. 最後深夜辦公桌情境 × 自由互動體驗台（真實比例置於桌邊，暖黃光點亮靜謐辦公室！） ──
-  show('#p-play', 95.5, 2.0);
-  tl.to(S, {
+  // 全黑時換到桌角（燈先關著），畫面亮回來後兩盞燈依序點亮，鏡頭慢慢推近
+  tl.set(S, {
     wallBlend: 0, roomMood: 0.86, snapPulse: 0, snapFx: 0, detailLight: 0,
-    camAz: PLAY_CAM.az(mob), camY: PLAY_CAM.y(mob), camR: PLAY_CAM.r(mob), lookX: PLAY_CAM.x(mob), lookY: PLAY_CAM.ly(mob), lookZ: PLAY_CAM.z,
-    wX: CORNER.white[0], wY: CORNER.white[1], wRotY: -0.1, wRotX: 0, wScale: REAL,
-    bX: CORNER.black[0], bY: CORNER.black[1], bRotY: 0.14, bRotX: 0, bScale: REAL,
-    brightW: 1.0, brightB: 1.0, tempW: 2.0, tempB: 2.0,
-    duration: 3.4, ease: E
-  }, 95.2)
-    // 從冰箱回到桌角：先往右、再往後放，不穿過螢幕
-    .to(S, { wZ: CORNER.white[2], bZ: CORNER.black[2], duration: 3.4, ease: 'power2.in' }, 95.2);
-  // 98.6 之後畫面完全停住（最後一幕不開放操控），往上滑就倒退
+    camAz: PLAY_CAM.az(mob) + 0.1, camY: PLAY_CAM.y(mob) + 0.15, camR: PLAY_CAM.r(mob) * 1.12,
+    lookX: PLAY_CAM.x(mob), lookY: PLAY_CAM.ly(mob), lookZ: PLAY_CAM.z,
+    wX: CORNER.white[0], wY: CORNER.white[1], wZ: CORNER.white[2], wRotY: -0.1, wRotX: 0, wScale: REAL,
+    bX: CORNER.black[0], bY: CORNER.black[1], bZ: CORNER.black[2], bRotY: 0.14, bRotX: 0, bScale: REAL,
+    brightW: 0, brightB: 0, tempW: 2.0, tempB: 2.0
+  }, 94.9);
+  tl.to(S, { fade: 0, duration: 1.4, ease: 'power2.out' }, 95.0)
+    .to(S, { camAz: PLAY_CAM.az(mob), camY: PLAY_CAM.y(mob), camR: PLAY_CAM.r(mob), duration: 5.0, ease: 'sine.out' }, 95.0)
+    .to(S, { brightB: 1.0, duration: 0.4, ease: 'power1.out' }, 95.6)
+    .to(S, { brightW: 1.0, duration: 0.4, ease: 'power1.out' }, 96.3);
+  show('#p-play', 96.6, 2.0);
+  // 100 之後時間軸停住（最後一幕不開放操控），只剩鏡頭和燈光微微呼吸；往上滑就倒退
 
   tl.set({}, {}, 100);
   masterTL = tl;
@@ -3571,21 +3589,30 @@ function renderFrame(time) {
 
   updatePlay(dt);
   updateIntroLight();
+  // 收尾停住後：鏡頭和燈光微微呼吸，畫面不會死掉
+  const endK = masterTL && !S.playground ? smooth01((masterTL.time() - 98.6) / 1.4) : 0;
+  if (endK > 0) {
+    const br = 1 - endK * 0.06 * (0.5 + 0.5 * Math.sin(time * 1.3));
+    S.introMulW *= br;
+    S.introMulB *= br;
+  }
 
   // 微幅電影滑鼠視差平滑跟隨
   S.mouseAz += (S.targetMouseAz - S.mouseAz) * 0.05;
   S.mouseY += (S.targetMouseY - S.mouseY) * 0.05;
   const useParallax = !S.playground && S.handOpacity < 0.05;
-  const effAz = S.camAz + (useParallax ? S.mouseAz : 0);
-  const effY = S.camY + (useParallax ? S.mouseY * Math.min(1, S.camR / 11.4) : 0); // 視差幅度跟鏡頭距離成正比
-  const effR = S.camR + S.introCamZ;
+  const pull = S.camPull;
+  const mobView = isMobile();
+  const effAz = S.camAz + (useParallax ? S.mouseAz : 0) + pull * (mobView ? -0.08 : -0.12) + endK * 0.035 * Math.sin(time * 0.22);
+  const effY = S.camY + (useParallax ? S.mouseY * Math.min(1, S.camR / 11.4) : 0) + pull * (mobView ? 0.3 : 0.5); // 視差幅度跟鏡頭距離成正比
+  const effR = S.camR + S.introCamZ + pull * (mobView ? 2.0 : 3.4) - endK * 0.18 * (0.5 - 0.5 * Math.cos(time * 0.16));
 
   camera.position.set(
     S.lookX + effR * Math.sin(effAz),
     effY,
     S.lookZ + effR * Math.cos(effAz)
   );
-  camera.lookAt(S.lookX, S.lookY, S.lookZ);
+  camera.lookAt(S.lookX, S.lookY + pull * (mobView ? 0.18 : 0.23), S.lookZ);
   dofPass.comp.material.uniforms.uFocus.value = Math.hypot(camera.position.x - S.lookX, camera.position.y - S.lookY, camera.position.z - S.lookZ);
 
   S.dragRotY += (S.targetDragY - S.dragRotY) * 0.09;
@@ -3627,6 +3654,7 @@ function renderFrame(time) {
   deskMat.color.setRGB(lerp(0.56, 0.44, mood), lerp(0.53, 0.41, mood), lerp(0.5, 0.38, mood));
   slatMat.color.setRGB(lerp(0.2, 0.12, mood), lerp(0.16, 0.1, mood), lerp(0.122, 0.08, mood));
   gradePass.uniforms.uTime.value = time;
+  gradePass.uniforms.uFade.value = S.fade;
 
   deskEnvGroup.visible = S.wallBlend < 0.96;
   deskEnvGroup.position.y = -S.wallBlend * 3.8;
