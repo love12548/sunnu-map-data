@@ -2890,7 +2890,7 @@ function buildMasterTimeline() {
     wallBlend: 1, roomMood: MAGNET_MOOD, detailLight: 0, snapPulse: 0, snapFx: 0,
     wX: mob ? MAG_MOB.x : 0.64, wY: mob ? MAG_MOB.wY : 0.27, wZ: mob ? 0.7 : 0.61, wRotY: 0.34, wRotX: 0.06, wScale: REAL,
     bX: mob ? MAG_MOB.x : 1.33, bY: mob ? MAG_MOB.bY : 0.15, bZ: mob ? 0.78 : 0.67, bRotY: 0.24, bRotX: 0.06, bScale: REAL,
-    brightW: 0.98, brightB: 0.98, tempW: 2.0, tempB: 0.0,
+    brightW: 0.98, brightB: 0.98, tempW: 0.0, tempB: 0.0, // 磁吸：兩盞都用冷白光，畫面顏色統一
     camAz: -0.42, camY: mob ? 1.62 : 0.97, camR: mob ? 8.35 : 6.56, lookX: mob ? 0.02 : 0.35, lookY: mob ? 1.5 : 0.94, lookZ: 0,
     duration: 2.8, ease: 'power2.out'
   }, 83.8)
