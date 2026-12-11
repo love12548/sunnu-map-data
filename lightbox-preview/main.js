@@ -1,3 +1,4 @@
+import { makeBus, playVoice, makeHoldTone } from './sfx.js?v=1';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -3487,6 +3488,7 @@ function endPlayPress(e) {
     gsap.fromTo(S, { pressY: -0.03 }, { pressY: 0, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
     triggerRipple();
     sfxPlay('tick');
+    if (cur === 3 && next !== 3) sfxPlay('on'); // 從關燈點回亮燈
     showPlayBadge(play.lamps[0], TEMP_NAMES[next], 1200);
   }
   play.down = null;
@@ -3500,40 +3502,27 @@ window.addEventListener('contextmenu', (e) => { if (play.ready) e.preventDefault
 // ---------------------------------------------------------------------------
 // 聲音（預設關閉，按右上角喇叭才打開）：全部用 Web Audio 即時合成，不用下載音檔
 // ---------------------------------------------------------------------------
-const sfx = { ctx: null, on: false, lastT: 0 };
+const sfx = { ctx: null, bus: null, hold: null, on: false, lastT: 0 };
 function sfxPlay(kind) {
   if (!sfx.on || !sfx.ctx) return;
-  const ac = sfx.ctx, t0 = ac.currentTime;
-  const tone = (type, f0, f1, dur, vol, delay = 0) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f0, t0 + delay);
-    o.frequency.exponentialRampToValueAtTime(f1, t0 + delay + dur);
-    g.gain.setValueAtTime(0.0001, t0 + delay);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + delay + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
-    o.connect(g).connect(ac.destination);
-    o.start(t0 + delay); o.stop(t0 + delay + dur + 0.02);
-  };
-  const click = (freq, dur, vol) => {
-    const n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
-    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
-    bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.2; g.gain.value = vol;
-    src.buffer = buf; src.connect(bp).connect(g).connect(ac.destination); src.start(t0);
-  };
-  if (kind === 'tick') { click(3200, 0.03, 0.5); tone('sine', 1900, 1500, 0.05, 0.05); }        // 輕點觸控
-  else if (kind === 'on') { tone('triangle', 660, 990, 0.35, 0.05, 0.02); }                       // 燈亮起
-  else if (kind === 'snap') { click(1800, 0.05, 0.9); tone('sine', 150, 55, 0.2, 0.35); }         // 磁鐵「啪」
-  else if (kind === 'land') { tone('sine', 120, 70, 0.22, 0.16); click(900, 0.04, 0.25); }        // 放到桌上
+  playVoice(sfx.ctx, sfx.bus, kind);
 }
 // 動畫播到這些時間點就出聲（只在往前正常播放時，跳分頁不會一次響一堆）
-const SFX_CUES = [[15.95, 'tick'], [16.05, 'on'], [25.65, 'tick'], [29.75, 'tick'], [35.15, 'tick'], [43.1, 'tick'], [87.53, 'snap'], [97.75, 'land']];
+const SFX_CUES = [[1.2, 'on'], [15.95, 'tick'], [16.05, 'on'], [25.65, 'tick'], [29.75, 'tick'], [35.15, 'tick'], [43.1, 'tick'],
+  [83.8, 'whoosh'], [87.2, 'pull'], [87.53, 'snap'], [92.7, 'whoosh'], [97.75, 'land']];
 function updateSfx() {
   if (!masterTL) return;
   const t = masterTL.time(), p = sfx.lastT;
   sfx.lastT = t;
+  if (sfx.hold) sfx.hold.set(play.lamps.length ? S['bright' + lampKey(play.lamps[0])] : 0.5, sfx.on && play.hold);
   if (!sfx.on || t <= p || t - p > 1.5) return;
+  // 點分頁跳過去時整段不出聲（連快到終點時經過的聲音也不出）
+  if (IS_EMBED) {
+    const gap = Math.abs(embedTarget - embedPlayhead);
+    if (gap > 1) sfx.jumping = true;
+    else if (gap < 0.05) sfx.jumping = false;
+    if (sfx.jumping) return;
+  }
   for (const [ct, kind] of SFX_CUES) if (p < ct && t >= ct) sfxPlay(kind);
 }
 const soundBtnEl = document.getElementById('soundBtn');
@@ -3541,7 +3530,11 @@ if (soundBtnEl) {
   soundBtnEl.addEventListener('click', () => {
     sfx.on = !sfx.on;
     if (sfx.on) {
-      if (!sfx.ctx) sfx.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!sfx.ctx) {
+        sfx.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        sfx.bus = makeBus(sfx.ctx);
+        sfx.hold = makeHoldTone(sfx.ctx, sfx.bus);
+      }
       sfx.ctx.resume();
       sfxPlay('tick');
     }
