@@ -9,7 +9,7 @@
   <link rel="preload" as="image" href="./assets/emissive_white.webp?v=17" />
   <link rel="preload" as="image" href="./assets/emissive_black.webp?v=17" />
   <link rel="preload" as="image" href="./assets/hand_girl.webp?v=2" />
-  <link rel="stylesheet" href="./style.css?v=41" />
+  <link rel="stylesheet" href="./style.css?v=42" />
   <script type="importmap">
     {
       "imports": {
@@ -124,11 +124,6 @@
       <a class="buy-btn" id="buyBtn" target="_top" rel="noopener" hidden>立即選購</a>
     </section>
 
-    <!-- 聲音開關（預設關閉） -->
-    <button type="button" class="sound-btn" id="soundBtn" aria-label="開啟聲音" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
-    </button>
-
     <!-- SHOPLINE 內嵌專用章節切換與輪播列（僅 ?embed=1 模式顯示） -->
     <div class="embed-bar" id="embedBar" aria-label="功能演示章節">
       <button type="button" class="embed-play-btn active" id="embedPlayBtn" title="自動播放／暫停" aria-label="自動播放" aria-pressed="false">
@@ -197,6 +192,6 @@
   <!-- 滾動驅動軌道（1250vh 絲滑一鏡到底；?embed=1 時自動停用以避免 SHOPLINE iframe 捲動衝突） -->
   <div id="scroll-track"></div>
 
-  <script type="module" src="./main.js?v=195"></script>
+  <script type="module" src="./main.js?v=196"></script>
 </body>
 </html>

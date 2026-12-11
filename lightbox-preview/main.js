@@ -1,4 +1,3 @@
-import { makeBus, playVoice, makeHoldTone } from './sfx.js?v=1';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -3487,8 +3486,6 @@ function endPlayPress(e) {
     S.activeLamp = play.lamps[0] === whiteLamp ? 'white' : 'black';
     gsap.fromTo(S, { pressY: -0.03 }, { pressY: 0, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
     triggerRipple();
-    sfxPlay('tick');
-    if (cur === 3 && next !== 3) sfxPlay('on'); // 從關燈點回亮燈
     showPlayBadge(play.lamps[0], TEMP_NAMES[next], 1200);
   }
   play.down = null;
@@ -3498,51 +3495,6 @@ window.addEventListener('pointerup', endPlayPress);
 window.addEventListener('pointercancel', endPlayPress);
 // 長按時不要跳出系統選單
 window.addEventListener('contextmenu', (e) => { if (play.ready) e.preventDefault(); });
-
-// ---------------------------------------------------------------------------
-// 聲音（預設關閉，按右上角喇叭才打開）：全部用 Web Audio 即時合成，不用下載音檔
-// ---------------------------------------------------------------------------
-const sfx = { ctx: null, bus: null, hold: null, on: false, lastT: 0 };
-function sfxPlay(kind) {
-  if (!sfx.on || !sfx.ctx) return;
-  playVoice(sfx.ctx, sfx.bus, kind);
-}
-// 動畫播到這些時間點就出聲（只在往前正常播放時，跳分頁不會一次響一堆）
-const SFX_CUES = [[1.2, 'on'], [15.95, 'tick'], [16.05, 'on'], [25.65, 'tick'], [29.75, 'tick'], [35.15, 'tick'], [43.1, 'tick'],
-  [83.8, 'whoosh'], [87.2, 'pull'], [87.53, 'snap'], [92.7, 'whoosh'], [97.75, 'land']];
-function updateSfx() {
-  if (!masterTL) return;
-  const t = masterTL.time(), p = sfx.lastT;
-  sfx.lastT = t;
-  if (sfx.hold) sfx.hold.set(play.lamps.length ? S['bright' + lampKey(play.lamps[0])] : 0.5, sfx.on && play.hold);
-  if (!sfx.on || t <= p || t - p > 1.5) return;
-  // 點分頁跳過去時整段不出聲（連快到終點時經過的聲音也不出）
-  if (IS_EMBED) {
-    const gap = Math.abs(embedTarget - embedPlayhead);
-    if (gap > 1) sfx.jumping = true;
-    else if (gap < 0.05) sfx.jumping = false;
-    if (sfx.jumping) return;
-  }
-  for (const [ct, kind] of SFX_CUES) if (p < ct && t >= ct) sfxPlay(kind);
-}
-const soundBtnEl = document.getElementById('soundBtn');
-if (soundBtnEl) {
-  soundBtnEl.addEventListener('click', () => {
-    sfx.on = !sfx.on;
-    if (sfx.on) {
-      if (!sfx.ctx) {
-        sfx.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        sfx.bus = makeBus(sfx.ctx);
-        sfx.hold = makeHoldTone(sfx.ctx, sfx.bus);
-      }
-      sfx.ctx.resume();
-      sfxPlay('tick');
-    }
-    soundBtnEl.classList.toggle('on', sfx.on);
-    soundBtnEl.setAttribute('aria-pressed', sfx.on ? 'true' : 'false');
-    soundBtnEl.setAttribute('aria-label', sfx.on ? '關閉聲音' : '開啟聲音');
-  });
-}
 
 // 結尾「立即選購」：嵌入網址帶 &buy=商品網址 才出現（只接受孫女官網的網址）
 const buyBtnEl = document.getElementById('buyBtn');
@@ -3734,7 +3686,6 @@ function renderFrame(time) {
   }
 
   updatePlay(dt);
-  updateSfx();
   updateIntroLight();
   // 收尾停住後：鏡頭和燈光微微呼吸，畫面不會死掉
   const endK = masterTL && !S.playground ? smooth01((masterTL.time() - 98.6) / 1.4) : 0;

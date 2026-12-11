@@ -993,32 +993,6 @@ body.embed-mode .control-dock.visible {
 #webgl { opacity: 0; transition: opacity 0.8s ease; }
 body.gl-ready #webgl { opacity: 1; }
 
-/* 聲音開關 */
-.sound-btn {
-  position: fixed;
-  top: 14px;
-  right: 14px;
-  z-index: 30;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid var(--surface-border);
-  background: var(--surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  pointer-events: auto;
-  padding: 0;
-}
-body:not(.embed-mode) .sound-btn { top: 72px; }
-.sound-btn svg { width: 20px; height: 20px; fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
-.sound-btn .spk { fill: var(--text); stroke: none; }
-.sound-btn .wave { display: none; }
-.sound-btn.on .wave { display: inline; }
-.sound-btn.on .mute { display: none; }
-
 /* 結尾「立即選購」按鈕（嵌入網址帶 buy= 才出現） */
 .buy-btn {
   display: inline-block;
