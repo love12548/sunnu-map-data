@@ -224,7 +224,8 @@ const gradePass = new ShaderPass({
     uniform float uContrast;
     uniform float uGrain;
     varying vec2 vUv;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    // 不用 sin 的雜訊（手機 GPU 算 sin 大數字會出現一圈一圈的紋路）
+    float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       // 以亮度為基準的柔和 S 曲線：暗部更深、亮部保留，不改色相
@@ -237,9 +238,11 @@ const gradePass = new ShaderPass({
       float v = smoothstep(0.30, 0.82, length(d) * 1.18);
       c *= 1.0 - uVignette * v;
       // 抖色（±0.75/255）：消除深暗漸層的色帶
-      c += (hash(vUv * 1024.0 + fract(uTime) * 61.0) - 0.5) * (1.5 / 255.0);
+      // 整支片統一的影調：暗部帶一點點暖（不偏藍），亮部保持乾淨
+      c *= mix(vec3(1.0), vec3(1.018, 1.0, 0.972), 1.0 - smoothstep(0.0, 0.45, l));
+      c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * (1.5 / 255.0);
       float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c += (hash(vUv * 1931.0 + fract(uTime * 1.37) * 97.0) - 0.5) * uGrain * (1.0 - 0.7 * lg);
+      c += (hash(gl_FragCoord.xy * 1.37 + fract(uTime * 1.37) * 97.0) - 0.5) * uGrain * (1.0 - 0.7 * lg);
       gl_FragColor = vec4(c, 1.0);
     }
   `
@@ -1858,7 +1861,7 @@ function createLightbox(variant) {
         '#include <opaque_fragment>',
         `{
           float rimF = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
-          outgoingLight += vec3(1.0, 0.9, 0.78) * uRim * pow(rimF, 3.2);
+          outgoingLight += vec3(1.0, 0.9, 0.78) * uRim * pow(rimF, 4.4);
           // 貼在米白冰箱上時，冰箱把暖光反射到機身側面：側面變成實品那種淺銀灰，不再偏藍偏暗
           outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3333))) * vec3(1.06, 1.0, 0.9), uBounce * 0.55) + diffuseColor.rgb * vec3(1.0, 0.9, 0.76) * uBounce * 0.22;
         }
@@ -2300,6 +2303,8 @@ const S = {
   pulse: 0,
 
   wallBlend: 0,
+  flash: 0, // 開燈那一下的亮光擴散
+  spinW: 0, spinB: 0, // 最後一幕：手指左右滑動轉燈
   kick: 0, // 貼上那一下的鏡頭輕震
   landGlow: 1, // 落到桌角時桌面暖光從燈腳下擴散（1 = 全亮）
   monHide: 0, // 飛回桌角時藏起電腦螢幕（不然會有一大塊黑色滑過）
@@ -2488,7 +2493,7 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   // 四周漏光只照燈旁邊一點點（越遠越暗）；貼上冰箱時關閉
   lamp.lampLight.color.copy(col);
   lamp.lampLight.intensity = g * (isWhite ? 1.7 : 1.35) * (1 - S.wallBlend) * S.landGlow;
-  lamp.lampLight.distance = 3.2 * lerp(0.45, 1, S.landGlow);
+  lamp.lampLight.distance = 4.0 * lerp(0.45, 1, S.landGlow); // 燈旁的暖光範圍放大一點，桌面亮到暗的過渡更柔
 
   // 實木桌接觸陰影（抬離桌面或轉場門框時自然淡出）
   const onDesk = Math.max(0, 1 - S.wallBlend * 1.4) * Math.max(0, 1 - lamp.root.position.y * 2.4);
@@ -2502,7 +2507,7 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   lamp.wallDropMat.opacity = onWall * 0.62;
   lamp.wallDrop.visible = lamp.wallDropMat.opacity > 0.01;
   // 邊緣細反光：暗場景較明顯，貼冰箱（主光很亮）時收小
-  lamp.bodyMat.userData.uRim.value = (lamp.shown ? 1 : 0) * lerp(0.42, 0.2, S.wallBlend);
+  lamp.bodyMat.userData.uRim.value = (lamp.shown ? 1 : 0) * lerp(0.62, 0.28, S.wallBlend); // 機身邊緣一道細亮邊，更有做工感
   lamp.bodyMat.userData.uBounce.value = clamp01(S.wallBlend);
   lamp.wallSpillMat.color.copy(col);
   lamp.wallSpillMat.opacity = g * onWall * ((isWhite ? 0.74 : 0.6) + S.snapPulse * 0.28);
@@ -2591,7 +2596,7 @@ const CHAPTERS = [
   [9,  '01', '點按開燈', 1],
   [23, '02', '三段光色', 2],
   [41, '03', '長按調光', 3],
-  [56, '04', '實木辦公桌', 0],
+  [56, '04', '實木辦公桌', 3], // 桌面這一幕延續「調光」分頁，不要跳回「雙款」
   [67, '05', '背面磁鐵', 4],
   [76, '05', 'USB-C 充電', 5],
   [84, '06', '磁吸瞬貼', 6],
@@ -2609,6 +2614,14 @@ const EMBED_TARGETS = [
   { t: 89.2, label: '磁吸' },
   { t: 100, label: '收尾' }
 ];
+
+// 自動播放時，畫面幾乎不動的段落（停留、慢慢轉）播快一點，整支從約 31 秒縮到約 28 秒；其他段落速度不變
+const PLAY_FAST = [[6.8, 8.8, 0.6], [20.3, 21.3, 0.6], [38.4, 39.3, 0.6], [44.2, 53.0, 0.3], [63.6, 65.3, 0.6], [71.2, 74.6, 0.6], [79.4, 82.8, 0.6], [88.8, 92.4, 0.6]];
+function playSpeedAt(t) {
+  let k = 1;
+  for (const [a, b, extra] of PLAY_FAST) k += extra * smooth01((t - a + 0.4) / 0.8) * smooth01((b - t + 0.4) / 0.8);
+  return k;
+}
 
 let masterTL = null;
 let embedPlaying = false; // 預設絕不自動播放，完全由使用者滾輪／頁籤控制進度！
@@ -2760,10 +2773,11 @@ function buildMasterTimeline() {
 
   const tl = gsap.timeline(tlConfig);
 
-  const show = (sel, at, dur = 2.1) =>
-    tl.fromTo(sel, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: dur, ease: 'power2.out' }, at);
-  const hide = (sel, at, dur = 1.9) =>
-    tl.to(sel, { autoAlpha: 0, y: -22, duration: dur, ease: 'power2.in' }, at);
+  // 每一章的標題用同一種出場：同樣的速度慢慢浮上來；離場同樣往上淡出（磁吸那一幕要更快離場）
+  const show = (sel, at) =>
+    tl.fromTo(sel, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1.8, ease: 'power3.out' }, at);
+  const hide = (sel, at, dur = 1.5) =>
+    tl.to(sel, { autoAlpha: 0, y: -14, duration: Math.min(dur, 1.5), ease: 'power2.in' }, at);
 
   // ── 00. Hero 收斂 ──
   tl.to('#p-hero', { autoAlpha: 0, y: -34, duration: 3.4, ease: 'power2.in' }, 3.2);
@@ -2787,6 +2801,7 @@ function buildMasterTimeline() {
     .to(S, { handDx: 0, handDy: 2, handRot: -3.5, duration: 1.2, ease: 'power2.inOut' }, 14.7)
     .to(S, { pressY: -0.042, pulse: 1, duration: 0.28, ease: 'power2.out', onStart: () => triggerRipple() }, 15.9)
     .to(S, { brightB: 1.0, tempB: 2.0, duration: 0.5, ease: 'power1.out' }, 16.0)
+    .fromTo(S, { flash: 1 }, { flash: 0, duration: 0.9, ease: 'power2.out', immediateRender: false }, 16.0)
     .to(S, {
       pressY: 0, pulse: 0, handDx: 58, handDy: -52, handRot: -12,
       camAz: -0.12, camY: mob ? 2.70 : 2.24, camR: mob ? 7.41 : 5.93, lookX: focusX * 0.74, lookY: mob ? 0.74 : 0.70,
@@ -2974,7 +2989,7 @@ function buildMasterTimeline() {
     .to(S, { landGlow: 1, duration: 1.9, ease: 'power2.out' }, arriveT - 0.45);
   show('#p-play', 97.6, 2.0);
   // 兩個操作提示一個接一個淡入
-  tl.fromTo('.play-hint span', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.4, ease: 'power2.out' }, 98.5);
+  tl.fromTo('.play-hint span, #buyBtn', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.4, ease: 'power2.out' }, 98.5);
   // 100 之後時間軸停住（最後一幕不開放操控），只剩鏡頭和燈光微微呼吸；往上滑就倒退
 
   tl.set({}, {}, 100);
@@ -3273,7 +3288,7 @@ if (IS_EMBED) {
   }, { passive: true });
 
   window.addEventListener('touchmove', (e) => {
-    if (play.hold) { if (e.cancelable) e.preventDefault(); return; }
+    if (play.hold || play.spin) { if (e.cancelable) e.preventDefault(); return; }
     if (!embedTouchActive || S.playground) return;
     const y = e.touches[0].clientY;
     const dy = embedTouchY - y; // 手指往上滑 (dy > 0) = 往下看下一幕
@@ -3422,8 +3437,21 @@ window.addEventListener('pointerdown', (e) => {
 
 window.addEventListener('pointermove', (e) => {
   if (!play.down || play.hold || e.pointerId !== play.down.id) return;
-  // 手指移動了就是在滑動頁面，不算點也不算長按
-  if (Math.hypot(e.clientX - play.down.x, e.clientY - play.down.y) > 10) {
+  const mx = e.clientX - play.down.x, my = e.clientY - play.down.y;
+  if (play.spin) {
+    // 左右滑動：轉被按到的那盞燈看側面（放開後會慢慢轉回來）
+    const a = THREE.MathUtils.clamp(mx / window.innerWidth * 4.2, -1.3, 1.3);
+    for (const l of play.lamps) S[l === whiteLamp ? 'spinW' : 'spinB'] = a;
+    return;
+  }
+  // 明顯往左右滑：改成轉燈；其他移動就是在滑動頁面，不算點也不算長按
+  if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my) * 1.6) {
+    clearTimeout(play.timer);
+    play.spin = true;
+    gsap.killTweensOf(S, 'spinW,spinB');
+    return;
+  }
+  if (Math.hypot(mx, my) > 10) {
     clearTimeout(play.timer);
     play.down = null;
   }
@@ -3432,7 +3460,10 @@ window.addEventListener('pointermove', (e) => {
 function endPlayPress(e) {
   if (!play.down || e.pointerId !== play.down.id) return;
   clearTimeout(play.timer);
-  if (play.hold) {
+  if (play.spin) {
+    play.spin = false;
+    gsap.to(S, { spinW: 0, spinB: 0, duration: 1.4, ease: 'power3.inOut', delay: 0.6 });
+  } else if (play.hold) {
     gsap.to(S, { pressY: 0, duration: 0.2, overwrite: 'auto' });
   } else if (e.type === 'pointerup' && play.ready) {
     // 點一下：冷白 → 自然 → 暖黃 → 關燈 → 冷白…（被點的那盞決定下一段，兩盞一起時一起換成同一段）
@@ -3455,6 +3486,7 @@ function endPlayPress(e) {
     S.activeLamp = play.lamps[0] === whiteLamp ? 'white' : 'black';
     gsap.fromTo(S, { pressY: -0.03 }, { pressY: 0, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
     triggerRipple();
+    sfxPlay('tick');
     showPlayBadge(play.lamps[0], TEMP_NAMES[next], 1200);
   }
   play.down = null;
@@ -3464,6 +3496,70 @@ window.addEventListener('pointerup', endPlayPress);
 window.addEventListener('pointercancel', endPlayPress);
 // 長按時不要跳出系統選單
 window.addEventListener('contextmenu', (e) => { if (play.ready) e.preventDefault(); });
+
+// ---------------------------------------------------------------------------
+// 聲音（預設關閉，按右上角喇叭才打開）：全部用 Web Audio 即時合成，不用下載音檔
+// ---------------------------------------------------------------------------
+const sfx = { ctx: null, on: false, lastT: 0 };
+function sfxPlay(kind) {
+  if (!sfx.on || !sfx.ctx) return;
+  const ac = sfx.ctx, t0 = ac.currentTime;
+  const tone = (type, f0, f1, dur, vol, delay = 0) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t0 + delay);
+    o.frequency.exponentialRampToValueAtTime(f1, t0 + delay + dur);
+    g.gain.setValueAtTime(0.0001, t0 + delay);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + delay + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t0 + delay); o.stop(t0 + delay + dur + 0.02);
+  };
+  const click = (freq, dur, vol) => {
+    const n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.2; g.gain.value = vol;
+    src.buffer = buf; src.connect(bp).connect(g).connect(ac.destination); src.start(t0);
+  };
+  if (kind === 'tick') { click(3200, 0.03, 0.5); tone('sine', 1900, 1500, 0.05, 0.05); }        // 輕點觸控
+  else if (kind === 'on') { tone('triangle', 660, 990, 0.35, 0.05, 0.02); }                       // 燈亮起
+  else if (kind === 'snap') { click(1800, 0.05, 0.9); tone('sine', 150, 55, 0.2, 0.35); }         // 磁鐵「啪」
+  else if (kind === 'land') { tone('sine', 120, 70, 0.22, 0.16); click(900, 0.04, 0.25); }        // 放到桌上
+}
+// 動畫播到這些時間點就出聲（只在往前正常播放時，跳分頁不會一次響一堆）
+const SFX_CUES = [[15.95, 'tick'], [16.05, 'on'], [25.65, 'tick'], [29.75, 'tick'], [35.15, 'tick'], [43.1, 'tick'], [87.53, 'snap'], [97.75, 'land']];
+function updateSfx() {
+  if (!masterTL) return;
+  const t = masterTL.time(), p = sfx.lastT;
+  sfx.lastT = t;
+  if (!sfx.on || t <= p || t - p > 1.5) return;
+  for (const [ct, kind] of SFX_CUES) if (p < ct && t >= ct) sfxPlay(kind);
+}
+const soundBtnEl = document.getElementById('soundBtn');
+if (soundBtnEl) {
+  soundBtnEl.addEventListener('click', () => {
+    sfx.on = !sfx.on;
+    if (sfx.on) {
+      if (!sfx.ctx) sfx.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      sfx.ctx.resume();
+      sfxPlay('tick');
+    }
+    soundBtnEl.classList.toggle('on', sfx.on);
+    soundBtnEl.setAttribute('aria-pressed', sfx.on ? 'true' : 'false');
+    soundBtnEl.setAttribute('aria-label', sfx.on ? '關閉聲音' : '開啟聲音');
+  });
+}
+
+// 結尾「立即選購」：嵌入網址帶 &buy=商品網址 才出現（只接受孫女官網的網址）
+const buyBtnEl = document.getElementById('buyBtn');
+{
+  const buy = new URLSearchParams(location.search).get('buy');
+  if (buyBtnEl && buy && /^https:\/\/(www\.)?sunnu\.co\//.test(buy)) {
+    buyBtnEl.href = buy;
+    buyBtnEl.hidden = false;
+  }
+}
 
 function updatePlay(dt) {
   const ready = !!masterTL && masterTL.time() >= PLAY_AT && !S.playground;
@@ -3479,6 +3575,8 @@ function updatePlay(dt) {
       play.hold = false;
       play.badgeUntil = 0;
       play.off.W = play.off.B = false;
+      play.spin = false;
+      gsap.to(S, { spinW: 0, spinB: 0, duration: 0.6, ease: 'power2.out' });
       S.activeLamp = 'black';
     }
   }
@@ -3625,7 +3723,7 @@ function renderFrame(time) {
   // SHOPLINE ?embed=1：滾輪平滑插值控時軸（預設不自動播放，僅手動開啟才輪播）
   if (IS_EMBED && masterTL) {
     if (embedPlaying && !S.playground) {
-      embedTarget += dt * 3.2;
+      embedTarget += dt * 3.2 * playSpeedAt(embedTarget);
       // 播到「收尾」就停住，讓客人自己玩燈（不再跳回開頭重播）
       if (embedTarget >= 100) { embedTarget = 100; setEmbedPlaying(false); }
     }
@@ -3643,6 +3741,7 @@ function renderFrame(time) {
   }
 
   updatePlay(dt);
+  updateSfx();
   updateIntroLight();
   // 收尾停住後：鏡頭和燈光微微呼吸，畫面不會死掉
   const endK = masterTL && !S.playground ? smooth01((masterTL.time() - 98.6) / 1.4) : 0;
@@ -3689,12 +3788,12 @@ function renderFrame(time) {
   const pB = S.activeLamp === 'black' ? S.pressY * S.bScale : 0;
 
   whiteLamp.root.position.set(S.wX, S.wY + pW, S.wZ);
-  whiteLamp.pivot.rotation.set(S.wRotX + dX, S.wRotY + dY, 0);
+  whiteLamp.pivot.rotation.set(S.wRotX + dX, S.wRotY + dY + S.spinW, 0);
   whiteLamp.root.scale.setScalar(Math.max(0.0001, S.wScale));
   setLampShown(whiteLamp, S.wScale > 0.02);
 
   blackLamp.root.position.set(S.bX, S.bY + pB, S.bZ);
-  blackLamp.pivot.rotation.set(S.bRotX + dX, S.bRotY + dY, 0);
+  blackLamp.pivot.rotation.set(S.bRotX + dX, S.bRotY + dY + S.spinB, 0);
   blackLamp.root.scale.setScalar(Math.max(0.0001, S.bScale));
   setLampShown(blackLamp, S.bScale > 0.02);
 
@@ -3802,6 +3901,9 @@ function renderFrame(time) {
   // 鏡頭光暈：半徑放大、強度隨亮度與房間暗度提升，讓發光在暗處有空氣感而非只是亮塊
   bloomPass.strength = 0.02 + maxGlow * lerp(0.11, 0.15, mood); // 光暈太強會把白底燈箱的黑字洗成灰色，保持輕柔
   bloomPass.strength += S.kick * 0.22; // 貼上瞬間亮一下
+  // 開燈那一下：光暈短暫擴散（開頭點亮時、第一章輕點開燈時）
+  const introFlash = Math.max(0, Math.sin(Math.PI * clamp01((S.introMulW - 0.25) / 0.75))) * (S.introMulW < 0.999 ? 1 : 0);
+  bloomPass.strength += (S.flash + introFlash * 0.6) * 0.2;
   detailKeyLight.intensity = S.detailLight * 1.75;
   detailKeyLight.position.x = -2.8 + Math.sin(time * 0.9) * 1.4;
 
@@ -3828,6 +3930,7 @@ function renderFrame(time) {
   if (dimBarFillEl && lastDimPct !== dimPct) { lastDimPct = dimPct; dimBarFillEl.style.height = `${dimPct}%`; }
 
   composer.render();
+  if (!document.body.classList.contains('gl-ready')) document.body.classList.add('gl-ready'); // 第一張 3D 畫面出來了，蓋掉載入用的靜態圖
   updateHandOverlay();
 }
 
