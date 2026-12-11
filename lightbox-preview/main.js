@@ -1913,16 +1913,20 @@ function createLightbox(variant) {
           float spot = 0.0;
           float core = 0.0;
           float spotWarm = 0.0;
+          float wideAll = 0.0;
           for (int i = 0; i < 5; i++) {
             float dy = lu.y - (0.12 + 0.19 * float(i));
             // 5 顆燈珠：每顆一團、彼此分得開（間距 0.19，寬度 0.065 才不會連成一片）
-            vec2 ds = vec2((lu.x - 0.5) / 0.24, dy / 0.065);
+            vec2 ds = vec2((lu.x - 0.5) / 0.26, dy / 0.08);
             float e = exp(-dot(ds, ds));
             spot += e;
             // 自然光：暖黃、冷白燈珠交錯排列（第 1、3、5 顆暖黃，第 2、4 顆冷白）
-            if (i == 0 || i == 2 || i == 4) spotWarm += e;
+            // 顏色用很寬的光暈算：乳白壓克力把兩種光混在一起，暖冷之間是柔和漸層，不會一格一格
+            float ew = exp(-pow(dy / 0.13, 2.0));
+            wideAll += ew;
+            if (i == 0 || i == 2 || i == 4) spotWarm += ew;
             // 燈珠本身：一顆很小、很亮的光點（實拍裡最一眼看出「裡面有燈珠」的地方）
-            vec2 dc = vec2((lu.x - 0.5) / 0.12, dy / 0.03);
+            vec2 dc = vec2((lu.x - 0.5) / 0.15, dy / 0.045);
             core += exp(-dot(dc, dc));
           }
           float edgeV = sqrt(clamp(min(lu.y, 1.0 - lu.y) / 0.06, 0.0, 1.0));
@@ -1944,9 +1948,9 @@ function createLightbox(variant) {
             : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), mix(vec3(0.8, 0.74, 0.7), vec3(1.0, 0.6, 0.4) * 0.85, uWarm), inkW);'}
           // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
           {
-            float warmR = clamp(spotWarm / max(spot, 1e-4), 0.0, 1.0);
-            vec3 mixTint = mix(vec3(0.92, 0.96, 1.0), vec3(1.28, 0.95, 0.62), warmR);
-            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * clamp(spot * 1.6, 0.0, 1.0) * mix(0.35, 1.0, dimT));
+            float warmR = clamp(spotWarm / max(wideAll, 1e-4), 0.0, 1.0);
+            vec3 mixTint = mix(vec3(0.96, 0.98, 1.01), vec3(1.22, 0.96, 0.7), smoothstep(0.0, 1.0, warmR));
+            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.25, 0.95, dimT));
           }
           totalEmissiveRadiance *= faceP;
         }`
