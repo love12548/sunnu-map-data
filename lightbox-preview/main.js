@@ -1900,7 +1900,7 @@ function createLightbox(variant) {
     clearcoat: 0.75,
     clearcoatRoughness: 0.12,
     envMap: studioEnvTex,
-    envMapIntensity: 0.9
+    envMapIntensity: 1.15
   });
   // 內部 5 顆燈珠：亮度越低，燈珠點越明顯；越亮越被乳白壓克力擴散成均勻面光（實品特性）
   // 發光貼圖只存透光率（紙／暖棕墨／黑底／白字），燈珠分布在這裡依亮度 uLed 即時計算
@@ -1975,6 +1975,8 @@ function createLightbox(variant) {
             totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.35, 1.0, dimT));
           }
           totalEmissiveRadiance *= faceP;
+          // 壓克力燈面：斜看時透光少一點、表面反光多一點（實品斜看會有淡淡的環境倒影）
+          { float fv = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance *= 1.0 - 0.3 * fv * fv; }
         }`
       );
   };
@@ -2120,6 +2122,13 @@ function createLightbox(variant) {
 
   // 9b. 正面投射光（會產生影子）：光從燈面往前、往下照，前方的物品在桌上投出跟著燈走的影子
   const faceSpot = new THREE.SpotLight(0xffc673, 0, 0, 1.05, 1.0, 2.0);
+  // 照到桌面的光也帶燈珠的樣子：越暗越看得出 5 顆燈珠各自的光，自然光時暖冷柔和交錯（一開始就設好，避免中途重新編譯）
+  const spotCanvas = document.createElement('canvas');
+  spotCanvas.width = spotCanvas.height = 64;
+  const spotTex = new THREE.CanvasTexture(spotCanvas);
+  spotTex.colorSpace = THREE.SRGBColorSpace;
+  faceSpot.map = spotTex;
+  faceSpot.userData.spotKey = '';
   faceSpot.position.set(0, -0.2, BODY_D / 2 + CAP_D / 2 + 0.04);
   faceSpot.target.position.set(0, -1.6, BODY_D / 2 + CAP_D / 2 + 4.0);
   faceSpot.castShadow = true;
@@ -2163,6 +2172,15 @@ function createLightbox(variant) {
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
+  // 冰箱門上的光：沿著燈箱兩側也看得到 5 顆燈珠透出的光斑（燈箱在這張圖中間 0.214～0.786 的高度）
+  wallSpillMat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float bs = 0.0;
+        for (int i = 0; i < 5; i++) { float c = 0.214 + 0.572 * (0.12 + 0.19 * float(i)); bs += exp(-pow((vMapUv.y - c) / 0.06, 2.0)); }
+        diffuseColor.rgb *= 0.8 + 0.45 * bs;
+      }`);
+  };
   const wallSpill = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.2, H * 1.75), wallSpillMat);
   wallSpill.position.set(0, H / 2, backZ - 0.004);
   root.add(wallSpill);
@@ -2366,6 +2384,38 @@ function lampLevel(b) {
   return b < 0.05 ? LAMP_MIN_LEVEL * Math.max(0, b) / 0.05 : LAMP_MIN_LEVEL + (1 - LAMP_MIN_LEVEL) * (b - 0.05) / 0.95;
 }
 
+// 桌面光圖：64×64 小圖，只在亮度或光色改變時重畫（很省）
+function drawSpotMap(spot, bright, neutral) {
+  const dimT = smooth01((1 - bright) / 0.85);
+  const key = Math.round(dimT * 40) + '-' + Math.round(neutral * 20);
+  if (spot.userData.spotKey === key) return;
+  spot.userData.spotKey = key;
+  const cv = spot.map.image;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(64, 64);
+  const amp = 0.08 + 0.32 * dimT;
+  for (let y = 0; y < 64; y++) {
+    const v = y / 63;
+    let b = 0, w = 0, all = 0;
+    for (let i = 0; i < 5; i++) {
+      const c = 0.14 + 0.18 * i;
+      const e = Math.exp(-Math.pow((v - c) / 0.075, 2));
+      b += e; all += Math.exp(-Math.pow((v - c) / 0.16, 2));
+      if (i % 2 === 0) w += Math.exp(-Math.pow((v - c) / 0.16, 2));
+    }
+    const lum = 1 - amp + amp * Math.min(1.4, b);
+    const wr = all > 0 ? w / all : 0.5;
+    const k = neutral * (0.25 + 0.5 * dimT);
+    const r = lum * (1 + (wr - 0.5) * 0.3 * k), gg = lum, bb = lum * (1 - (wr - 0.5) * 0.5 * k);
+    for (let x = 0; x < 64; x++) {
+      const o = (y * 64 + x) * 4;
+      img.data[o] = Math.min(255, r * 235); img.data[o + 1] = Math.min(255, gg * 235); img.data[o + 2] = Math.min(255, bb * 235); img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  spot.map.needsUpdate = true;
+}
+
 function applyLampLight(lamp, g, col, emis, t, isFocused) {
   const isWhite = lamp.variant === 'white';
 
@@ -2394,7 +2444,8 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   // 正面投射光：只照燈前方，物品有影子；燈貼在冰箱上時朝向鏡頭、照不到東西，關掉省效能
   const spotOn = g * (1 - S.wallBlend);
   lamp.faceSpot.color.copy(col);
-  lamp.faceSpot.intensity = spotOn * (isWhite ? 8.0 : 6.2);
+  drawSpotMap(lamp.faceSpot, lamp.frontMat.userData.uLed.value, lamp.frontMat.userData.uNeutral.value);
+  lamp.faceSpot.intensity = spotOn * (isWhite ? 8.0 : 6.2) * 1.15;
   lamp.faceSpot.shadow.autoUpdate = spotOn > 0.01 && lamp.shown;
   // 四周漏光只照燈旁邊一點點（越遠越暗）；貼上冰箱時關閉
   lamp.lampLight.color.copy(col);
@@ -2414,7 +2465,7 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   // 邊緣細反光：暗場景較明顯，貼冰箱（主光很亮）時收小
   lamp.bodyMat.userData.uRim.value = (lamp.shown ? 1 : 0) * lerp(0.42, 0.2, S.wallBlend);
   lamp.wallSpillMat.color.copy(col);
-  lamp.wallSpillMat.opacity = g * onWall * ((isWhite ? 0.62 : 0.5) + S.snapPulse * 0.28);
+  lamp.wallSpillMat.opacity = g * onWall * ((isWhite ? 0.74 : 0.6) + S.snapPulse * 0.28);
   lamp.wallSpill.visible = lamp.wallSpillMat.opacity > 0.01;
 
   // 頂部指紋狀態與按壓高亮反饋（平時清晰顯示灰黑指紋，手指按下時泛起明顯光暈波紋！）
