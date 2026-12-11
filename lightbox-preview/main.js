@@ -3523,7 +3523,16 @@ function setText(el, v) {
 let lastColorKey = '';
 let lastDimPct = -1;
 
+// 燈箱被滑出畫面或切到別的分頁：整個停下來不算圖，手機省電（回來再接著動）
+let stageOnScreen = true;
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver((entries) => {
+    stageOnScreen = entries.some((en) => en.isIntersecting);
+  }).observe(stageFixedEl);
+}
+
 function renderFrame(time) {
+  if (!stageOnScreen || document.hidden) { lastFrameTime = 0; return; }
   const dt = lastFrameTime ? Math.min(0.05, time - lastFrameTime) : 0.016;
   lastFrameTime = time;
 
