@@ -2333,7 +2333,7 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   lamp.frontMat.emissive.copy(emis);
   // 燈面亮度用 g^1.5：調暗時燈面看起來跟著變暗（白燈本身是白色，照直線比例調暗幾乎看不出來）
   const gFace = Math.pow(Math.max(0, g), 1.5);
-  lamp.frontMat.emissiveIntensity = gFace * (isWhite ? 1.05 : 3.0);
+  lamp.frontMat.emissiveIntensity = gFace * (isWhite ? 2.3 : 3.0);
   lamp.frontMat.userData.uLed.value = g;
   lamp.frontMat.userData.uNeutral.value = clamp01(1 - Math.abs((isWhite ? S.tempW : S.tempB) - 1));
 
