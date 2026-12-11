@@ -1913,7 +1913,6 @@ function createLightbox(variant) {
           float spot = 0.0;
           float core = 0.0;
           float spotWarm = 0.0;
-          float wideAll = 0.0;
           for (int i = 0; i < 5; i++) {
             float dy = lu.y - (0.12 + 0.19 * float(i));
             // 5 顆燈珠：每顆一團、彼此分得開（間距 0.19，寬度 0.065 才不會連成一片）
@@ -1922,9 +1921,9 @@ function createLightbox(variant) {
             spot += e;
             // 自然光：暖黃、冷白燈珠交錯排列（第 1、3、5 顆暖黃，第 2、4 顆冷白）
             // 顏色用很寬的光暈算：乳白壓克力把兩種光混在一起，暖冷之間是柔和漸層，不會一格一格
-            float ew = exp(-pow(dy / 0.2, 2.0));
-            wideAll += ew;
-            if (i == 0 || i == 2 || i == 4) spotWarm += ew;
+            // 實拍：看得出來的是暖黃燈珠透出的一團團圓形黃光（中間），冷白燈珠融在白色燈面裡；不是整條橫帶
+            vec2 dw = vec2((lu.x - 0.5) / 0.2, dy / 0.07);
+            if (i == 0 || i == 2 || i == 4) spotWarm += exp(-dot(dw, dw));
             // 燈珠本身：一顆很小、很亮的光點（實拍裡最一眼看出「裡面有燈珠」的地方）
             vec2 dc = vec2((lu.x - 0.5) / 0.15, dy / 0.045);
             core += exp(-dot(dc, dc));
@@ -1948,9 +1947,10 @@ function createLightbox(variant) {
             : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), mix(vec3(0.8, 0.74, 0.7), vec3(1.0, 0.6, 0.4) * 0.85, uWarm), inkW);'}
           // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
           {
-            float warmR = clamp(spotWarm / max(wideAll, 1e-4), 0.0, 1.0);
-            vec3 mixTint = mix(vec3(0.98, 0.99, 1.01), vec3(1.1, 0.98, 0.84), warmR);
-            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.2, 0.6, dimT));
+            float warmG = clamp(spotWarm, 0.0, 1.0);
+            // 實拍（自然、最暗）：整面是奶油色，暖黃燈珠是比較飽和的黃色光團
+            vec3 mixTint = mix(vec3(0.94, 0.9, 0.74), vec3(1.25, 0.93, 0.52) * (1.0 + 0.55 * dimT), warmG);
+            totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.35, 1.0, dimT));
           }
           totalEmissiveRadiance *= faceP;
         }`
