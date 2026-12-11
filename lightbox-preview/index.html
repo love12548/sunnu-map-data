@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>你不來我就給你詛咒 — 磁吸觸控小燈箱</title>
+  <link rel="preload" as="image" href="./assets/front_white.webp?v=15" />
+  <link rel="preload" as="image" href="./assets/front_black.webp?v=15" />
+  <link rel="preload" as="image" href="./assets/emissive_white.webp?v=17" />
+  <link rel="preload" as="image" href="./assets/emissive_black.webp?v=17" />
+  <link rel="preload" as="image" href="./assets/hand_girl.webp?v=2" />
+  <link rel="stylesheet" href="./style.css?v=39" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+</head>
+<body>
+  <!-- 極簡頂部導覽列（SHOPLINE 內嵌模式 ?embed=1 自動隱藏） -->
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand" data-scroll-p="0">
+        <span class="brand-dot" id="brandDot"></span>詛咒燈箱
+      </a>
+      <nav class="nav-links" aria-label="章節導覽">
+        <a href="#touch" data-scroll-p="0.145">開燈</a>
+        <a href="#colors" data-scroll-p="0.295">光色</a>
+        <a href="#dimmer" data-scroll-p="0.46">調光</a>
+        <a href="#desk" data-scroll-p="0.585">桌面</a>
+        <a href="#details" data-scroll-p="0.715">磁背</a>
+        <a href="#magnet" data-scroll-p="0.885">磁吸</a>
+        <button type="button" class="nav-reel-btn" id="btnAutoReel" title="自動播放完整動畫演示">
+          <span class="reel-icon" aria-hidden="true"></span>
+          <span id="autoReelText">演示</span>
+        </button>
+        <a href="#play" data-scroll-p="1.0" class="nav-cta">收尾</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 全屏電影級 3D 舞台 -->
+  <p class="sr-only">「你不來我就給你詛咒」磁吸觸控燈箱的 3D 展示：白款與黑款兩盞燈箱，示範輕點開燈、三種光色（冷白、自然、暖黃）、長按調亮暗、背面磁鐵、隱藏式 USB-C 充電，以及吸在冰箱上的樣子。最後一幕可以點一下換色或關燈、按住調亮暗。</p>
+  <div class="stage-fixed" id="stageFixed" aria-hidden="true">
+    <canvas id="webgl"></canvas>
+    <div class="vignette"></div>
+
+    <!-- 頂部指紋觸控極細漣漪光環 + 按壓狀態微標籤 -->
+    <div class="touch-ripple" id="touchRipple">
+      <span class="ring r1"></span>
+      <span class="ring r2"></span>
+      <span class="touch-badge" id="touchBadge">TAP</span>
+    </div>
+
+    <!-- 1:1 暗室寫實手部（無 CSS filter/mask 合成層，零半透明方框） -->
+    <div class="hand-layer" id="handLayer">
+      <img src="./assets/hand_girl.webp?v=2" alt="" class="hand-img" id="handImg" decoding="async" />
+    </div>
+  </div>
+
+  <!-- 固定電影分幕文案層（由主時間軸精準控制顯隱，絕不與產品重疊） -->
+  <div class="overlay-layer">
+    <!-- 00. Hero（蘋果式：一句標題＋一行小字） -->
+    <section class="panel panel-hero" id="p-hero">
+      <h1 class="hero-title brush-title" aria-label="你不來，我就給你詛咒。"><img src="./assets/title_hero_1.webp?v=6" alt="" class="bt-img bt-gap" /><img src="./assets/title_hero_2.webp?v=6" alt="" class="bt-img" /></h1>
+      <p class="hero-sub">磁吸觸控燈箱</p>
+    </section>
+
+    <div class="scroll-cue" id="scrollCue">
+      <span>往下滑・點亮</span>
+      <div class="cue-line"></div>
+    </div>
+
+    <!-- 01. 點按開燈 -->
+    <section class="panel panel-left" id="p-tap">
+      <h2 class="sec-title">輕點，就亮。</h2>
+    </section>
+
+    <!-- 02. 三段光色 -->
+    <section class="panel panel-left" id="p-colors">
+      <h2 class="sec-title">三種光色。</h2>
+      <div class="color-pills">
+        <span class="c-pill" data-mode="cool"><i class="dot cool"></i>冷白</span>
+        <span class="c-pill" data-mode="neutral"><i class="dot neutral"></i>自然</span>
+        <span class="c-pill active" data-mode="warm"><i class="dot warm"></i>暖黃</span>
+      </div>
+    </section>
+
+    <!-- 03. 長按調光 -->
+    <section class="panel panel-left" id="p-dim">
+      <h2 class="sec-title">長按，調亮暗。</h2>
+      <div class="big-metric"><span id="dimPct">100</span><small>%</small></div>
+    </section>
+
+    <!-- 04. 辦公桌 -->
+    <section class="panel panel-top" id="p-desk">
+      <h2 class="sec-title-sm">放在桌上，剛剛好。</h2>
+    </section>
+
+    <!-- 05A. 背面磁鐵（使用者：不是整片，只寫背面磁鐵） -->
+    <section class="panel panel-left" id="p-back">
+      <h2 class="sec-title">背面磁鐵。</h2>
+    </section>
+
+    <!-- 05B. USB-C -->
+    <section class="panel panel-right" id="p-usbc">
+      <h2 class="sec-title">USB-C 充電。</h2>
+    </section>
+
+    <!-- 06. 磁吸 -->
+    <section class="panel panel-left" id="p-magnet">
+      <h2 class="sec-title">一靠，就吸住。</h2>
+    </section>
+
+    <!-- 07. 親手試玩 -->
+    <section class="panel panel-top" id="p-play">
+      <h2 class="sec-title">換你玩玩看。</h2>
+      <p class="play-hint"><span>點一下・換色／關燈</span><span>按住・調亮暗</span></p>
+    </section>
+
+    <!-- SHOPLINE 內嵌專用章節切換與輪播列（僅 ?embed=1 模式顯示） -->
+    <div class="embed-bar" id="embedBar" aria-label="功能演示章節">
+      <button type="button" class="embed-play-btn active" id="embedPlayBtn" title="自動播放／暫停" aria-label="自動播放" aria-pressed="false">
+        <span class="ep-icon"></span>
+        <span id="embedPlayLabel">播放中</span>
+      </button>
+      <div class="embed-tabs" role="tablist" aria-label="章節">
+        <button type="button" role="tab" aria-selected="true" class="embed-tab active" data-embed-ch="0">雙款</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="1">開燈</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="2">光色</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="3">調光</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="4">磁背</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="5">USB-C</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="6">磁吸</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab cta" data-embed-ch="7">收尾</button>
+      </div>
+    </div>
+
+    <!-- 底部極簡控制列（僅於自由試玩幕出現） -->
+    <div class="control-dock" id="controlDock">
+      <button type="button" class="fp-touch-btn" id="btnTouchSim" title="短按切換光色／開關，長按由亮調暗">
+        <span class="fp-icon"></span>
+        <span id="touchSimLabel">觸控</span>
+      </button>
+
+      <span class="dock-sep"></span>
+
+      <div class="dock-seg" role="group" aria-label="燈箱款式">
+        <button type="button" class="seg-btn" data-variant="white">白底</button>
+        <button type="button" class="seg-btn" data-variant="black">黑底</button>
+        <button type="button" class="seg-btn active" data-variant="both">雙款</button>
+      </div>
+
+      <span class="dock-sep"></span>
+
+      <div class="dock-seg" role="group" aria-label="展示角度">
+        <button type="button" class="seg-btn active" data-scene="desk">桌面</button>
+        <button type="button" class="seg-btn" data-scene="magnet">磁吸</button>
+        <button type="button" class="seg-btn" data-scene="back">背面</button>
+        <button type="button" class="seg-btn" data-scene="usbc">USB-C</button>
+      </div>
+
+      <span class="dock-sep"></span>
+
+      <div class="dock-lights">
+        <button type="button" class="light-dot cool" data-light="cool" title="冷白光 6000K"></button>
+        <button type="button" class="light-dot neutral" data-light="neutral" title="自然光 4200K"></button>
+        <button type="button" class="light-dot warm active" data-light="warm" title="暖黃光 2800K"></button>
+      </div>
+
+      <div class="dock-bright">
+        <input type="range" id="brightnessSlider" min="0" max="100" value="95" aria-label="亮度大小" />
+        <span id="dockBrightVal">95%</span>
+      </div>
+    </div>
+
+    <!-- 左下極簡章節進度 HUD 與底部極細進度條 -->
+    <div class="hud">
+      <span class="hud-idx" id="hudIdx">00</span>
+      <span class="hud-sep">/ 07</span>
+      <span class="hud-name" id="hudName">序幕</span>
+    </div>
+    <div class="progress-bar"><i id="progressFill"></i></div>
+  </div>
+
+  <!-- 滾動驅動軌道（1250vh 絲滑一鏡到底；?embed=1 時自動停用以避免 SHOPLINE iframe 捲動衝突） -->
+  <div id="scroll-track"></div>
+
+  <script type="module" src="./main.js?v=146"></script>
+</body>
+</html>

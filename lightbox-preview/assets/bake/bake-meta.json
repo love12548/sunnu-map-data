@@ -1,0 +1,78 @@
+{
+ "scales": {
+  "A": {
+   "base": 0.5063722133636475,
+   "w": 0.18294546008110046,
+   "b": 0.039294518530368805
+  },
+  "B": {
+   "base": 0.3282284140586853,
+   "w": 0.3206934332847595,
+   "b": 0.4276658594608307
+  }
+ },
+ "atlas": {
+  "bk_backwall_0": "A",
+  "bk_desk_0": "A",
+  "bk_n_bookLow": "B",
+  "bk_n_bookTop": "B",
+  "bk_n_frame_0": "B",
+  "bk_n_frame_1": "B",
+  "bk_n_loosePencil": "B",
+  "bk_n_pen0": "B",
+  "bk_n_pen1": "B",
+  "bk_n_pen2": "B",
+  "bk_n_pen3": "B",
+  "bk_n_pen4": "B",
+  "bk_n_penCup": "B",
+  "bk_n_plantDirt": "B",
+  "bk_n_plantPot": "B",
+  "bk_n_sticky": "B",
+  "bk_n_succDirt": "B",
+  "bk_n_succGround": "B",
+  "bk_n_succPlant": "B",
+  "bk_n_succPot": "B",
+  "bk_reveal_0": "A",
+  "bk_sidewall_0": "A"
+ },
+ "props": [
+  "bk_n_bookLow",
+  "bk_n_bookTop",
+  "bk_n_frame_0",
+  "bk_n_frame_1",
+  "bk_n_loosePencil",
+  "bk_n_pen0",
+  "bk_n_pen1",
+  "bk_n_pen2",
+  "bk_n_pen3",
+  "bk_n_pen4",
+  "bk_n_penCup",
+  "bk_n_plantDirt",
+  "bk_n_plantPot",
+  "bk_n_sticky",
+  "bk_n_succDirt",
+  "bk_n_succGround",
+  "bk_n_succPlant",
+  "bk_n_succPot"
+ ],
+ "extras": [
+  "nb_plantLeaves"
+ ],
+ "hide": [
+  "pilea",
+  "succulent",
+  "bookLow",
+  "bookTop",
+  "penCup",
+  "sticky",
+  "stickyTop",
+  "loosePencil",
+  "photoFrame"
+ ],
+ "samples": 512,
+ "res": {
+  "A": 2048,
+  "B": 2048
+ },
+ "version": 1796910954
+}
