@@ -1910,11 +1910,15 @@ function createLightbox(variant) {
           float hx = exp(-pow((lu.x - 0.5) / 0.38, 2.0));
           float spot = 0.0;
           float core = 0.0;
+          float spotWarm = 0.0;
           for (int i = 0; i < 5; i++) {
             float dy = lu.y - (0.12 + 0.19 * float(i));
             // 5 顆燈珠：每顆一團、彼此分得開（間距 0.19，寬度 0.065 才不會連成一片）
             vec2 ds = vec2((lu.x - 0.5) / 0.24, dy / 0.065);
-            spot += exp(-dot(ds, ds));
+            float e = exp(-dot(ds, ds));
+            spot += e;
+            // 自然光：暖黃、冷白燈珠交錯排列（第 1、3、5 顆暖黃，第 2、4 顆冷白）
+            if (i == 0 || i == 2 || i == 4) spotWarm += e;
             // 燈珠本身：一顆很小、很亮的光點（實拍裡最一眼看出「裡面有燈珠」的地方）
             vec2 dc = vec2((lu.x - 0.5) / 0.12, dy / 0.03);
             core += exp(-dot(dc, dc));
@@ -1924,8 +1928,8 @@ function createLightbox(variant) {
           float dimT = smoothstep(0.0, 1.0, clamp((1.0 - uLed) / 0.85, 0.0, 1.0));
           // 全亮也看得出燈珠（使用者要求：不要像一整片在發光）；越暗越分明
           float fullP = ${variant === 'white'
-            ? '(0.7 + 0.3 * hx) * (0.38 + 1.2 * spot) + 2.2 * core'
-            : '(0.36 + 0.64 * pow(hx, 1.5)) * (0.42 + 0.95 * spot) + 0.8 * core'};
+            ? '(0.7 + 0.3 * hx) * (0.56 + 0.5 * spot) + 0.9 * core'
+            : '(0.36 + 0.64 * pow(hx, 1.5)) * (0.6 + 0.35 * spot) + 0.3 * core'};
           float dimP = ${variant === 'white'
             ? '(0.7 + 0.3 * hx) * (0.28 + 1.35 * spot) + 1.2 * core'
             // 黑款：咖啡色底，中間燈珠那一直線透光最亮，左右邊緣暗但仍看得出咖啡色（最暗實拍）
@@ -1933,12 +1937,13 @@ function createLightbox(variant) {
           float faceP = mix(fullP, dimP, dimT) * edgeV;
           ${variant === 'black'
             // 黑款底是咖啡色印刷：透過來的光是咖啡色（實拍三種光色底都是咖啡色，不是黑灰色）；字的部分不染色
-            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.36) * 1.7, inkBg);'
-            : ''}
-          // 自然光＝暖黃、冷白兩種燈珠同時亮：燈珠中心偏暖、擴散出去的光偏冷白，整體是中性白（越暗越看得出來）
+            ? 'float inkBg = 1.0 - smoothstep(0.15, 0.5, emissiveColor.r); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.36) * 1.7 * mix(0.55, 1.0, dimT), inkBg);'
+            // 白款：字是薄薄的咖啡色印刷，背光透過來是偏紅的銅橘色（實拍全亮），不是淡淡的灰褐色
+            : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.6, 0.4) * 0.85, inkW);'}
+          // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
           {
-            float coreW = clamp(spot * 1.25, 0.0, 1.0);
-            vec3 mixTint = mix(vec3(0.94, 0.99, 1.07), vec3(1.1, 0.97, 0.8), coreW);
+            float warmR = clamp(spotWarm / max(spot, 1e-4), 0.0, 1.0);
+            vec3 mixTint = mix(vec3(0.9, 0.99, 1.1), vec3(1.18, 0.95, 0.72), warmR);
             totalEmissiveRadiance *= mix(vec3(1.0), mixTint, uNeutral * mix(0.35, 1.0, dimT));
           }
           totalEmissiveRadiance *= faceP;
@@ -2334,7 +2339,8 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
   // 燈面亮度用 g^1.5：調暗時燈面看起來跟著變暗（白燈本身是白色，照直線比例調暗幾乎看不出來）
   const gFace = Math.pow(Math.max(0, g), 1.5);
   lamp.frontMat.emissiveIntensity = gFace * (isWhite ? 2.3 : 3.0);
-  lamp.frontMat.userData.uLed.value = g;
+  // 燈珠清楚程度只跟「調光」設定走（開頭點亮過程不算調暗，否則暗著時反而燈珠最明顯）
+  lamp.frontMat.userData.uLed.value = isWhite ? S.brightW : S.brightB;
   lamp.frontMat.userData.uNeutral.value = clamp01(1 - Math.abs((isWhite ? S.tempW : S.tempB) - 1));
 
   // 厚乳白半透壓克力側面溫潤透光（清漆亮邊＋內部 LED 漫射）
@@ -3340,7 +3346,7 @@ if (!isMobile()) {
 // ---------------------------------------------------------------------------
 // 開頭：兩盞燈先暗著（只透一點微光），看的人往下滑才慢慢點亮（白款先亮、黑款跟上），往回滑又變暗
 // 保險：畫面已經被看到（在購物頁裡捲到這一區）卻 5 秒都沒滑，就自動慢慢亮起來
-const INTRO_GLOW = 0.12;           // 還沒點亮時的微光
+const INTRO_GLOW = 0;              // 還沒點亮時全暗（使用者要求：開頭關燈，看不到燈珠）
 const INTRO_W = [0.2, 3.4];        // 白款：進度從 0.2 亮到 3.4
 const INTRO_B = [1.0, 4.6];        // 黑款：晚一點跟上
 const intro = { auto: 0, scrolled: false, timer: 0, seen: false, cue: '' };
