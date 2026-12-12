@@ -1352,7 +1352,7 @@ deskEnvGroup.add(monitorGroup);
 const CORNER_WALL_X = 6.9;
 // 兩盞燈在角落的位置（時間軸與試玩台共用）：黑燈站在兩本書上，白燈站在盆栽前
 const CORNER = {
-  white: [5.95, 0, -3.9],
+  white: [5.85, 0, -3.48],
   black: [5.0, 0.28, -4.45]
 };
 
@@ -2967,7 +2967,7 @@ function buildMasterTimeline() {
   // 順序：充電 → 背面磁鐵 → 貼冰箱（兩段講磁的接在一起）。白燈在這裡先收起來，到冰箱那幕再出現
   show('#p-usbc', 68.0, 2.1);
   tl.to(S, {
-    wX: -5.4, wScale: 0.001,
+    wScale: 0.001,
     bX: mob ? -0.62 : -0.72, bY: 0.30, bZ: 0,
     bRotY: 0.24, bRotX: -1.18, bScale: REAL,
     brightW: 0, brightB: 0.55,
@@ -2995,6 +2995,8 @@ function buildMasterTimeline() {
   hide('#p-back', 82.4, 1.7);
 
   // ── 06. 磁吸瞬貼演繹（廚房冰箱：3/4 側角懸浮定位 → 磁吸「啪！」一貼即穩！） ──
+  // 白燈收起後先定位到左邊，從黑燈外側進場。
+  tl.set(S, { wX: -3, wZ: 0 }, 83.7);
   show('#p-magnet', 85.6, 2.0);
   // 階段 1：完整玄關鐵大門就位，雙燈箱懸浮在鐵大門前方，門上浮現柔和磁吸定位光框
   tl.to(S, {
@@ -3798,6 +3800,11 @@ function renderFrame(time) {
   const arc = (start, len) => Math.sin(Math.PI * clamp01((frameT - start) / len)) ** 2;
   const carry = arc(56, 4.6), turn = arc(76, 3.5), home = arc(92.6, 5.2);
   const lift = arc(67, 4), port = arc(71, 5), approach = arc(83.8, 3.73);
+  // 往返桌角時沿螢幕右側繞行，鏡頭與燈同步偏移。
+  const bypassX = 0.65 * carry + 1.25 * lift;
+  const bypassZ = 0.45 * carry + 1.15 * lift;
+  lkX += bypassX;
+  lkZ += bypassZ;
   const sweep = arc(0, 8.4);
   for (const lamp of [whiteLamp, blackLamp]) {
     lamp.bodyMat.envMapRotation.y = lamp.capMat.envMapRotation.y = lamp.frontMat.envMapRotation.y = -0.82 * sweep;
@@ -3832,15 +3839,14 @@ function renderFrame(time) {
   const dY = S.playground ? S.dragRotY : 0;
   const dX = S.playground ? S.dragRotX : 0;
 
-  const pW = S.activeLamp === 'white' ? S.pressY * S.wScale : 0;
-  const pB = S.activeLamp === 'black' ? S.pressY * S.bScale : 0;
-
-  whiteLamp.root.position.set(S.wX, S.wY + pW, S.wZ);
+  // 回桌時白燈走前景，讓兩盞燈交換位置時保有間距。
+  const spread = isMobile() ? 0.25 * arc(92.6, 4.4) : 0;
+  whiteLamp.root.position.set(S.wX + spread, S.wY + 0.55 * arc(94.8, 3), S.wZ + 0.85 * home);
   whiteLamp.pivot.rotation.set(S.wRotX + dX, S.wRotY + dY + S.spinW - 0.21 * home, 0.08 * home);
   whiteLamp.root.scale.setScalar(Math.max(0.0001, S.wScale));
   setLampShown(whiteLamp, S.wScale > 0.02);
 
-  blackLamp.root.position.set(S.bX, S.bY + pB, S.bZ);
+  blackLamp.root.position.set(S.bX + bypassX - spread, S.bY + 0.25 * lift, S.bZ + bypassZ);
   blackLamp.pivot.rotation.set(S.bRotX + dX - 0.1 * carry, S.bRotY + dY + S.spinB + 0.24 * home,
     -0.14 * carry + 0.17 * lift - 0.13 * turn - 0.075 * home);
   blackLamp.root.scale.setScalar(Math.max(0.0001, S.bScale));

@@ -2,7 +2,7 @@
 const video = document.createElement('video');
 video.muted = video.defaultMuted = video.playsInline = true;
 video.preload = 'auto';
-video.poster = './assets/start306.jpg';
+video.poster = './assets/start307.jpg';
 video.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#100e0b;z-index:2;touch-action:none';
 document.body.classList.add('embed-mode');
 document.body.append(video);
@@ -60,7 +60,7 @@ async function live(interact) {
   video.style.pointerEvents = 'none';
   video.style.zIndex = '9';
   video.style.transition = 'opacity .35s';
-  await import('../main.js?v=306');
+  await import('../main.js?v=307');
   const reveal = () => {
     if (!document.body.classList.contains('gl-ready')) return requestAnimationFrame(reveal);
     video.style.opacity = '0';
@@ -110,7 +110,7 @@ video.onerror = () => live(false);
 video.setAttribute('aria-label', '燈箱功能展示，上下滑動調整進度');
 showState();
 // 本機靜態伺服器沒有 Range，使用完整檔案才能精準跳章。
-const source = './assets/show306.mp4';
+const source = './assets/show307.mp4';
 if (location.protocol === 'http:') {
   const blob = await fetch(source).then(r => r.blob());
   video.src = URL.createObjectURL(blob);
