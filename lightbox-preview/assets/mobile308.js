@@ -60,7 +60,7 @@ async function live(interact) {
   video.style.pointerEvents = 'none';
   video.style.zIndex = '9';
   video.style.transition = 'opacity .35s';
-  await import('../main.js?v=307');
+  await import('../main.js?v=308');
   const reveal = () => {
     if (!document.body.classList.contains('gl-ready')) return requestAnimationFrame(reveal);
     video.style.opacity = '0';
@@ -110,7 +110,7 @@ video.onerror = () => live(false);
 video.setAttribute('aria-label', '燈箱功能展示，上下滑動調整進度');
 showState();
 // 本機靜態伺服器沒有 Range，使用完整檔案才能精準跳章。
-const source = './assets/show307.mp4';
+const source = './assets/show308.mp4';
 if (location.protocol === 'http:') {
   const blob = await fetch(source).then(r => r.blob());
   video.src = URL.createObjectURL(blob);

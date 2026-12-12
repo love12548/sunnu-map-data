@@ -883,21 +883,6 @@ function makeSoftBloomWaveTex() {
   return whiteGlowTex(c);
 }
 
-function makeSoftBlobTex() {
-  // 貼上瞬間的柔光：中間亮、往外慢慢淡掉，沒有任何圈線
-  const s = 256;
-  const c = document.createElement('canvas'); c.width = s; c.height = s;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grd.addColorStop(0.0, 'rgba(255,255,255,0.55)');
-  grd.addColorStop(0.35, 'rgba(255,255,255,0.3)');
-  grd.addColorStop(0.7, 'rgba(255,255,255,0.08)');
-  grd.addColorStop(1.0, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, s, s);
-  return whiteGlowTex(c);
-}
-
 function makeHandNoteTex({ w = 256, h = 336, bg = '#f5efe2', ink = 'rgba(78, 64, 54, 0.85)', rows = [70, 118, 166, 214, 262], lens = [0.62, 0.48, 0.7, 0.4, 0.55], heart = true, seed = 611 } = {}) {
   // 手寫便條：只畫鉛筆筆跡、不放真的文字（任何裝置字型都一樣，不會變成方塊）
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1017,7 +1002,7 @@ function makeMonitorScreenTex() {
 const monitorScreenTex = makeMonitorScreenTex();
 
 const softRectGlowTex = makeSoftRectGlowTex();
-const softBloomWaveTex = makeSoftBlobTex();
+const softBloomWaveTex = makeSoftBloomWaveTex();
 
 const deskMatPBR = makeDeskMatPBR();
 
@@ -2418,11 +2403,13 @@ const S = {
 // UI 節點參照
 // ---------------------------------------------------------------------------
 const touchRippleEl = document.getElementById('touchRipple');
+const demoRings = touchRippleEl.querySelectorAll('.ring');
 const touchBadgeEl = document.getElementById('touchBadge');
 // 最後一幕讓看的人自己玩燈：按下的位置、是否在長按、這次長按是調亮還是調暗、要控制哪幾盞、標籤顯示到何時
 const play = { down: null, hold: false, dir: 1, lamps: [], badgeUntil: 0, timer: 0, ready: false, off: { W: false, B: false }, keep: { W: 1, B: 1 } };
 const handLayerEl = document.getElementById('handLayer');
 const handImgEl = document.getElementById('handImg');
+handImgEl.decode().catch(() => {});
 const scrollCueEl = document.getElementById('scrollCue');
 const controlDockEl = document.getElementById('controlDock');
 const kelvinNumEl = document.getElementById('kelvinNum');
@@ -2627,6 +2614,19 @@ function updateHandOverlay() {
   touchRippleEl.style.top = `${ty}px`;
   touchRippleEl.hidden = S.handOpacity < 0.05 && !play.ready && !S.playground;
 
+  // 示範用主時間軸驅動，離線逐格輸出和倒拖都能重現漣漪。
+  if (!play.ready && !S.playground) {
+    touchRippleEl.classList.remove('pulsing');
+    touchRippleEl.style.opacity = '1';
+    const t = masterTL.time();
+    const hit = [15.9, 25.6, 29.7, 35.1, 43.1].findLast(start => t >= start);
+    demoRings.forEach((ring, i) => {
+      const u = hit === undefined ? 1 : clamp01((t - hit - i * 0.48) / 2.45);
+      ring.style.opacity = (smooth01(u / 0.1) * (1 - u) ** 1.5).toFixed(3);
+      ring.style.transform = `scale(${0.18 + 1.95 * (1 - (1 - u) ** 2)})`;
+    });
+  }
+
   // 清楚的按壓動作即時浮動微標籤（顯示「輕點感應」／「長按調光中」）
   if (touchBadgeEl) {
     const pressing = (S.handOpacity > 0.5 && (S.pulse > 0.35 || S.pressY < -0.012)) || performance.now() < play.badgeUntil;
@@ -2651,16 +2651,15 @@ function updateHandOverlay() {
   // 真實比例：燈箱正面寬約 4.0 公分、纖細女生食指粗約 1.35 公分 → 食指粗 ≈ 燈箱寬 0.34 倍
   // 這張手部圖的食指粗約為整張圖寬的 0.0555 → 圖寬 = 燈箱寬 × 6.1；超出畫面右側時自然裁切
   const handW = boxPxW * 6.1;
-  handImgEl.style.width = `${handW.toFixed(1)}px`;
-
-  const handH = handW * (701 / 1500);
+  // 圖片保持固定尺寸，進場時只變換圖層，避免逐格重新縮放點陣圖。
+  const imageWidth = handImgEl.width;
   // 精準向右內收 11% 燈箱寬度，確保俯視角下指腹正中央壓在指紋圓心、指尖絕不超出左邊緣！
   const inwardShift = boxPxW * 0.11;
-  const finalX = tx - handW * TIP_X + inwardShift + S.handDx;
-  const finalY = ty - handH * TIP_Y + S.handDy;
+  const finalX = tx - imageWidth * TIP_X + inwardShift + S.handDx;
+  const finalY = ty - imageWidth * (701 / 1500) * TIP_Y + S.handDy - S.pressY * 74;
 
-  handLayerEl.style.opacity = S.handOpacity.toFixed(3);
-  handLayerEl.style.transform = `translate3d(${finalX.toFixed(1)}px, ${finalY.toFixed(1)}px, 0) rotate(${S.handRot.toFixed(2)}deg)`;
+  handLayerEl.style.opacity = smooth01(S.handOpacity).toFixed(3);
+  handLayerEl.style.transform = `translate3d(${finalX.toFixed(1)}px, ${finalY.toFixed(1)}px, 0) rotate(${S.handRot.toFixed(2)}deg) scale(${handW / imageWidth})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -2866,7 +2865,7 @@ function buildMasterTimeline() {
     .to(S, { handOpacity: 1, handDx: 34, handDy: -46, handRot: -11, duration: 2.3, ease: 'power2.out' }, 12.1)
     // 手指先移到指紋上（15.9 碰到），按下去之後燈才亮
     .to(S, { handDx: 0, handDy: 2, handRot: -3.5, duration: 1.2, ease: 'power2.inOut' }, 14.7)
-    .to(S, { pressY: -0.042, pulse: 1, duration: 0.28, ease: 'power2.out', onStart: () => triggerRipple() }, 15.9)
+    .to(S, { pressY: -0.042, pulse: 1, duration: 0.28, ease: 'power2.out' }, 15.9)
     .to(S, { brightB: 1.0, tempB: 2.0, duration: 0.5, ease: 'power1.out' }, 16.0)
     .fromTo(S, { flash: 1 }, { flash: 0, duration: 0.9, ease: 'power2.out', immediateRender: false }, 16.0)
     .to(S, {
@@ -2891,17 +2890,17 @@ function buildMasterTimeline() {
     }, 23.2)
     // 手指落下碰到指紋（25.6），按下去之後才換成冷白
     .to(S, { handDy: 2, handRot: -3.5, duration: 0.6, ease: 'power2.in' }, 25.0)
-    .to(S, { pressY: -0.038, pulse: 1, duration: 0.25, ease: 'power2.out', onStart: () => triggerRipple() }, 25.6)
+    .to(S, { pressY: -0.038, pulse: 1, duration: 0.25, ease: 'power2.out' }, 25.6)
     .to(S, { tempB: 0.0, duration: 0.35, ease: 'power1.out' }, 25.7)
     .to(S, { pressY: 0, pulse: 0, handDy: -42, handRot: -11, bRotY: 0.02, camAz: -0.02, duration: 2.2 }, 26.3)
     .call(() => { S.touchBadgeText = '自然'; }, null, 28.6)
     .to(S, { handDy: 2, handRot: -3.5, duration: 0.9, ease: 'power2.inOut' }, 28.8)
-    .to(S, { pressY: -0.038, pulse: 1, duration: 0.25, ease: 'power2.out', onStart: () => triggerRipple() }, 29.7)
+    .to(S, { pressY: -0.038, pulse: 1, duration: 0.25, ease: 'power2.out' }, 29.7)
     .to(S, { tempB: 1.0, duration: 0.35, ease: 'power1.out' }, 29.8)
     .to(S, { pressY: 0, pulse: 0, handDy: -42, handRot: -11, bRotY: -0.16, camAz: 0.20, duration: 3.1 }, 30.8)
     .call(() => { S.touchBadgeText = '暖黃'; }, null, 34.0)
     .to(S, { handDy: 2, handRot: -3.5, duration: 0.9, ease: 'power2.inOut' }, 34.2)
-    .to(S, { pressY: -0.038, pulse: 1, duration: 0.25, ease: 'power2.out', onStart: () => triggerRipple() }, 35.1)
+    .to(S, { pressY: -0.038, pulse: 1, duration: 0.25, ease: 'power2.out' }, 35.1)
     .to(S, { tempB: 2.0, duration: 0.35, ease: 'power1.out' }, 35.2)
     .to(S, { pressY: 0, pulse: 0, handOpacity: 0, handDx: 150, handDy: -75, duration: 2.2 }, 36.5);
 
@@ -3024,8 +3023,9 @@ function buildMasterTimeline() {
     .fromTo(S, { kick: 1 }, { kick: 0, duration: 0.55, ease: 'power2.out', immediateRender: false }, 87.53)
     .to(S, { brightW: 1.0, brightB: 1.0, duration: 0.08, ease: 'none' }, 87.53)
     // 吸住後燈光持續映在冰箱門上（不再退回幾乎看不見）
-    .to(S, { snapPulse: 0.78, snapFx: 0, camR: mob ? 8.26 : 6.46, duration: 1.65, ease: 'power2.out' }, 87.55)
+    .to(S, { snapPulse: 0.78, camR: mob ? 8.26 : 6.46, duration: 1.65, ease: 'power2.out' }, 87.55)
     // 階段 3：穩固貼合後緩慢電影環繞，完整呈現防盜鐵大門、電子鎖、貓眼與雙燈箱！
+    .to(S, { snapFx: 0, duration: 2.25, ease: 'sine.inOut' }, 87.55)
     .to(S, { camAz: -0.12, camR: mob ? 7.95 : 6.08, duration: 4.2, ease: 'sine.inOut' }, 88.4)
     // 吸住後兩盞輪流輕輕呼吸一下，畫面不會停住
     .to(S, { brightW: 0.82, duration: 0.8, ease: 'sine.inOut' }, 89.2)
@@ -3903,27 +3903,27 @@ function renderFrame(time) {
     // 2. 磁吸貼合瞬間的柔邊金屬衝擊光波（全羽化漸層，無任何多邊形硬邊！）
     const sp = S.snapFx;  // 光框與光波只跟著「啪」那一下（燈光映在門上的光暈另外由 snapPulse 持續）
     for (const m of [snapHaloW, snapHaloB]) m.visible = sp > 0.01;
-    snapRingW.visible = snapRingB.visible = false;
-    const waveScale = 0.72 + (1 - sp) * 1.15;
+    snapRingW.visible = snapRingB.visible = sp > 0.01;
+    const waveScale = 0.85 + 0.95 * smooth01((frameT - 87.53) / 2.27);
 
     snapRingW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.018);
-    snapRingW.scale.setScalar(S.wScale * (1.02 + (1 - sp) * 0.18));
-    snapRingW.material.opacity = 0; // 圈線看起來廉價，只留柔光
+    snapRingW.scale.setScalar(S.wScale * (1.34 + (waveScale - 0.85) * 0.52));
+    snapRingW.material.opacity = sp * 0.92;
     snapRingW.material.color.copy(tmpColorW);
 
     snapHaloW.position.set(S.wX, S.wY + H * 0.5 * S.wScale, 0.014);
     snapHaloW.scale.setScalar(S.wScale * waveScale);
-    snapHaloW.material.opacity = sp * 0.75 * S.wallBlend;
+    snapHaloW.material.opacity = sp * 1.25 * S.wallBlend;
     snapHaloW.material.color.copy(tmpColorW);
 
     snapRingB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.018);
-    snapRingB.scale.setScalar(S.bScale * (1.02 + (1 - sp) * 0.18));
-    snapRingB.material.opacity = 0;
+    snapRingB.scale.setScalar(S.bScale * (1.34 + (waveScale - 0.85) * 0.52));
+    snapRingB.material.opacity = sp * 0.92;
     snapRingB.material.color.copy(tmpColorB);
 
     snapHaloB.position.set(S.bX, S.bY + H * 0.5 * S.bScale, 0.014);
     snapHaloB.scale.setScalar(S.bScale * waveScale);
-    snapHaloB.material.opacity = sp * 0.75 * S.wallBlend;
+    snapHaloB.material.opacity = sp * 1.25 * S.wallBlend;
     snapHaloB.material.color.copy(tmpColorB);
   }
 

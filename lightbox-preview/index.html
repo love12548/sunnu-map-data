@@ -194,9 +194,9 @@
     const q = new URLSearchParams(location.search);
     const embed = q.get('embed') === '1' || q.get('mode') === 'embed';
     if (embed && innerWidth <= 820 && !q.has('bakeexport')) {
-      import('./assets/mobile307.js?v=1');
+      import('./assets/mobile308.js?v=1');
     } else {
-      import('./main.js?v=307');
+      import('./main.js?v=308');
     }
   </script>
 </body>
