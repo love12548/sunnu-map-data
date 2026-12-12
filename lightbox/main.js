@@ -2850,7 +2850,7 @@ function buildMasterTimeline() {
   // ── 00. Hero 收斂 ──
   tl.to('#p-hero', { autoAlpha: 0, y: -34, duration: 3.4, ease: 'power2.in' }, 3.2);
   // 鏡頭推向黑款，白款維持原尺寸沿桌面向左出框。
-  tl.to(S, { wX: -exitGap, duration: 8.6, ease: E }, 1.1);
+  tl.to(S, { wX: -exitGap, brightW: 0, duration: 8.6, ease: E }, 1.1);
   tl.to(S, { camAz: 0.08, duration: 14.6, ease: E }, 0)
     .to(S, { lookX: mob ? 0 : -0.04, lookY: mob ? 0.76 : 0.69,
       camY: mob ? 2.65 : 2.01, camR: mob ? 5.9 : 4.12,
@@ -2900,7 +2900,8 @@ function buildMasterTimeline() {
   // 黑燈落到書上的時間
   const landT = 60.6;
   // 白燈已經亮著放在桌角（鏡頭一路跟著黑燈，放好後才看到它）
-  tl.set(S, { wX: CORNER.white[0], wY: CORNER.white[1], wZ: CORNER.white[2], wRotY: -0.1, wRotX: 0, wScale: REAL, brightW: 1.0 }, 57.8);
+  tl.set(S, { wX: CORNER.white[0], wY: CORNER.white[1], wZ: CORNER.white[2], wRotY: -0.1, wRotX: 0, wScale: REAL }, 57.8);
+  tl.to(S, { brightW: 1.0, duration: 2.2, ease: 'sine.inOut' }, 57.8);
   // 一鏡到底跟拍：鏡頭鎖住黑燈，燈一直在畫面中間，不拉遠也不繞圈
   tl.to(S, { followB: 1, followPair: 0, duration: 1.2, ease: 'sine.inOut' }, 56.0)
     .to(S, { camAz: mob ? 0.06 : 0.0, camY: mob ? 2.6 : 2.25, camR: mob ? 7.6 : 5.7, duration: landT - 0.6 - 56.0, ease: 'sine.inOut' }, 56.0)
