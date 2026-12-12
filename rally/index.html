@@ -305,7 +305,7 @@ body.role-driver #ovl.game-title #start:disabled{background:#4a4f4c!important;co
 body.role-driver #ovl.game-title #start:not(:disabled){background:#2fbf4f!important;color:#06240f!important;animation:coopgo .7s ease-in-out infinite alternate}
 @keyframes coopgo{to{transform:scale(1.035);filter:brightness(1.15)}}
 #navok{display:none;margin:0 0 6px;padding:8px;border-radius:10px;background:#1f8a3d;color:#fff;font:900 28px/1.2 system-ui;text-align:center}
-#card.paired #navok{display:block}
+#card.paired #navok{display:block}#card.paired #rjoinwrap{display:none}
 .sayq{margin:6px 0;font-weight:900}
 #saypick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
 #saypick button{padding:10px 6px;border-radius:12px;border:3px solid #9aa79d;background:#fff;color:#17231b;line-height:1.3}
@@ -8313,6 +8313,7 @@ function inviteUrl(role){const make=o=>o+location.pathname+'?role='+role+'&room=
  return fetch('/_coop/info',{cache:'no-store'}).then(r=>r.json()).then(j=>make(`http://${j.ip}:${j.port}`)).catch(()=>make(location.origin))}
 function inviteBtn(host,role,label){inviteUrl(role).then(u=>{if(!host.isConnected)return;host.parentNode.querySelectorAll('.cp-copy').forEach(b=>b.remove());copyBtn(host,u,label)})}
 function navLink(){const e=$('coopurl');if(e)inviteBtn(e,'nav','複製邀請連結（點開直接當副駕駛）')}
+function navJoinBox(){const go=c=>{c=(c||'').replace(/[^0-9A-Za-z]/g,'');if(!c)return;NET.ready.then(m=>{if(m==='p2p')p2pJoin(c);else location.replace('?role=nav&room='+c)})};$('rjoin').onclick=()=>go($('rcode').value);$('rcode').onkeydown=e=>{if(e.key==='Enter')go($('rcode').value)}}
 function navInvite(){const e=$('navst');if(e)inviteBtn(e,'driver','複製邀請連結（點開直接當駕駛）')}
 /* 駕駛：用配對碼當 id 等副駕駛連進來；id 被占用就稍後再試，試太多次換一組配對碼 */
 /* 對方裝置傳來的內容會顯示在畫面上，先拿掉字串裡的標籤符號 */
@@ -8445,7 +8446,7 @@ function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performa
  if((m.wp||0)!==NAVS.wp){NAVS.wp=m.wp||0;wipe()}
  {const b=$('navwipe');if(b)b.hidden=!(run&&MUD.length&&wipeT<=0)}
  navTyreScene(dt)}
-const NAVWAIT='<div id="navok">✓ 配對成功！</div><h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><p class="sayq">駕駛看不到路書，要靠你報路。選一種報法：</p><div id="saypick"><button type="button" data-say="voice"><b>我用嘴巴報</b><small>看路書，大聲念給駕駛聽</small></button><button type="button" data-say="btn"><b>我用按的</b><small>按畫面下方的鈕，駕駛會看到大字、聽到孫女喊</small></button></div><button type="button" id="navready" disabled>✅ 我準備好了</button><div class="k">念「現在」那一格，例如「左轉」「土坡」「落石」。危險約 130 公尺前先報，格子變橘代表快到了。</div>'+NAV_SWAP;
+const NAVWAIT='<div id="navok">✓ 配對成功！</div><h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><p class="sayq">駕駛看不到路書，要靠你報路。選一種報法：</p><div id="saypick"><button type="button" data-say="voice"><b>我用嘴巴報</b><small>看路書，大聲念給駕駛聽</small></button><button type="button" data-say="btn"><b>我用按的</b><small>按畫面下方的鈕，駕駛會看到大字、聽到孫女喊</small></button></div><button type="button" id="navready" disabled>✅ 我準備好了</button><div class="k">念「現在」那一格，例如「左轉」「土坡」「落石」。危險約 130 公尺前先報，格子變橘代表快到了。</div><div id="rjoinwrap"><div class="k">一直連不上駕駛？輸入駕駛畫面上的配對碼：</div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off"><button id="rjoin" type="button">加入</button></div><div id="rooms" class="k"></div></div>'+NAV_SWAP;
 function revBtnUi(){const b=$('drive-brake'),r=DRV.on&&PATHS[S.path]?.kind==='decoy';if(b.classList.contains('rev')!==r){b.classList.toggle('rev',r);b.textContent=r?'倒車':'煞車'}}
 function navUi(){if(!ROOM)return;
  if(S.state!==coopLastSt){if(S.state==='count')sayHint(NSAY.mode);coopLastSt=S.state}const m=NAVS.m,age=m?(performance.now()-NAVS.at)/1000:99,mode=m&&age<4?(m.st==='service'?'pit':m.st==='res'?'res':m.st==='ready'?'wait':'run'):'wait',ov=$('ovl');
@@ -8459,7 +8460,7 @@ function navUi(){if(!ROOM)return;
   const [on,task,prog]=m.sv||[0,'',0],name=SVC_META[task]?.name,t=on&&name?'正在做：'+name:'駕駛正在整備，下一項馬上開始…';if($('navsv').textContent!==t)$('navsv').textContent=t;
   $('navsvbar').style.width=Math.round(prog*100)+'%';return}
  if(mode==='res'){if(NAVS.mode!=='res'){NAVS.mode='res';NAVS.ready=false;$('card').innerHTML=`<div id="res"><h2>${m.ok?(m.day===(m.cn||3)?(m.cn===5?'🏁 五大區錦標賽完賽':'🏁 三站錦標賽完賽'):`🏁 第 ${m.day}／${m.cn||3} 站完賽`):'💥 沒能完賽'}</h2><section class="coop-review"><b>🧭 雙人配合復盤</b><div>走錯路 ${m.lost||0} 次・吃坑 ${m.pits||0} 次・陷車 ${m.bogs||0} 次</div><div style="margin-top:4px">${coopReviewText(m.lost||0,m.pits||0,m.bogs||0,m.ok)}</div></section><table><tr><td>賽段時間</td><td>${fmt(m.t)}</td></tr><tr><td>車況</td><td>${m.hp}%</td></tr><tr><td>名次</td><td>${m.ok?'第 '+m.rk+' 名':'未完賽'}</td></tr></table><p style="text-align:center">下一站或新一屆錦標賽開始時，路書會自動更新。</p>${NAV_SWAP}<button type="button" class="go homebtn" onclick="goHome()">🏠 回主畫面（離開雙人）</button></div>`}return}
- if(NAVS.mode!=='wait'){NAVS.mode='wait';$('card').innerHTML=NAVWAIT;paintSay();navInvite()}
+ if(NAVS.mode!=='wait'){NAVS.mode='wait';$('card').innerHTML=NAVWAIT;paintSay();navInvite();navJoinBox()}
  $('card').classList.toggle('paired',!!m&&age<4);
   {const up=!!m&&age<4;if(!up)NAVS.ready=false;const b=$('navready');if(b){b.disabled=!up;b.classList.toggle('on',!!NAVS.ready);const t=NAVS.ready?'✓ 準備好了・等駕駛按開始（再按一下取消）':up?'✅ 我準備好了':'等連上駕駛…';if(b.textContent!==t)b.textContent=t}}
  $('navst').textContent=!m&&NET.err?'⚠ 連線服務連不上。請確認網路，然後重新整理。':!m?'⚪ 還沒連上駕駛。請駕駛打開遊戲頁，或把下面的邀請連結傳給朋友。':age>=4?'⚠ 駕駛斷線了，等他重新連上…':NAVS.ready?'你準備好了。等駕駛按開始。':'已連上駕駛。選好報路方式，按「我準備好了」，駕駛才能開始。'}
@@ -8480,7 +8481,7 @@ function lobbyNav(){NAVS.mode='lobby';$('ovl').classList.remove('game-title');$(
  $('rjoin').onclick=()=>go($('rcode').value);$('rcode').onkeydown=e=>{if(e.key==='Enter')go($('rcode').value)};
  let sig='';const poll=()=>fetch('/_coop/rooms',{cache:'no-store'}).then(r=>r.json()).then(L=>{const e=$('rooms');if(!e)return;const sg=L.map(o=>o.room+o.paired).join();if(sg===sig)return;sig=sg;e.innerHTML=L.length?'':'還沒有駕駛在等。請駕駛在另一台裝置選「雙人連線」→「我當駕駛」。';for(const o of L){const b=document.createElement('button');b.type='button';b.className='room';b.textContent=`駕駛 ${o.room}${o.paired?'（已有副駕駛）':'（等你加入）'}`;b.onclick=()=>go(o.room);e.appendChild(b)}}).catch(()=>{const e=$('rooms');if(e)e.textContent='連不到雙人伺服器。請用 rally_server.py 開這一頁。'});
  NET.ready.then(m=>{if(m==='http'){poll();setInterval(poll,1500);return}const e=$('rooms');e.hidden=true;e.textContent='';e.nextElementSibling.hidden=true;$('card').querySelector('.sub').textContent='輸入駕駛畫面上的配對碼';$('rcode').focus()})}
-if(ROLE==='nav'){$('ovl').classList.remove('game-title');DRV.on=false;addEventListener('pointerdown',()=>ac(),{once:true});for(const r of RVS)r.mesh.visible=false;if(ROOM){$('card').innerHTML=NAVWAIT;NAVS.mode='wait';navInvite();$('card').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)setSay(b.dataset.say);if(e.target.closest('#navready')&&!$('navready').disabled){ac();NAVS.ready=!NAVS.ready;try{beep(NAVS.ready?880:440,.08,'square',.05)}catch(x){}}});
+if(ROLE==='nav'){$('ovl').classList.remove('game-title');DRV.on=false;addEventListener('pointerdown',()=>ac(),{once:true});for(const r of RVS)r.mesh.visible=false;if(ROOM){$('card').innerHTML=NAVWAIT;NAVS.mode='wait';paintSay();navInvite();navJoinBox();$('card').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)setSay(b.dataset.say);if(e.target.closest('#navready')&&!$('navready').disabled){ac();NAVS.ready=!NAVS.ready;try{beep(NAVS.ready?880:440,.08,'square',.05)}catch(x){}}});
  {const t=document.createElement('button');t.type='button';t.id='saytog';t.hidden=true;t.onclick=()=>{setSay(NSAY.mode==='btn'?'voice':'btn');sayHint(NSAY.mode)};$('view').appendChild(t)}
   {const w=document.createElement('button');w.type='button';w.id='navwipe';w.textContent='幫忙刷雨刷';w.hidden=true;w.onclick=navWipe;$('view').appendChild(w)}paintSay();NET.ready.then(m=>{if(m==='p2p')p2pNav()});setInterval(navPoll,50);navPoll()}else lobbyNav()}
 // 複製網址：區網 http 沒有 navigator.clipboard，改用隱藏輸入框選取後複製
@@ -8539,7 +8540,7 @@ if(ROLE!=='nav'){const drawer=$('gt-drawer'),titleEl=$('gt-drawer-title'),tabs=[
  }}
 if(JUNGLE){const n=$('jg-note');n.hidden=false;n.innerHTML='<b>叢林突發示範段</b>約 2 分鐘：一定會遇到野象、渡河、泥地和竹橋。遇到時看畫面中間的情報牌。'}
 for(const o of ROADSIDE)if(onBranch(o.position.x,o.position.z,4.6))sc.remove(o);
-buildServiceScene();applyDrive();S.y=yAt(MAIN,S.s);if((!ROLE||ROLE==='driver')&&!Q.has('service')&&Q.get('go')!=='1')SHOW.enter();resize();drawTrip();if(Q.has('service')&&!ROLE)openServicePark('free');requestAnimationFrame(frame);
+buildServiceScene();applyDrive();S.y=yAt(MAIN,S.s);if((!ROLE||ROLE==='driver')&&!Q.has('service')&&(Q.get('go')!=='1'||ROLE==='driver'))SHOW.enter();resize();drawTrip();if(Q.has('service')&&!ROLE)openServicePark('free');requestAnimationFrame(frame);
 if(!ASSETS)loadDone();else setTimeout(loadDone,60000);
 /* 瀏覽器規定：換頁後要碰一下畫面才能出聲 */
 // iPhone 靜音鍵開著時網頁音效預設不出聲：改成媒體播放類別，舊版 iOS 用一段無聲音訊循環播放來切換
@@ -8558,7 +8559,7 @@ addEventListener('pagehide',()=>{saveRun();idleOn()});addEventListener('pageshow
 // 在地圖裡開時：告訴地圖現在是不是首頁，右上角鈕和返回鍵才知道要回首頁還是回地圖
 if(parent!==window){let was=null;setInterval(()=>{const away=S.state!=='ready'||!!(ROLE||DAILY||WEEK||TUT);if(away!==was){was=away;parent.postMessage({sunnuRallyAway:away},'*')}},300);
  addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.sunnuRallyHome){saveRun();goHome()}})}
-if(Q.get('go')==='1'&&ROLE!=='nav'&&!Q.has('service')){
+if(Q.get('go')==='1'&&!ROLE&&!Q.has('service')){
  {const u=new URL(location.href);u.searchParams.delete('go');try{history.replaceState(null,'',u)}catch(e){}}
  LOAD.ready.then(()=>setTimeout(()=>{document.documentElement.classList.remove('go');if(S.state!=='ready')return;startRace();S.cnt=1;S.lastN=1;big('1',700);document.documentElement.classList.remove('go');
   setTimeout(()=>{if(AC&&AC.state!=='running'){$('sndtip').classList.add('on');setTimeout(()=>$('sndtip').classList.remove('on'),6000)}},400)},500));
