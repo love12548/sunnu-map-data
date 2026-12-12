@@ -190,6 +190,14 @@
   <!-- 滾動驅動軌道（1250vh 絲滑一鏡到底；?embed=1 時自動停用以避免 SHOPLINE iframe 捲動衝突） -->
   <div id="scroll-track"></div>
 
-  <script type="module" src="./main.js?v=304"></script>
+  <script type="module">
+    const q = new URLSearchParams(location.search);
+    const embed = q.get('embed') === '1' || q.get('mode') === 'embed';
+    if (embed && innerWidth <= 820 && !q.has('bakeexport')) {
+      import('./assets/mobile306.js?v=2');
+    } else {
+      import('./main.js?v=306');
+    }
+  </script>
 </body>
 </html>

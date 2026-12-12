@@ -68,10 +68,10 @@ const MODE_ORDER = ['cool', 'neutral', 'warm'];
 const canvas = document.getElementById('webgl');
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: false,
   powerPreference: 'high-performance'
 });
-const getDpr = () => Math.min(window.devicePixelRatio, isMobile() ? 1.65 : 2.0);
+const getDpr = () => Math.min(window.devicePixelRatio, isMobile() ? 1.4 : 1.65);
 renderer.setPixelRatio(getDpr());
 renderer.setSize(window.innerWidth, window.innerHeight);
 // Khronos PBR Neutral：保留燈箱 2800K/4200K/6000K 原本色相與飽和（AgX 會把畫面洗成偏灰、暖光發白）
@@ -112,8 +112,8 @@ camera.position.set(0, 2.1, 11.4);
 const rt = new THREE.WebGLRenderTarget(
   window.innerWidth * getDpr(),
   window.innerHeight * getDpr(),
-  // 手機也開 4x 多重取樣抗鋸齒：iPhone 的 GPU 做 MSAA 幾乎零成本，燈箱圓角與字框邊緣不再鋸齒閃爍
-  { type: THREE.HalfFloatType, samples: 4 }
+  // 手機以較高像素密度平滑輪廓，避免多重取樣的深度解析成本。
+  { type: THREE.HalfFloatType, samples: isMobile() ? 0 : 4 }
 );
 // 景深要讀深度：同一張畫面順便存下深度貼圖（多重取樣解析時一起複製，不多畫一次場景）
 rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height);
@@ -406,7 +406,7 @@ scene.add(windowRectLight);
 const windowKeyLight = new THREE.DirectionalLight(0xfff6e8, 2.15);
 windowKeyLight.position.set(-4.6, 6.8, 5.4);
 windowKeyLight.castShadow = true;
-windowKeyLight.shadow.mapSize.set(2048, 2048);
+windowKeyLight.shadow.mapSize.setScalar(isMobile() ? 1024 : 2048);
 windowKeyLight.shadow.camera.near = 1.2;
 windowKeyLight.shadow.camera.far = 24;
 windowKeyLight.shadow.camera.left = -5.6;
@@ -2311,7 +2311,6 @@ function createLightbox(variant) {
     wallDropMat,
     bodyMat,
     magnetPadMat,
-    usbcGroup,
     bezelMat: usbcBezel.material,
     touchAnchor,
     leftEdge,
@@ -2321,63 +2320,6 @@ function createLightbox(variant) {
 
 const whiteLamp = createLightbox('white');
 const blackLamp = createLightbox('black');
-// 沿插座的局部 -Y 軸進出，倒滑也使用同一條路徑。
-const cableDemo = urlParams.get('cable') !== '0';
-function createCable(socket) {
-  const plug = new THREE.Group();
-  socket.add(plug);
-  plug.visible = false;
-  const shell = new THREE.MeshStandardMaterial({ color: 0xf2eee5, roughness: .36 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0xbcbab5, roughness: .62 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0xd6d7d8, metalness: .85, roughness: .22 });
-  function part(geometry, material, y) {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.y = y;
-    plug.add(mesh);
-    return mesh;
-  }
-  part(new RoundedBoxGeometry(.19, .15, .058, 4, .028), steel, .069);
-  part(new RoundedBoxGeometry(.29, .43, .155, 4, .05), shell, -.215);
-  part(new THREE.CylinderGeometry(.066, .044, .20, 24), rubber, -.52);
-  const path = new THREE.CubicBezierCurve3();
-  path.v0.set(0, -.60, 0);
-  path.v1.set(0, -1.48, 0);
-  path.v2.set(1, -2, 0);
-  path.v3.set(7, -2, 0);
-  const tube = new THREE.TubeGeometry(path, 40, .041, 10, false);
-  const wire = part(tube, shell, 0);
-  wire.frustumCulled = false;
-  const point = new THREE.Vector3(), tangent = new THREE.Vector3();
-  const { position, normal } = tube.attributes;
-  return t => {
-    plug.visible = t > 69.9 && t < 76;
-    if (!plug.visible) return;
-    const out = 1 - smooth01((t - 69.9) / 2.05) + smooth01((t - 74.65) / 1.35);
-    const seat = smooth01((t - 71.95) / .53) * (1 - smooth01((t - 74.15) / .50));
-    plug.position.set(5.4 * out * out, -.009 - .21 * (1 - seat) - .86 * out, .38 * out);
-    plug.rotation.z = -.78 * out;
-    const elapsed = Math.max(0, t - 72.48);
-    const sway = .28 * Math.sin(8 * elapsed) * Math.exp(-3 * elapsed);
-    path.v2.set(.75 + out, -2.5 + sway + .55 * out, .56 + sway);
-    path.v3.set(7, -2.2, 1.08);
-    // 重用頂點緩衝區，保持線材截面垂直於曲線。
-    for (let i = 0; i <= 40; i++) {
-      path.getPoint(i / 40, point);
-      path.getTangent(i / 40, tangent);
-      const len = Math.hypot(tangent.x, tangent.y);
-      for (let j = 0; j <= 10; j++) {
-        const a = j * Math.PI / 5, c = Math.cos(a), d = -Math.sin(a);
-        const x = (-tangent.y * c - tangent.z * tangent.x * d) / len;
-        const y = (tangent.x * c - tangent.z * tangent.y * d) / len;
-        const z = len * d, k = i * 11 + j;
-        normal.setXYZ(k, x, y, z);
-        position.setXYZ(k, point.x + .041*x, point.y + .041*y, point.z + .041*z);
-      }
-    }
-    position.needsUpdate = normal.needsUpdate = true;
-  };
-}
-const updateCable = cableDemo ? createCable(blackLamp.usbcGroup) : null;
 whiteLamp.shown = blackLamp.shown = true;
 // Cycles 曝光 -3 EV，載入後補回線性光量。兩款共用同一份預濾反射。
 texLoader.load('./assets/studio300.jpg', tex => {
@@ -2747,18 +2689,9 @@ const EMBED_TARGETS = [
   { t: 100, label: '體驗' }
 ];
 
-// 自動播放時，畫面幾乎不動的段落（停留、慢慢轉）播快一點，整支從約 31 秒縮到約 28 秒；其他段落速度不變
-const PLAY_FAST = [[6.8, 8.8, 0.6], [20.3, 21.3, 0.6], [38.4, 39.3, 0.6], [44.2, 53.0, 0.3], [63.6, 65.3, 0.6], [71.2, 74.6, 0.6], [79.4, 82.8, 0.6], [88.8, 92.4, 0.6]];
-function playSpeedAt(t) {
-  if (cableDemo && t >= 69 && t <= 76) return 1 - .35 * smooth01((t - 69) / 1.2) * smooth01((76 - t) / 1.2);
-  let k = 1;
-  for (const [a, b, extra] of PLAY_FAST) k += extra * smooth01((t - a + 0.4) / 0.8) * smooth01((b - t + 0.4) / 0.8);
-  return k;
-}
-
 let masterTL = null;
 let embedPlaying = false; // 預設絕不自動播放，完全由使用者滾輪／頁籤控制進度！
-let embedPlayhead = cableDemo && urlParams.has('usb') ? 67 : 0;
+let embedPlayhead = document.body.classList.contains('start-play') ? 100 : 0;
 let embedTarget = embedPlayhead;
 let embedFlingV = 0;     // 手機放手後的滑行速度（進度／秒）
 let lastUserInput = 0;   // 最後一次滑動／滾輪的時間
@@ -2845,7 +2778,7 @@ function buildMasterTimeline() {
   }
 
   const mob = isMobile();
-  const E = 'power2.inOut';
+  const E = 'sine.inOut';
   const focusX = mob ? 0 : 0.72;
   const baseR = mob ? 6.13 : 4.02;
   fridgeGroup.position.set(mob ? FRIDGE_MOB_OFFSET[0] : 0, mob ? FRIDGE_MOB_OFFSET[1] : 0, 0);
@@ -3039,11 +2972,11 @@ function buildMasterTimeline() {
     bRotY: 0.24, bRotX: -1.18, bScale: REAL,
     brightW: 0, brightB: 0.55,
     detailLight: 1.0,
-    camAz: -0.09, camY: 0.52, camR: mob ? (cableDemo ? 4.1 : 3.72) : 2.68, lookX: mob ? -0.62 : -0.58, lookY: mob ? 0.97 : 0.64, lookZ: 0,
-    duration: 4.0, ease: 'power3.inOut'
+    camAz: -0.09, camY: 0.52, camR: mob ? 3.72 : 2.68, lookX: mob ? -0.62 : -0.58, lookY: mob ? 0.97 : 0.64, lookZ: 0,
+    duration: 4.0, ease: 'sine.inOut'
   }, 67.0)
     .to(S, { bRotY: -0.22, camAz: 0.09, duration: 4.8, ease: 'sine.inOut' }, 71.0)
-    .to(S, { bRotX: cableDemo ? -1.01 : -1.34, camY: 0.36, lookY: mob ? (cableDemo ? .82 : .94) : .89, duration: 2.7, ease: 'sine.inOut' }, 71.0);
+    .to(S, { bRotX: -1.34, camY: 0.36, lookY: mob ? 0.94 : 0.89, duration: 2.7, ease: 'sine.inOut' }, 71.0);
 
   hide('#p-usbc', 74.2, 1.7);
 
@@ -3056,7 +2989,7 @@ function buildMasterTimeline() {
     duration: 3.4, ease: 'sine.inOut'
   }, 76.0)
     .to(S, { bRotX: 0.05, duration: 2.9, ease: 'sine.inOut' }, 76.0)
-    .to(S, { bRotY: Math.PI - 0.32, duration: 3.1, ease: 'power2.inOut' }, 76.4)
+    .to(S, { bRotY: Math.PI - 0.32, duration: 3.1, ease: 'sine.inOut' }, 76.4)
     .to(S, { bRotY: Math.PI + 0.37, bY: 0.12, camAz: -0.12, duration: 3.8, ease: 'sine.inOut' }, 79.5);
 
   hide('#p-back', 82.4, 1.7);
@@ -3821,7 +3754,7 @@ function renderFrame(time) {
   // SHOPLINE ?embed=1：滾輪平滑插值控時軸（預設不自動播放，僅手動開啟才輪播）
   if (IS_EMBED && masterTL) {
     if (embedPlaying && !S.playground) {
-      embedTarget += dt * 3.2 * playSpeedAt(embedTarget);
+      embedTarget += dt * 3.2;
       // 播到「收尾」就停住，讓客人自己玩燈（不再跳回開頭重播）
       if (embedTarget >= 100) { embedTarget = 100; setEmbedPlaying(false); }
     }
@@ -3851,7 +3784,7 @@ function renderFrame(time) {
   // 微幅電影滑鼠視差平滑跟隨
   S.mouseAz += (S.targetMouseAz - S.mouseAz) * 0.05;
   S.mouseY += (S.targetMouseY - S.mouseY) * 0.05;
-  const useParallax = !S.playground && S.handOpacity < 0.05;
+  const parallax = S.playground ? 0 : 1 - smooth01(S.handOpacity);
   // 一鏡到底跟拍：看的點從原本的位置慢慢鎖到燈上（followPair：跟黑燈或兩盞燈中間）
   let lkX = S.lookX, lkY = S.lookY, lkZ = S.lookZ;
   if (S.followB > 0) {
@@ -3862,7 +3795,6 @@ function renderFrame(time) {
   }
   // 跟拍時走弧線，翻面時退開留空間，倒拖也沿用相同路徑
   const frameT = masterTL.time();
-  if (updateCable) updateCable(S.playground ? 0 : frameT);
   const arc = (start, len) => Math.sin(Math.PI * clamp01((frameT - start) / len)) ** 2;
   const carry = arc(56, 4.6), turn = arc(76, 3.5), home = arc(92.6, 5.2);
   const lift = arc(67, 4), port = arc(71, 5), approach = arc(83.8, 3.73);
@@ -3871,8 +3803,11 @@ function renderFrame(time) {
     lamp.bodyMat.envMapRotation.y = lamp.capMat.envMapRotation.y = lamp.frontMat.envMapRotation.y = -0.82 * sweep;
     lamp.magnetPadMat.envMapRotation.y = 0.48 - 1.1 * smooth01((frameT - 79) / 4.5);
   }
-  const effAz = S.camAz + 0.18 * carry - 0.22 * turn + 0.13 * home + (useParallax ? S.mouseAz : 0) + endK * 0.035 * Math.sin(time * 0.22);
-  const effY = S.camY + (useParallax ? S.mouseY * Math.min(1, S.camR / 11.4) : 0); // 視差幅度跟鏡頭距離成正比
+  // 跨章節的小幅環繞跟著進度走，滑回同一格時構圖一致。
+  const glide = smooth01(frameT / 4) * smooth01((100 - frameT) / 5);
+  const phase = frameT * Math.PI / 12;
+  const effAz = S.camAz + glide * .052 * Math.sin(phase) + 0.18 * carry - 0.22 * turn + 0.13 * home + parallax * S.mouseAz + endK * 0.035 * Math.sin(time * 0.22);
+  const effY = S.camY + glide * .045 * Math.cos(phase) + parallax * S.mouseY * Math.min(1, S.camR / 11.4); // 視差幅度跟鏡頭距離成正比
   const effR = S.camR + S.introCamZ + 0.82 * turn - 0.57 * port + 0.34 * approach - endK * 0.18 * (0.5 - 0.5 * Math.cos(time * 0.16));
 
   camera.position.set(
@@ -4432,7 +4367,7 @@ async function prewarmScene() {
 let warmRT = null;
 function warmDraw() {
   if (!warmRT) {
-    warmRT = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: 4 });
+    warmRT = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: isMobile() ? 0 : 4 });
     warmRT.depthTexture = new THREE.DepthTexture(64, 64);
   }
   const hidden = [];
@@ -4598,7 +4533,7 @@ if (new URLSearchParams(location.search).has('bakeexport')) {
 
 let lastShotTime = 0;
 buildMasterTimeline();
-playHeroIgnitionIntro();
+if (!embedPlayhead) playHeroIgnitionIntro();
 // 第一個畫面出來之前，先把全部場景在看不到的地方畫一次（這時畫面本來就還沒出來，不會覺得卡）
 warmDraw();
 gsap.ticker.add(renderFrame);
