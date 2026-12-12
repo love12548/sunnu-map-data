@@ -201,7 +201,7 @@ class SoftDofPass extends Pass {
     const spread = 1.5;
     for (let i = 0; i < 2; i++) {
       bu.tDiffuse.value = this.rtA.texture;
-      bu.uDir.value.set(spread / this.rtA.width, 0);
+      bu.uDir.value.set((spread + this.travel) / this.rtA.width, this.travel * 0.26 / this.rtA.height);
       renderer.setRenderTarget(this.rtB);
       this.blur.render(renderer);
       bu.tDiffuse.value = this.rtB.texture;
@@ -218,6 +218,7 @@ class SoftDofPass extends Pass {
   }
 }
 const dofPass = new SoftDofPass();
+dofPass.travel = 0;
 dofPass.comp.material.uniforms.uNear.value = camera.near;
 dofPass.comp.material.uniforms.uFar.value = camera.far;
 composer.addPass(dofPass);
@@ -229,9 +230,9 @@ const gradePass = new ShaderPass({
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },
-    uVignette: { value: 0.26 },
-    uContrast: { value: 0.12 },
-    uGrain: { value: 0.022 }
+    uVignette: { value: 0.31 },
+    uContrast: { value: 0.16 },
+    uGrain: { value: 0.009 }
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -248,6 +249,12 @@ const gradePass = new ShaderPass({
     float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
+      // 在輸出解析度回補筆畫對比，限制高反差邊緣的亮邊。
+      vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0));
+      vec3 avg = 0.25 * (texture2D(tDiffuse, vUv + px).rgb + texture2D(tDiffuse, vUv - px).rgb
+        + texture2D(tDiffuse, vUv + vec2(px.x, -px.y)).rgb + texture2D(tDiffuse, vUv + vec2(-px.x, px.y)).rgb);
+      c += clamp((c - avg) * 0.32, -0.035, 0.035);
+      c = clamp(c, 0.0, 1.0);
       // 以亮度為基準的柔和 S 曲線：暗部更深、亮部保留，不改色相
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       float s = l * l * (3.0 - 2.0 * l);
@@ -430,7 +437,7 @@ magnetSpot.target.position.set(0.8, 1.7, -0.1);
 scene.add(magnetSpot);
 scene.add(magnetSpot.target);
 
-const detailKeyLight = new THREE.DirectionalLight(0xf6f8fc, 0);
+const detailKeyLight = new THREE.DirectionalLight(0xfff9ef, 0);
 detailKeyLight.position.set(-3.0, 3.8, 5.4);
 scene.add(detailKeyLight);
 
@@ -1058,11 +1065,11 @@ const deskMat = new THREE.MeshPhysicalMaterial({
   bumpMap: deskPBR.bumpTex,
   bumpScale: 0.035, // 木紋凹凸加深：燈光倒影會沿木紋碎成一條條（實拍 IMG_6599）
   color: 0xe6d6c2,
-  roughness: 0.72,
+  roughness: 0.61,
   metalness: 0.02,
-  clearcoat: 0.18,
+  clearcoat: 0.23,
   // 實拍橡木桌的燈光倒影是散開的柔光，不是清楚的長方形：亮漆層霧一點
-  clearcoatRoughness: 0.58
+  clearcoatRoughness: 0.43
 });
 const deskSlab = new THREE.Mesh(new THREE.BoxGeometry(28, 0.34, 12.6), deskMat);
 deskSlab.position.set(0, -0.17, -1.2);
@@ -1847,7 +1854,10 @@ const magnetPadGeo = new THREE.ExtrudeGeometry(roundedShape(W * 0.64, H * 0.81, 
 const magnetRecessGeo = new THREE.ShapeGeometry(roundedShape(W * 0.675, H * 0.832, 0.065));
 
 // 底部貼近前蓋處 USB-C 充電孔（IMG_6596 同款）
-const usbcOuterGeo = new THREE.ShapeGeometry(roundedShape(0.24, 0.088, 0.042));
+const usbcOuterGeo = new THREE.ExtrudeGeometry(roundedShape(0.23, 0.078, 0.038), {
+  depth: 0.003, bevelThickness: 0.003, bevelSize: 0.005, bevelSegments: 3
+});
+const lampContact = texLoader.load('./assets/contact300.png');
 const usbcSlotGeo = new THREE.ShapeGeometry(roundedShape(0.20, 0.064, 0.03));
 
 function createLightbox(variant) {
@@ -1858,14 +1868,14 @@ function createLightbox(variant) {
 
   // 1. 霧面冷灰藍 ABS 塑膠機身（對齊 IMG_6595 柔和冷藍灰霧面質感，讓頂部指紋清晰突顯！）
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    color: 0x8a97a8,
+    color: 0x919396,
     bumpMap: absGrain.bump,
     bumpScale: 0.0036,
     roughnessMap: absGrain.rough,
-    roughness: 0.54,
+    roughness: 0.62,
     metalness: 0.0,
-    clearcoat: 0.32,
-    clearcoatRoughness: 0.22,
+    clearcoat: 0.14,
+    clearcoatRoughness: 0.36,
     envMap: studioEnvTex,
     envMapIntensity: 1.25
   });
@@ -1881,7 +1891,7 @@ function createLightbox(variant) {
         '#include <opaque_fragment>',
         `{
           float rimF = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
-          outgoingLight += vec3(1.0, 0.9, 0.78) * uRim * pow(rimF, 4.4);
+          outgoingLight += vec3(1.0, 0.96, 0.89) * uRim * 0.15 * pow(rimF, 3.0);
           // 貼在米白冰箱上時，冰箱把暖光反射到機身側面：側面變成實品那種淺銀灰，不再偏藍偏暗
           outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3333))) * vec3(1.06, 1.0, 0.9), uBounce * 0.55) + diffuseColor.rgb * vec3(1.0, 0.9, 0.76) * uBounce * 0.22;
         }
@@ -1907,8 +1917,8 @@ function createLightbox(variant) {
     color: 0xeae8e2,
     roughness: 0.24,
     metalness: 0.0,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.07,
+    clearcoat: 0.56,
+    clearcoatRoughness: 0.16,
     envMap: studioEnvTex,
     envMapIntensity: 1.5,
     emissiveMap: FACE_TEX.capEmis,
@@ -1926,7 +1936,7 @@ function createLightbox(variant) {
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
       float capEdge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-      totalEmissiveRadiance *= 0.55 + 2.6 * pow(capEdge, 1.6);
+      totalEmissiveRadiance *= 0.46 + 1.55 * pow(max(capEdge, 0.0), 1.6);
       // 側面乳白壓克力也透出 5 顆燈珠的柔光（越暗越看得出來）
       {
         float cb = 0.0;
@@ -1951,8 +1961,8 @@ function createLightbox(variant) {
     emissiveIntensity: 0,
     roughness: variant === 'white' ? 0.48 : 0.52,
     metalness: 0.0,
-    clearcoat: 0.75,
-    clearcoatRoughness: 0.12,
+    clearcoat: 0.38,
+    clearcoatRoughness: 0.21,
     envMap: studioEnvTex,
     envMapIntensity: 1.15
   });
@@ -2004,7 +2014,11 @@ function createLightbox(variant) {
             ? '(0.72 + 0.28 * hx) * (0.66 + 0.7 * spot) + 0.6 * core'
             // 黑款：咖啡色底，中間燈珠那一直線透光最亮，左右邊緣暗但仍看得出咖啡色（最暗實拍）
             : '(0.5 + 0.5 * pow(hx, 1.4)) * (0.5 + 0.9 * spot) + 0.8 * core'};
-          float faceP = mix(fullP, dimP, dimT) * edgeV;
+          // IMG_6638～6641：燈珠附近亮度集中，框線內側仍有漫射光
+          vec2 border = min(lu, 1.0 - lu) * vec2(1.0, 3.375);
+          float gasket = smoothstep(0.0, 0.075, min(border.x, border.y));
+          float faceP = mix(fullP, dimP, dimT) * mix(0.56, 1.0, edgeV) * mix(0.73, 1.0, gasket);
+          faceP *= 0.93 + 0.19 * spot + 0.12 * core;
           float coolT = clamp(1.0 - uNeutral - uWarm, 0.0, 1.0);
           // 三種光色對照最暗實拍：暖黃更飽和（藍少一點）、冷白是帶一點綠的中性白，不是偏藍
           totalEmissiveRadiance *= mix(vec3(1.0), vec3(1.0, 0.97, 0.78), uWarm) * mix(vec3(1.0), vec3(0.94, 1.0, 0.86), coolT);
@@ -2018,7 +2032,8 @@ function createLightbox(variant) {
               'float halo = 0.0; vec2 hs = vec2(0.014, 0.0042);' +
               'for (int k = 0; k < 8; k++) { float a = float(k) * 0.7853982; halo += texture2D(emissiveMap, vEmissiveMapUv + vec2(cos(a), sin(a)) * hs).r; }' +
               'halo = smoothstep(0.12, 0.55, halo / 8.0);' +
-              'totalEmissiveRadiance += emissive * vec3(1.0, 0.86, 0.68) * halo * inkBg * 0.32;'
+              'totalEmissiveRadiance += emissive * vec3(1.0, 0.86, 0.68) * halo * inkBg * 0.22;' +
+              'totalEmissiveRadiance += emissive * vec3(1.0, 0.62, 0.42) * inkBg * (0.045 * spot + 0.065 * core);'
             // 白款：字是薄薄的咖啡色印刷；暖黃光透過來是偏紅的銅橘色，自然光是深咖啡色（兩張實拍）
             : 'float inkW = 1.0 - smoothstep(0.3, 0.7, dot(emissiveColor.rgb, vec3(0.3, 0.6, 0.1))); totalEmissiveRadiance *= mix(vec3(1.0), mix(vec3(0.8, 0.74, 0.7), vec3(1.0, 0.6, 0.4) * 0.85, uWarm), inkW);'}
           // 自然光＝暖黃、冷白燈珠交錯排列一起亮：暖黃燈珠那裡偏暖、冷白燈珠那裡偏冷，整體是中性白（越暗越看得出來）
@@ -2110,17 +2125,28 @@ function createLightbox(variant) {
   pivot.add(backRecess);
 
   const magnetPadMat = new THREE.MeshPhysicalMaterial({
-    color: 0x101115,
+    color: 0x191819,
     bumpMap: absGrain.bump,
     bumpScale: 0.0022,
     roughnessMap: absGrain.rough,
-    roughness: 0.34,
+    roughness: 0.39,
     metalness: 0.04,
-    clearcoat: 0.42,
-    clearcoatRoughness: 0.24,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.19,
     envMap: studioEnvTex,
     envMapIntensity: 1.3
   });
+  // IMG_6605 的軟反射隨視線滑過黑色貼片，外殼不共用這層亮面。
+  magnetPadMat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 reflected = reflect(-normalize(vViewPosition), normal);
+      vec2 offset = reflected.xy - vec2(-0.12, 0.08);
+      offset.x += 0.38 * offset.y;
+      vec2 q = offset / vec2(0.19, 0.125);
+      outgoingLight += vec3(0.105, 0.10, 0.095) * exp(-dot(q, q));
+      #include <opaque_fragment>
+    `);
+  };
   const magnetPad = new THREE.Mesh(magnetPadGeo, magnetPadMat);
   magnetPad.rotation.y = Math.PI;
   magnetPad.position.set(0, 0, backZ + 0.003);
@@ -2140,7 +2166,7 @@ function createLightbox(variant) {
 
   const usbcHole = new THREE.Mesh(usbcSlotGeo, new THREE.MeshBasicMaterial({ color: 0x050607 }));
   usbcHole.rotation.x = Math.PI / 2;
-  usbcHole.position.y = -0.0012;
+  usbcHole.position.y = -0.0064;
   usbcGroup.add(usbcHole);
 
   const usbcTongue = new THREE.Mesh(
@@ -2148,7 +2174,7 @@ function createLightbox(variant) {
     new THREE.MeshStandardMaterial({ color: 0xc2cbd6, metalness: 0.88, roughness: 0.22 })
   );
   usbcTongue.rotation.x = Math.PI / 2;
-  usbcTongue.position.y = -0.0022;
+  usbcTongue.position.y = -0.007;
   usbcGroup.add(usbcTongue);
 
   // 7. 燈箱四周的一點點漏光（壓克力側邊透出來的光，只照亮燈旁邊，越遠越暗）
@@ -2158,12 +2184,20 @@ function createLightbox(variant) {
 
   // 8. 實拍級底部接觸環境遮蔽陰影（緊貼燈箱底面，徹底消除懸浮塑膠感！）
   const deskAOMat = new THREE.MeshBasicMaterial({
-    map: contactAOTex,
+    map: lampContact,
     transparent: true,
     opacity: 0.90,
     depthWrite: false
   });
-  const deskAO = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.56, (BODY_D + CAP_D) * 1.62), deskAOMat);
+  deskAOMat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 outer = abs(vMapUv - 0.5);
+      float mask = 1.0 - smoothstep(0.21, 0.49, max(outer.x, outer.y));
+      diffuseColor.rgb = vec3(0.0);
+      diffuseColor.a *= mask * (1.0 - smoothstep(0.0, 0.77, texture2D(map, vMapUv).r));
+    `);
+  };
+  const deskAO = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), deskAOMat);
   deskAO.rotation.x = -Math.PI / 2;
   deskAO.position.set(0, 0.004, 0.02);
   root.add(deskAO);
@@ -2276,6 +2310,9 @@ function createLightbox(variant) {
     wallDrop,
     wallDropMat,
     bodyMat,
+    magnetPadMat,
+    usbcGroup,
+    bezelMat: usbcBezel.material,
     touchAnchor,
     leftEdge,
     rightEdge
@@ -2284,7 +2321,80 @@ function createLightbox(variant) {
 
 const whiteLamp = createLightbox('white');
 const blackLamp = createLightbox('black');
+// 沿插座的局部 -Y 軸進出，倒滑也使用同一條路徑。
+const cableDemo = urlParams.get('cable') !== '0';
+function createCable(socket) {
+  const plug = new THREE.Group();
+  socket.add(plug);
+  plug.visible = false;
+  const shell = new THREE.MeshStandardMaterial({ color: 0xf2eee5, roughness: .36 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0xbcbab5, roughness: .62 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd6d7d8, metalness: .85, roughness: .22 });
+  function part(geometry, material, y) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = y;
+    plug.add(mesh);
+    return mesh;
+  }
+  part(new RoundedBoxGeometry(.19, .15, .058, 4, .028), steel, .069);
+  part(new RoundedBoxGeometry(.29, .43, .155, 4, .05), shell, -.215);
+  part(new THREE.CylinderGeometry(.066, .044, .20, 24), rubber, -.52);
+  const path = new THREE.CubicBezierCurve3();
+  path.v0.set(0, -.60, 0);
+  path.v1.set(0, -1.48, 0);
+  path.v2.set(1, -2, 0);
+  path.v3.set(7, -2, 0);
+  const tube = new THREE.TubeGeometry(path, 40, .041, 10, false);
+  const wire = part(tube, shell, 0);
+  wire.frustumCulled = false;
+  const point = new THREE.Vector3(), tangent = new THREE.Vector3();
+  const { position, normal } = tube.attributes;
+  return t => {
+    plug.visible = t > 69.9 && t < 76;
+    if (!plug.visible) return;
+    const out = 1 - smooth01((t - 69.9) / 2.05) + smooth01((t - 74.65) / 1.35);
+    const seat = smooth01((t - 71.95) / .53) * (1 - smooth01((t - 74.15) / .50));
+    plug.position.set(5.4 * out * out, -.009 - .21 * (1 - seat) - .86 * out, .38 * out);
+    plug.rotation.z = -.78 * out;
+    const elapsed = Math.max(0, t - 72.48);
+    const sway = .28 * Math.sin(8 * elapsed) * Math.exp(-3 * elapsed);
+    path.v2.set(.75 + out, -2.5 + sway + .55 * out, .56 + sway);
+    path.v3.set(7, -2.2, 1.08);
+    // 重用頂點緩衝區，保持線材截面垂直於曲線。
+    for (let i = 0; i <= 40; i++) {
+      path.getPoint(i / 40, point);
+      path.getTangent(i / 40, tangent);
+      const len = Math.hypot(tangent.x, tangent.y);
+      for (let j = 0; j <= 10; j++) {
+        const a = j * Math.PI / 5, c = Math.cos(a), d = -Math.sin(a);
+        const x = (-tangent.y * c - tangent.z * tangent.x * d) / len;
+        const y = (tangent.x * c - tangent.z * tangent.y * d) / len;
+        const z = len * d, k = i * 11 + j;
+        normal.setXYZ(k, x, y, z);
+        position.setXYZ(k, point.x + .041*x, point.y + .041*y, point.z + .041*z);
+      }
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+  };
+}
+const updateCable = cableDemo ? createCable(blackLamp.usbcGroup) : null;
 whiteLamp.shown = blackLamp.shown = true;
+// Cycles 曝光 -3 EV，載入後補回線性光量。兩款共用同一份預濾反射。
+texLoader.load('./assets/studio300.jpg', tex => {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = pmrem.fromEquirectangular(tex).texture;
+  for (const lamp of [whiteLamp, blackLamp]) {
+    for (const [mat, gain] of [[lamp.bodyMat, .52], [lamp.capMat, .36], [lamp.frontMat, .17],
+      [lamp.magnetPadMat, .92], [lamp.bezelMat, 1.4]]) {
+      mat.envMap = room;
+      mat.envMapIntensity = gain * 8;
+      mat.needsUpdate = true;
+    }
+  }
+  pmrem.dispose();
+  tex.dispose();
+});
 
 // ---------------------------------------------------------------------------
 // 全域動畫與互動狀態
@@ -2517,7 +2627,9 @@ function applyLampLight(lamp, g, col, emis, t, isFocused) {
 
   // 實木桌接觸陰影（抬離桌面或轉場門框時自然淡出）
   const onDesk = Math.max(0, 1 - S.wallBlend * 1.4) * Math.max(0, 1 - lamp.root.position.y * 2.4);
-  lamp.deskAOMat.opacity = onDesk * 0.92;
+  lamp.deskAO.rotation.order = 'YXZ';
+  lamp.deskAO.rotation.y = lamp.pivot.rotation.y;
+  lamp.deskAOMat.opacity = onDesk * 0.83 * (1 - S.detailLight);
   lamp.deskAO.visible = lamp.deskAOMat.opacity > 0.01;
 
   // 磁吸鋼框專用緊密接觸陰影 & 細長邊緣溢光（靠牆貼合才亮起，貼合瞬間更絢麗擴散！）
@@ -2571,6 +2683,7 @@ function updateHandOverlay() {
   const ty = (-vTouch.y * 0.5 + 0.5) * window.innerHeight;
   touchRippleEl.style.left = `${tx}px`;
   touchRippleEl.style.top = `${ty}px`;
+  touchRippleEl.hidden = S.handOpacity < 0.05 && !play.ready && !S.playground;
 
   // 清楚的按壓動作即時浮動微標籤（顯示「輕點感應」／「長按調光中」）
   if (touchBadgeEl) {
@@ -2637,6 +2750,7 @@ const EMBED_TARGETS = [
 // 自動播放時，畫面幾乎不動的段落（停留、慢慢轉）播快一點，整支從約 31 秒縮到約 28 秒；其他段落速度不變
 const PLAY_FAST = [[6.8, 8.8, 0.6], [20.3, 21.3, 0.6], [38.4, 39.3, 0.6], [44.2, 53.0, 0.3], [63.6, 65.3, 0.6], [71.2, 74.6, 0.6], [79.4, 82.8, 0.6], [88.8, 92.4, 0.6]];
 function playSpeedAt(t) {
+  if (cableDemo && t >= 69 && t <= 76) return 1 - .35 * smooth01((t - 69) / 1.2) * smooth01((76 - t) / 1.2);
   let k = 1;
   for (const [a, b, extra] of PLAY_FAST) k += extra * smooth01((t - a + 0.4) / 0.8) * smooth01((b - t + 0.4) / 0.8);
   return k;
@@ -2644,8 +2758,8 @@ function playSpeedAt(t) {
 
 let masterTL = null;
 let embedPlaying = false; // 預設絕不自動播放，完全由使用者滾輪／頁籤控制進度！
-let embedPlayhead = 0;
-let embedTarget = 0;
+let embedPlayhead = cableDemo && urlParams.has('usb') ? 67 : 0;
+let embedTarget = embedPlayhead;
 let embedFlingV = 0;     // 手機放手後的滑行速度（進度／秒）
 let lastUserInput = 0;   // 最後一次滑動／滾輪的時間
 // 停手自動接著播：客人開始滑過之後，停手 3 秒就從目前位置自動往下播，播到「收尾」停住；一碰就停
@@ -2733,7 +2847,7 @@ function buildMasterTimeline() {
   const mob = isMobile();
   const E = 'power2.inOut';
   const focusX = mob ? 0 : 0.72;
-  const baseR = mob ? 5.78 : 3.72;
+  const baseR = mob ? 6.13 : 4.02;
   fridgeGroup.position.set(mob ? FRIDGE_MOB_OFFSET[0] : 0, mob ? FRIDGE_MOB_OFFSET[1] : 0, 0);
 
   gsap.set('.panel, .readout-right', { autoAlpha: 0, y: 0 });
@@ -2800,7 +2914,8 @@ function buildMasterTimeline() {
 
   // ── 00. Hero 收斂 ──
   tl.to('#p-hero', { autoAlpha: 0, y: -34, duration: 3.4, ease: 'power2.in' }, 3.2);
-  tl.to(S, { camAz: 0.22, camR: baseR * 0.98, duration: 7.4, ease: E }, 0);
+  tl.to(S, { camAz: -0.14, camY: 0.53, camR: baseR, lookY: mob ? 0.70 : 0.62, duration: 3.2, ease: 'sine.inOut' }, 0)
+    .to(S, { camAz: 0.32, camY: 1.13, camR: baseR * 0.95, duration: 5.2, ease: 'power1.inOut' }, 3.2);
 
   // ── 01. 點按開燈（室內柔和暗轉為高級暖暮色，襯托手指輕點與 LED 瞬間亮起！） ──
   tl.to(S, {
@@ -2808,7 +2923,7 @@ function buildMasterTimeline() {
     bX: focusX, bY: 0, bZ: 0, bRotY: -0.22, bScale: REAL,
     brightW: 0, brightB: 0.0,
     roomMood: 0.95,
-    camAz: 0.22, camY: mob ? 2.70 : 2.36, camR: mob ? 7.22 : 5.78, lookX: focusX * 0.78, lookY: mob ? 0.76 : 0.71,
+    camAz: 0.34, camY: mob ? 2.92 : 2.58, camR: mob ? 6.82 : 5.12, lookX: focusX * 0.78, lookY: mob ? 0.76 : 0.71,
     duration: 4.0, ease: E
   }, 8.4);
 
@@ -2924,22 +3039,25 @@ function buildMasterTimeline() {
     bRotY: 0.24, bRotX: -1.18, bScale: REAL,
     brightW: 0, brightB: 0.55,
     detailLight: 1.0,
-    camAz: 0.0, camY: 0.52, camR: mob ? 3.72 : 2.47, lookX: mob ? -0.62 : -0.58, lookY: mob ? 0.97 : 0.56, lookZ: 0,
+    camAz: -0.09, camY: 0.52, camR: mob ? (cableDemo ? 4.1 : 3.72) : 2.68, lookX: mob ? -0.62 : -0.58, lookY: mob ? 0.97 : 0.64, lookZ: 0,
     duration: 4.0, ease: 'power3.inOut'
   }, 67.0)
-    .to(S, { bRotY: -0.22, duration: 3.8, ease: 'sine.inOut' }, 71.0);
+    .to(S, { bRotY: -0.22, camAz: 0.09, duration: 4.8, ease: 'sine.inOut' }, 71.0)
+    .to(S, { bRotX: cableDemo ? -1.01 : -1.34, camY: 0.36, lookY: mob ? (cableDemo ? .82 : .94) : .89, duration: 2.7, ease: 'sine.inOut' }, 71.0);
 
   hide('#p-usbc', 74.2, 1.7);
 
   // ── 05B. 凌空 180° 翻轉：背面整片磁鐵（100% 還原 IMG_6605），接著就飛去貼冰箱 ──
   show('#p-back', 77.2, 1.9);
   tl.to(S, {
-    bX: focusX, bY: 0.09, bZ: 0, bRotY: Math.PI - 0.32, bRotX: 0.05,
+    bX: focusX, bY: 0.09, bZ: 0,
     detailLight: 1.0, brightB: 0.55,
-    camAz: 0.0, camY: 0.82, camR: mob ? 4.79 : 3.46, lookX: focusX * 0.77, lookY: mob ? 0.76 : 0.73,
-    duration: 3.4, ease: 'power3.inOut'
+    camAz: 0.0, camY: 0.82, camR: mob ? 5.28 : 3.82, lookX: focusX * 0.77, lookY: mob ? 0.71 : 0.69,
+    duration: 3.4, ease: 'sine.inOut'
   }, 76.0)
-    .to(S, { bRotY: Math.PI + 0.26, bY: 0.12, duration: 3.4, ease: 'sine.inOut' }, 79.5);
+    .to(S, { bRotX: 0.05, duration: 2.9, ease: 'sine.inOut' }, 76.0)
+    .to(S, { bRotY: Math.PI - 0.32, duration: 3.1, ease: 'power2.inOut' }, 76.4)
+    .to(S, { bRotY: Math.PI + 0.37, bY: 0.12, camAz: -0.12, duration: 3.8, ease: 'sine.inOut' }, 79.5);
 
   hide('#p-back', 82.4, 1.7);
 
@@ -3742,13 +3860,24 @@ function renderFrame(time) {
     lkY = lerp(lkY, S.lookY + 0.3 * lerp(S.bY, (S.wY + S.bY) / 2, fp), S.followB);
     lkZ = lerp(lkZ, lerp(S.bZ, (S.wZ + S.bZ) / 2, fp), S.followB);
   }
-  const effAz = S.camAz + (useParallax ? S.mouseAz : 0) + endK * 0.035 * Math.sin(time * 0.22);
+  // 跟拍時走弧線，翻面時退開留空間，倒拖也沿用相同路徑
+  const frameT = masterTL.time();
+  if (updateCable) updateCable(S.playground ? 0 : frameT);
+  const arc = (start, len) => Math.sin(Math.PI * clamp01((frameT - start) / len)) ** 2;
+  const carry = arc(56, 4.6), turn = arc(76, 3.5), home = arc(92.6, 5.2);
+  const lift = arc(67, 4), port = arc(71, 5), approach = arc(83.8, 3.73);
+  const sweep = arc(0, 8.4);
+  for (const lamp of [whiteLamp, blackLamp]) {
+    lamp.bodyMat.envMapRotation.y = lamp.capMat.envMapRotation.y = lamp.frontMat.envMapRotation.y = -0.82 * sweep;
+    lamp.magnetPadMat.envMapRotation.y = 0.48 - 1.1 * smooth01((frameT - 79) / 4.5);
+  }
+  const effAz = S.camAz + 0.18 * carry - 0.22 * turn + 0.13 * home + (useParallax ? S.mouseAz : 0) + endK * 0.035 * Math.sin(time * 0.22);
   const effY = S.camY + (useParallax ? S.mouseY * Math.min(1, S.camR / 11.4) : 0); // 視差幅度跟鏡頭距離成正比
-  const effR = S.camR + S.introCamZ - endK * 0.18 * (0.5 - 0.5 * Math.cos(time * 0.16));
+  const effR = S.camR + S.introCamZ + 0.82 * turn - 0.57 * port + 0.34 * approach - endK * 0.18 * (0.5 - 0.5 * Math.cos(time * 0.16));
 
   camera.position.set(
     lkX + effR * Math.sin(effAz),
-    effY,
+    effY + 0.29 * carry - 0.18 * approach,
     lkZ + effR * Math.cos(effAz)
   );
   if (S.kick > 0.001) { // 貼上冰箱那一下的輕震（越來越小）
@@ -3756,6 +3885,7 @@ function renderFrame(time) {
     camera.position.x += Math.sin(time * 37 + 1) * S.kick * 0.012;
   }
   camera.lookAt(lkX, lkY, lkZ);
+  camera.rotateZ(0.065 * carry - 0.08 * lift - 0.105 * turn - 0.045 * home + 0.032 * approach);
   if (camZoomK < 1) { // 矮框手機：冰箱那幕不拉近，飛回桌角後只拉近一半（不擋到上方提示）
     const tt = masterTL ? masterTL.time() : 0;
     applyCameraZoom(Math.max(S.wallBlend, 0.5 * smooth01((tt - 92.6) / 5.2)));
@@ -3771,12 +3901,13 @@ function renderFrame(time) {
   const pB = S.activeLamp === 'black' ? S.pressY * S.bScale : 0;
 
   whiteLamp.root.position.set(S.wX, S.wY + pW, S.wZ);
-  whiteLamp.pivot.rotation.set(S.wRotX + dX, S.wRotY + dY + S.spinW, 0);
+  whiteLamp.pivot.rotation.set(S.wRotX + dX, S.wRotY + dY + S.spinW - 0.21 * home, 0.08 * home);
   whiteLamp.root.scale.setScalar(Math.max(0.0001, S.wScale));
   setLampShown(whiteLamp, S.wScale > 0.02);
 
   blackLamp.root.position.set(S.bX, S.bY + pB, S.bZ);
-  blackLamp.pivot.rotation.set(S.bRotX + dX, S.bRotY + dY + S.spinB, 0);
+  blackLamp.pivot.rotation.set(S.bRotX + dX - 0.1 * carry, S.bRotY + dY + S.spinB + 0.24 * home,
+    -0.14 * carry + 0.17 * lift - 0.13 * turn - 0.075 * home);
   blackLamp.root.scale.setScalar(Math.max(0.0001, S.bScale));
   setLampShown(blackLamp, S.bScale > 0.02);
 
@@ -3801,7 +3932,10 @@ function renderFrame(time) {
   deskMat.color.setRGB(lerp(0.56, 0.44, mood), lerp(0.53, 0.41, mood), lerp(0.5, 0.38, mood));
   slatMat.color.setRGB(lerp(0.2, 0.12, mood), lerp(0.16, 0.1, mood), lerp(0.122, 0.08, mood));
   gradePass.uniforms.uTime.value = time;
-  dofPass.comp.material.uniforms.uDof.value = S.dofPull;
+  const flight = Math.max(carry, lift, turn, approach, home);
+  dofPass.comp.material.uniforms.uDof.value = Math.max(S.dofPull, 0.75 * flight, 0.44 * port, 0.42 * arc(10, 10));
+  dofPass.travel = 2.8 * flight * clamp01(Math.abs(frameT - lastShotTime) * 14);
+  lastShotTime = frameT;
 
   deskEnvGroup.visible = S.wallBlend < 0.96;
   monitorGroup.visible = S.monHide < 0.5;
@@ -3857,6 +3991,7 @@ function renderFrame(time) {
   const gW = whiteLamp.shown ? lampLevel(S.brightW) * S.introMulW : 0;
   const gB = blackLamp.shown ? lampLevel(S.brightB) * S.introMulB : 0;
   const maxGlow = Math.max(gW, gB);
+  renderer.toneMappingExposure = 0.99 - 0.09 * maxGlow + 0.12 * S.flash + 0.07 * S.kick;
 
   applyLampLight(whiteLamp, gW, tmpColorW, tmpEmisW, time, S.activeLamp === 'white');
   applyLampLight(blackLamp, gB, tmpColorB, tmpEmisB, time, S.activeLamp === 'black');
@@ -3888,7 +4023,8 @@ function renderFrame(time) {
   const introFlash = Math.max(0, Math.sin(Math.PI * clamp01((S.introMulW - 0.25) / 0.75))) * (S.introMulW < 0.999 ? 1 : 0);
   bloomPass.strength += (S.flash + introFlash * 0.6) * 0.2;
   detailKeyLight.intensity = S.detailLight * 1.75;
-  detailKeyLight.position.x = -2.8 + Math.sin(time * 0.9) * 1.4;
+  detailKeyLight.position.x = -3.8 + 5.6 * smooth01((frameT - 70) / 5.8) - 5 * smooth01((frameT - 77) / 5.6);
+  detailKeyLight.position.y = 3.8 - 1.85 * arc(78.5, 5.4);
 
   const focusCol = S.activeLamp === 'white' ? tmpColorW : tmpColorB;
   const focusTemp = S.activeLamp === 'white' ? S.tempW : S.tempB;
@@ -4460,6 +4596,7 @@ if (new URLSearchParams(location.search).has('bakeexport')) {
   window.__bakeCamera = () => ({ matrixWorld: camera.matrixWorld.toArray(), fov: camera.fov, aspect: camera.aspect, viewport: [window.innerWidth, window.innerHeight] });
 }
 
+let lastShotTime = 0;
 buildMasterTimeline();
 playHeroIgnitionIntro();
 // 第一個畫面出來之前，先把全部場景在看不到的地方畫一次（這時畫面本來就還沒出來，不會覺得卡）
