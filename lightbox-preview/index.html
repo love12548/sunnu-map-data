@@ -9,7 +9,7 @@
   <link rel="preload" as="image" href="./assets/emissive_white.webp?v=17" />
   <link rel="preload" as="image" href="./assets/emissive_black.webp?v=17" />
   <link rel="preload" as="image" href="./assets/hand_girl.webp?v=2" />
-  <link rel="stylesheet" href="./style.css?v=44" />
+  <link rel="stylesheet" href="./style.css?v=322" />
   <script type="importmap">
     {
       "imports": {
@@ -29,9 +29,8 @@
         <span class="brand-dot" id="brandDot"></span>詛咒燈箱
       </a>
       <nav class="nav-links" aria-label="章節導覽">
-        <a href="#touch" data-scroll-p="0.145">開燈</a>
-        <a href="#colors" data-scroll-p="0.295">光色</a>
-        <a href="#dimmer" data-scroll-p="0.46">亮度</a>
+        <a href="#colors" data-scroll-p="0.142">光色</a>
+        <a href="#dimmer" data-scroll-p="0.426">亮度</a>
         <a href="#desk" data-scroll-p="0.585">桌面</a>
         <a href="#details" data-scroll-p="0.715">充電</a>
         <a href="#magnet" data-scroll-p="0.798">磁吸</a>
@@ -45,7 +44,7 @@
   </header>
 
   <!-- 全屏電影級 3D 舞台 -->
-  <p class="sr-only">「你不來我就給你詛咒」磁吸觸控燈箱的 3D 展示：白款與黑款兩盞燈箱，示範輕點開燈、三種光色（冷白、自然、暖黃）、長按調亮暗、背面磁鐵、隱藏式 USB-C 充電，以及吸在冰箱上的樣子。最後一幕可以點一下換色或關燈、按住調亮暗。</p>
+  <p class="sr-only">「你不來我就給你詛咒」磁吸觸控燈箱的 3D 展示：白款與黑款兩盞燈箱，示範輕點切換三種光色（冷白、自然、暖黃）、長按調亮暗、背面磁鐵、隱藏式 USB-C 充電，以及吸在冰箱上的樣子。最後一幕可以點一下換色或關燈、按住調亮暗。</p>
   <div class="stage-fixed" id="stageFixed" aria-hidden="true">
     <canvas id="webgl"></canvas>
     <div class="vignette"></div>
@@ -74,11 +73,6 @@
       <span>往下滑・點亮</span>
       <div class="cue-line"></div>
     </div>
-
-    <!-- 01. 點按開燈 -->
-    <section class="panel panel-left" id="p-tap">
-      <h2 class="sec-title">輕點，就亮。</h2>
-    </section>
 
     <!-- 02. 三段光色 -->
     <section class="panel panel-left" id="p-colors">
@@ -131,12 +125,11 @@
       </button>
       <div class="embed-tabs" role="tablist" aria-label="章節">
         <button type="button" role="tab" aria-selected="true" class="embed-tab active" data-embed-ch="0">兩款</button>
-        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="1">開燈</button>
-        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="2">光色</button>
-        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="3">亮度</button>
-        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="4">充電</button>
-        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="5">磁吸</button>
-        <button type="button" role="tab" aria-selected="false" class="embed-tab cta" data-embed-ch="6">體驗</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="1">光色</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="2">亮度</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="3">充電</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab" data-embed-ch="4">磁吸</button>
+        <button type="button" role="tab" aria-selected="false" class="embed-tab cta" data-embed-ch="5">體驗</button>
       </div>
     </div>
 
@@ -181,7 +174,7 @@
     <!-- 左下極簡章節進度 HUD 與底部極細進度條 -->
     <div class="hud">
       <span class="hud-idx" id="hudIdx">00</span>
-      <span class="hud-sep">/ 07</span>
+      <span class="hud-sep">/ 06</span>
       <span class="hud-name" id="hudName">序幕</span>
     </div>
     <div class="progress-bar"><i id="progressFill"></i></div>
@@ -191,13 +184,7 @@
   <div id="scroll-track"></div>
 
   <script type="module">
-    const q = new URLSearchParams(location.search);
-    const embed = q.get('embed') === '1' || q.get('mode') === 'embed';
-    if (embed && innerWidth <= 820 && !q.has('bakeexport')) {
-      import('./assets/mobile308.js?v=1');
-    } else {
-      import('./main.js?v=308');
-    }
+    import('./main.js?v=322');
   </script>
 </body>
 </html>

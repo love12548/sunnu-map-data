@@ -1000,7 +1000,7 @@ body.embed-mode .control-dock.visible {
 /* 載入時先顯示靜態畫面，第一張 3D 畫面出來再淡入 */
 .stage-fixed { background: var(--bg) url("./assets/poster_d.webp?v=1") center / cover no-repeat; }
 @media (max-width: 820px) { .stage-fixed { background-image: url("./assets/poster_m.webp?v=1"); } }
-#webgl { opacity: 0; transition: opacity 0.8s ease; }
+#webgl { opacity: 0; }
 body.gl-ready #webgl { opacity: 1; }
 
 /* 結尾「立即選購」按鈕（嵌入網址帶 buy= 才出現） */
