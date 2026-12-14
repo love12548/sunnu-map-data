@@ -4201,7 +4201,7 @@ const VOX={
 const VOX_COUNT=[[9,8,7,6],[20,19,18,17]],VOX_TAUNT=[15,16];// 倒數依序是 開始、1、2、3
 const VOL={v:90,e:70,s:80};try{for(const k in VOL){const x=localStorage.getItem('rallyVol_'+k);if(x!==null&&+x>=0&&+x<=100)VOL[k]=+x}}catch(e){}
 function applyVol(){if(!AC||!AC.vV)return;AC.vV.gain.value=VOL.v/90;AC.vE.gain.value=VOL.e/70;AC.vS.gain.value=VOL.s/80}
-let vLang='zh';try{if(localStorage.getItem('rallyVoiceLang')==='tw')vLang='tw'}catch(e){}
+let vLang='tw';try{if(localStorage.getItem('rallyVoiceLang')==='zh')vLang='zh'}catch(e){}
 const VBUF={},VRAW={},vLast={},vKeyT={},voxLog=[];let vNow=null,vEnd=0,vWait=null,vCountSet=Math.random()<.5?0:1,vTauntT=-99;
 const vUrl=(i,x)=>'audio/v'+String(i).padStart(2,'0')+x,vGet=u=>fetch(u).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 if(ROLE!=='nav')for(let i=1;i<=42;i++)VRAW[i]=vGet(vUrl(i,'.m4a')).then(b=>b||vGet(vUrl(i,'.wav')));
