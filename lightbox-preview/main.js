@@ -2708,6 +2708,7 @@ function markUserInput() {
 }
 // 背景載入的重活（編譯、上傳貼圖）等使用者停手、畫面也停下來才做，滑動中不會被打斷
 function waitQuiet(ms = 350) {
+  if (!document.body.classList.contains("gl-ready")) return Promise.resolve();
   return new Promise((resolve) => {
     const check = () => {
       const still = Math.abs(embedTarget - embedPlayhead) < 0.05 && Math.abs(embedFlingV) < 0.05 && !embedTween;
@@ -4362,18 +4363,14 @@ function warmDraw() {
   for (const o of culled) o.frustumCulled = true;
 }
 
-// 開場那一組先載（一打開就看得到），其他幾組隨後在背景載
-if (BAKE_ON) {
-  // 依序：真實材質照片 → 桌角烘焙（會換桌面、牆的材質）→ 各幕烘焙（複製材質時已經是最終樣子）→ 全部暖機一次
-  const loadAll = async () => {
-    await loadRealTextures();
-    try { await loadBake(); } catch (e) { window.__bakeError = String(e && e.stack || e); }
-    for (const st of bakeSets) {
-      try { await loadBakeSet(st); } catch (e) { (window.__bakeSetErrors ||= []).push(st.id + ': ' + String(e && e.message || e)); }
-    }
-    await prewarmScene();
-  };
-  setTimeout(loadAll, 300);
+// 開播前完成桌角換模與各幕光影，播放途中不再替換場景。
+async function prepareScenes() {
+  await loadRealTextures();
+  try { await loadBake(); } catch (e) { window.__bakeError = String(e && e.stack || e); }
+  for (const st of bakeSets) {
+    try { await loadBakeSet(st); } catch (e) { (window.__bakeSetErrors ||= []).push(st.id + ': ' + String(e && e.message || e)); }
+  }
+  await prewarmScene();
 }
 
 // 燈箱是否停在算光時的位置；算光時不在畫面上的燈（縮到 0.001）要仍然不在才算
@@ -4506,9 +4503,13 @@ if (new URLSearchParams(location.search).has('bakeexport')) {
 
 let lastShotTime = 0;
 buildMasterTimeline();
+if (BAKE_ON) {
+  try { await prepareScenes(); }
+  catch (e) { window.__warmError = String(e); }
+} else {
+  warmDraw();
+}
 if (!embedPlayhead) playHeroIgnitionIntro();
-// 第一個畫面出來之前，先把全部場景在看不到的地方畫一次（這時畫面本來就還沒出來，不會覺得卡）
-warmDraw();
 gsap.ticker.add(renderFrame);
 gsap.ticker.lagSmoothing(0);
 
