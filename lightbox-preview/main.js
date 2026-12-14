@@ -2618,12 +2618,14 @@ function updateHandOverlay() {
   touchRippleEl.style.top = `${ty}px`;
   touchRippleEl.hidden = S.handOpacity < 0.05 && !play.ready && !S.playground;
 
+  let showColorBadge = false;
   // 示範用主時間軸驅動，離線逐格輸出和倒拖都能重現漣漪。
   if (!play.ready && !S.playground) {
     touchRippleEl.classList.remove('pulsing');
     touchRippleEl.style.opacity = '1';
     const t = masterTL.time();
     const hit = [13.6, 22.6, 31.6, 43.1].findLast(start => t >= start);
+    showColorBadge = hit < 43.1 && t - hit < 7.2;
     demoRings.forEach((ring, i) => {
       const u = hit === undefined ? 1 : clamp01((t - hit - i * 0.48) / 2.45);
       ring.style.opacity = (smooth01(u / 0.1) * (1 - u) ** 1.5).toFixed(3);
@@ -2633,7 +2635,7 @@ function updateHandOverlay() {
 
   // 清楚的按壓動作即時浮動微標籤（顯示「輕點感應」／「長按調光中」）
   if (touchBadgeEl) {
-    const pressing = (S.handOpacity > 0.5 && (S.pulse > 0.35 || S.pressY < -0.012)) || performance.now() < play.badgeUntil;
+    const pressing = showColorBadge || (S.handOpacity > 0.5 && (S.pulse > 0.35 || S.pressY < -0.012)) || performance.now() < play.badgeUntil;
     touchBadgeEl.classList.toggle('show', pressing);
     if (pressing) {
       // 示範段落依目前時間決定標籤（往回滑時也對得上；原本只在往前播時切換，倒退回「開燈」會留著「冷白」）
@@ -3653,11 +3655,11 @@ function updateIntroLight() {
 // ---------------------------------------------------------------------------
 // 主渲染迴圈
 // ---------------------------------------------------------------------------
-// 換色加快，長按和貼合維持原速，段落間平滑變速。
+// 換色後順勢接長按，調光稍放緩，磁吸維持原速。
 function demoSpeed(t) {
   const ramp = start => smooth01((t - start) / 3);
-  return 3.85 + 0.85 * (ramp(11) - ramp(37))
-    - 0.65 * (ramp(40) - ramp(53) + ramp(83) - ramp(90));
+  return 3.85 + 1.75 * (ramp(11) - ramp(40))
+    + 0.15 * (ramp(40) - ramp(53)) - 0.65 * (ramp(83) - ramp(90));
 }
 
 let lastFrameTime = 0;
