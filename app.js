@@ -74,6 +74,7 @@ window.__sunnuBase=window.__sunnuBase||(document.currentScript&&document.current
     extras = { veh: (Array.isArray(ex.veh) ? ex.veh : []).filter(v => Array.isArray(v) && hasSprite(v[0])), skin: (Array.isArray(ex.skin) ? ex.skin : []).filter(s => s && hasSprite(s.a)) };
     encs = (Array.isArray(data.encounters) ? data.encounters : []).filter(e => e && e.n && e.s).map(e => ({ t: e.t === 'npc' ? 'npc' : 'mon', n: String(e.n), s: String(e.s), g: String(e.g || ''), d: Math.max(1, Math.min(5, +e.d || 3)), w: Math.max(0, +e.w || 0), at: Array.isArray(e.at) ? e.at.map(String) : [], i: Array.isArray(e.i) ? e.i.map(String) : [], win: Array.isArray(e.win) ? e.win.map(String) : [], lose: Array.isArray(e.lose) ? e.lose.map(String) : [], xp: Math.max(0, +e.xp || 0) }));
     sprCache.clear();
+    monsterMasterEnabled = !(data.game && data.game.monsters === false);
     howCfg = data.howto && typeof data.howto === 'object' ? data.howto : {};
     const sa = v => Array.isArray(v) ? v.map(String).filter(Boolean) : [];
     bosses = (Array.isArray(data.bosses) ? data.bosses : []).filter(b => b && b.code && b.n).map(b => ({ code: String(b.code).replace(/[^\w-]/g, '').slice(0, 30), n: String(b.n), s: String(b.s || ''), at: Math.max(1, Math.floor(+b.at) || 1), firstAt: Math.max(1, Math.floor(+b.firstAt) || (String(b.code) === 'ceo' ? Math.floor(+b.at) : 0) || 7), rep: (r => ({ min: r.min > 0 ? Math.floor(r.min) : 8, pct: r.pct > 0 ? Math.min(100, +r.pct) : 15, max: r.max > 0 ? Math.floor(r.max) : 14 }))(b.rep && typeof b.rep === 'object' ? b.rep : {}), repeatAt: Math.max(1, Math.floor(+b.repeatAt) || 10), series: String(b.series || '大魔王系列'), tn: String(b.tn || '擊敗' + b.n), td: String(b.td || ''), i: sa(b.i), win: sa(b.win), lose: sa(b.lose), xp: Math.max(0, +b.xp || 0), st: (Array.isArray(b.st) ? b.st : []).slice(0, 3).filter(x => x && x.g).map(x => ({ g: (String(b.code) === 'ceo' && String(x.g) === '屁屁互擠') ? '屁屁互撞' : String(x.g), /* 夾褲第 2 關改用新版「屁屁互撞」（舊版 屁屁互擠 的程式還留著、不再被叫到） */ d: Math.max(1, Math.min(100, Math.round(+x.d) || 50)), say: String(x.say || '') })) })).filter(b => b.code && b.st.length);
@@ -826,38 +827,10 @@ window.__sunnuBase=window.__sunnuBase||(document.currentScript&&document.current
 
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   let welcomeWait = false, game = store('sunnuGame') === '1', sound = store('sunnuSound') === '1', walker = null, walkAnim = 0, typeTimer = null, freshId = null, glLayer = null, rawStyle = null;
-  let here = null, travelToken = 0, encs = [], bosses = [];
+  let here = null, travelToken = 0, encs = [], bosses = [], monsterMasterEnabled = false;
 
-  // 開關直接讀取試算表，避免地圖靜態快取延遲；讀取失敗時暫停遭遇。
-  let monsterSwitchReady = false, monsterMasterEnabled = false;
-  let monsterSwitches = new Map();
-  const switchOn = v => /^(是|true|1|開啟)$/i.test(String(v).trim());
-  const encounterEnabled = e => (e.t !== 'npc' || NPC_ON) && monsterSwitchReady && monsterMasterEnabled && monsterSwitches.get(e.n) !== false;
-  let monsterSwitchAsked = false;
-  function loadMonsterSwitches() {
-    if (monsterSwitchAsked) return; monsterSwitchAsked = true;
-    let globalReady = false, rowsReady = false;
-    const done = () => { monsterSwitchReady = globalReady && rowsReady; };
-    const request = (gid, range, callback) => {
-      const script = document.createElement('script');
-      script.src = 'https://docs.google.com/spreadsheets/d/16YHxcFFerjLLKFalBC27dFu8mexQ4UjtdciGTPTZg2A/gviz/tq?gid=' + gid + '&range=' + range + '&headers=1&tqx=' + encodeURIComponent('out:json;responseHandler:' + callback) + '&_=' + Date.now();
-      script.onerror = () => { monsterSwitchReady = false; toast('怪物開關讀取失敗，暫停遭遇；地圖仍可使用。'); };
-      document.head.appendChild(script);
-    };
-    window.sunnuMonsterMaster = data => {
-      if (data.status !== 'ok' || !data.table) return;
-      const row = data.table.rows.find(r => r.c[0] && r.c[0].v === '怪物遭遇總開關');
-      monsterMasterEnabled = !!row && switchOn(row.c[1] && row.c[1].v);
-      globalReady = true; done();
-    };
-    window.sunnuMonsterSwitches = data => {
-      if (data.status !== 'ok' || !data.table) return;
-      monsterSwitches = new Map(data.table.rows.filter(r => r.c[2] && r.c[2].v).map(r => [String(r.c[2].v), switchOn(r.c[0] && r.c[0].v)]));
-      rowsReady = true; done();
-    };
-    request('1606875003', 'A1:B3', 'sunnuMonsterMaster');
-    request('99868378', 'A1:C', 'sunnuMonsterSwitches');
-  }
+  // 開關跟著地圖資料走：關掉的怪物不會出現在 encounters；game.monsters === false 代表總開關關閉。
+  const encounterEnabled = e => (e.t !== 'npc' || NPC_ON) && monsterMasterEnabled;
 
   const dex = new Set((() => { try { return JSON.parse(store('sunnuDex') || '[]'); } catch (e) { return []; } })());
   const PX = () => phone() ? 2 : 3;
@@ -1896,7 +1869,7 @@ var VehFx = (function () {
     return /海|港|漁|碼頭|湖|河|溪|潭|島|濱|灣|岸|橋|水庫|瀑布|池|灘|礁|燈塔|洋|浪|澎湖|金門|馬祖|綠島|蘭嶼|琉球|七美|望安|東引|北竿|南竿/.test([p.name, p.region, p.category, (p.tags || []).join(' ')].join(' '));
   }
   function encMaybe(p) {
-    if (!monsterSwitchReady || !monsterMasterEnabled || gameState.prison.phase || Date.now() < gameState.prison.lockUntil) return;
+    if (!monsterMasterEnabled || gameState.prison.phase || Date.now() < gameState.prison.lockUntil) return;
     if (gameState.prison.arrestGraceMoves) { gameState.prison.arrestGraceMoves--; saveGameState(); }
     if (!game || (!encs.length && !bosses.length) || encMark || A || rampOn) return;
     if (p.wild && Math.random() < .5) return;
@@ -5071,7 +5044,6 @@ if (typeof window !== 'undefined') window.PixFx = PixFx;
   }
   function setGame(on, quiet) {
     if (on && near) nearOff();
-    if (on) loadMonsterSwitches();
     game = on; store('sunnuGame', on ? '1' : '0'); root.querySelector('.smv3-side').removeAttribute('style'); if (!on && mapFull) mapFullToggle(false);
     if (on && !quiet) navOpen('game'); else if (!on) navDone('game');
     root.classList.toggle('smv3-game', on);
