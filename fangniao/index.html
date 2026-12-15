@@ -122,7 +122,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .bub small{display:block;font-size:10px;opacity:.65;margin-top:2px}
 .ig-alert{background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:900;box-shadow:0 6px 16px rgba(221,42,123,.45);opacity:0;transform:scale(.9);transition:all .3s}
 .ig-alert.show{opacity:1;transform:scale(1)}
-.curse-stamp{border:5px solid #ff3b30;color:#ff3b30;background:rgba(255,245,235,.95);padding:8px 18px;border-radius:10px;font-size:24px;font-weight:900;letter-spacing:3px;transform:rotate(-8deg) scale(2.2);opacity:0;transition:all .22s cubic-bezier(.2,1.4,.4,1);box-shadow:0 6px 20px rgba(255,59,48,.5)}
+.curse-stamp{border:3px solid #f2e8cf;background:#1b1712;padding:10px 14px;border-radius:10px;width:min(300px,82vw);transform:rotate(-8deg) scale(2.2);opacity:0;transition:all .22s cubic-bezier(.2,1.4,.4,1);box-shadow:0 6px 20px rgba(0,0,0,.55)}
+.curse-stamp img{display:block;width:100%;height:auto}
 .curse-stamp.show{opacity:1;transform:rotate(-8deg) scale(1)}
 .skip-tip{font-size:12px;color:#b8c7d1;margin-top:4px}
 /* 終結慢動作漫畫大字 */
@@ -283,7 +284,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     <div class="bub him" id="bub2">塞車啦再五分鐘！真的快到了！<small>19:36</small></div>
     <div class="ig-alert" id="bub3">📸 <span id="igWho">阿明</span> 剛發佈限動：「夜市排隊好爽喔 🧋🍗」</div>
   </div>
-  <div class="curse-stamp" id="curseStamp">你不來我就詛咒你</div>
+  <div class="curse-stamp" id="curseStamp"><img src="btn.webp" alt="你不來我就給你詛咒" width="900" height="135"></div>
   <div class="skip-tip">點任意處略過開場</div>
 </div>
 
@@ -320,6 +321,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   <button type="button" class="big" id="dexClose">關閉</button>
 </div>
 
-<script type="module" src="game.js?v=36"></script>
+<script type="module" src="game.js?v=37"></script>
 </body>
 </html>
