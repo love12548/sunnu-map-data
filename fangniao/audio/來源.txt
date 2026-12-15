@@ -1,0 +1,18 @@
+放鳥天譴 音效來源（Kenney，CC0 1.0 公有領域授權，可商用、不用標示，這裡留紀錄）
+
+1. Impact Sounds（Kenney）
+   取自 GitHub：https://github.com/Boyquotes/kenney-impact-sounds-for-godot
+   thud0-2=impact_soft_heavy_000/001/002　punch0/1=impact_punch_heavy_000/002　punchm0/1=impact_punch_medium_000/003
+   tin0/1=impact_tin_medium_000/002　plate0=impact_plate_heavy_000　metal0/1=impact_metal_heavy_001/003
+   wood0/1=impact_wood_light_000/003　soft0/1=impact_soft_medium_000/002　bell0/1=impact_bell_heavy_000/004
+   glass0=impact_glass_heavy_001　step0-3=footstep_concrete_000-003
+2. RPG Audio（Kenney）
+   取自 GitHub：https://github.com/Boyquotes/kenney-rpg-audio-for-godot
+   coins0/1=handle_coins/handle_coins_2　cloth0/1=cloth_1/cloth_3　flip0-2=book_flip_1-3　place0=book_place_1　latch0=metal_latch
+3. Interface Sounds（Kenney，從仙草廚房 audio/ 複製）
+   ui_click=click_002　ui_select=select_001　ui_ding=confirmation_001　ui_pick=pluck_001　ui_bad=error_006
+
+處理：轉成單聲道 mp3（80 kbps），切掉開頭靜音、音量統一（ffmpeg loudnorm）。2026-12-11。
+背景音樂不是音檔，是 audio.js 裡的 SONGS 表用 Web Audio 即時演奏的（自己寫的旋律與編曲）。
+4. 夾褲 CEO 叫聲（從孫女地圖 app.js.src 的 CEO_BARK_B64 取出，使用者自己的錄音）
+   ceo0-5＝6 個單聲「汪」，各 0.45 秒，音量統一後轉 80 kbps。

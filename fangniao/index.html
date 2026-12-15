@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<script src="rec.js?v=1"></script>
+<!-- 這一頁不准對外傳任何資料 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="你不來我就給你詛咒">
+<title>你不來我就給你詛咒｜3D 試玩</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#26323b;color:#fff;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:900;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:620px;margin:0 auto;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#top{padding:calc(env(safe-area-inset-top) + 8px) 10px 6px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.meter{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center;font-size:13px;font-weight:900}
+.meter .tr{height:14px;background:rgba(0,0,0,.35);border-radius:8px;overflow:hidden;border:2px solid #fff}
+.meter i{display:block;height:100%;width:0;transition:width .2s}
+#joy i{background:#ffd23f}
+#mad i{background:#f0603f}
+#side{grid-column:2;grid-row:1/span 2;display:flex;gap:6px;align-items:center}
+#time{font-size:26px;font-weight:900;min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+#time.low{color:#ff9a80}
+#side button{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);font-size:18px}
+#stage{position:relative;flex:1;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
+#say{background:#fff;color:#26323b;border-radius:12px;padding:3px 9px;font-size:13px;font-weight:900}
+#say:empty{display:none}
+#nm{font-size:11px;font-weight:900;background:rgba(0,0,0,.6);border-radius:8px;padding:0 7px}
+.pop{position:absolute;left:0;top:0;font-weight:900;font-size:18px;color:#fff3d6;text-shadow:0 2px 0 #7a3418,0 0 8px #000;white-space:nowrap;animation:pop 1s ease-out forwards}
+@keyframes pop{0%{opacity:0;translate:0 8px;scale:.6}18%{opacity:1;scale:1.15}100%{opacity:0;translate:0 -34px;scale:1}}
+#owe{position:absolute;left:6px;top:6px;padding:4px 10px;border-radius:14px;background:rgba(20,28,34,.72);border:2px solid #ffd23f;font-size:13px;font-weight:900;color:#ffe58a;pointer-events:none}
+#owe b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+#owe.bump{animation:bump .3s}
+.coin{position:absolute;left:0;top:0;font-size:15px;font-weight:900;color:#fff3b0;background:rgba(122,52,24,.85);border:2px solid #ffd23f;border-radius:12px;padding:1px 8px;white-space:nowrap;pointer-events:none}
+#feed{position:absolute;left:6px;bottom:52px;display:flex;flex-direction:column;gap:5px;max-width:68%;pointer-events:none}
+.toast{background:rgba(255,255,255,.94);color:#26323b;border-radius:14px 14px 14px 4px;padding:6px 11px;font-size:13px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.35);animation:toastIn .3s cubic-bezier(.2,1.4,.4,1);transition:opacity .4s,translate .4s}
+.toast.ig{background:linear-gradient(135deg,#b4361c,#b01a62,#6d28a8);color:#fff}
+.toast.out{opacity:0;translate:-20px 0}
+@keyframes toastIn{from{opacity:0;translate:-30px 0;scale:.8}}
+#bill{margin-top:8px;padding-top:8px;border-top:2px dashed #e0b9a0}
+#bill h4{margin:0 0 4px;font-size:14px;color:#7a2e0e;display:flex;justify-content:space-between}
+#billTotal{font-size:22px;color:#c92a2a}
+#billList{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px;font-size:12px;font-weight:900}
+#billList li{background:#fff0b3;color:#6b4a00;padding:2px 7px;border-radius:9px}
+#combo{position:absolute;left:0;right:96px;top:40px;text-align:center;font-size:24px;font-weight:900;color:#fff;text-shadow:0 3px 0 #e0563a,0 0 14px #000;pointer-events:none;min-height:30px}
+#combo.bump{animation:bump .35s}
+@keyframes bump{40%{scale:1.3}}
+#mini{position:absolute;top:6px;right:6px;width:88px;height:88px;border:2px solid #fff;border-radius:10px;opacity:.9;touch-action:none;cursor:pointer}
+#arrow{position:absolute;left:0;top:0;width:48px;height:48px;border-radius:50%;background:#e0563a;border:3px solid #fff;font-size:22px;display:grid;place-items:center;padding:0}
+#arrow span{display:block}
+#find{position:absolute;left:8px;bottom:8px;min-height:44px;padding:8px 16px;border-radius:20px;background:#26323b;border:2px solid #fff;font-size:14px}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#dock{padding:4px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#hint{font-size:13px;text-align:center;min-height:18px;color:#e3ebee}
+#grudge{display:flex;gap:3px;margin:4px 0 6px}
+#grudge i{flex:1;height:8px;border-radius:3px;background:rgba(255,255,255,.18)}
+#grudge i.on{background:#ffa24a}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#cards button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:12px;background:#43545f;border-bottom:4px solid #2a373f;font-size:13px;line-height:1.2}
+#cards b{display:block;width:34px;height:34px;line-height:0}
+#cards b svg{width:100%;height:100%;overflow:visible}
+#cards small{font-size:11px;color:#c3d4dc}
+#cards button.poor{background:#303c45;border-bottom-color:#232d34;color:#b4c2c9}
+#cards button.poor b{filter:grayscale(.85);opacity:.55}
+#cards button.poor small{color:#b4c2c9}
+#cards button.sel{background:#ee7a30;border-bottom-color:#fff;translate:0 -4px;color:#1f1a17}
+#cards button.sel small{color:#3b2414}
+#cards button.sel.poor{background:#8a5a3c;color:#fff}
+#cards button.sel.poor small{color:#ffe7d6}
+#cards button.storm.poor{background:linear-gradient(to top,#5b4a8a var(--p,0%),#303c45 var(--p,0%))}
+#cards button.storm.full{background:#ffd23f;color:#1f1a17;border-bottom-color:#b8860b;animation:ready .8s infinite alternate}
+#cards button.storm.full small{color:#3b2414;font-weight:900}
+@keyframes ready{to{box-shadow:0 0 16px #ffd23f}}
+#phase{position:absolute;left:0;right:0;top:13%;display:grid;justify-items:center;gap:4px;pointer-events:none;z-index:4;text-align:center}
+#phase b{font-size:34px;font-weight:900;color:#fff;text-shadow:0 4px 0 #2b5f8f,0 0 18px #000}
+#phase span{font-size:14px;font-weight:700;background:rgba(15,22,30,.82);padding:5px 12px;border-radius:12px}
+#phase.go{animation:phaseIn 2.6s ease-out forwards}
+@keyframes phaseIn{0%{opacity:0;translate:0 20px}12%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0}}
+#dexStamp{position:absolute;left:50%;top:62%;translate:-50% 0;pointer-events:none;z-index:5;border:4px solid #ff3b30;background:rgba(255,248,236,.96);color:#c9184a;border-radius:10px;padding:6px 14px;text-align:center;rotate:-6deg;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#dexStamp small{display:block;font-size:12px;font-weight:900;color:#7a2e0e}
+#dexStamp b{font-size:20px;font-weight:900}
+#dexStamp.go{animation:stampIn .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes stampIn{from{scale:2.2;opacity:0}to{scale:1;opacity:1}}
+#bestLine,#dexLine,#dailyLine{margin:0;font-size:14px;font-weight:900;color:#ffd9a0}
+#dexSheet{background:rgba(20,28,35,.97)}
+#dexSheet ul{list-style:none;margin:0;padding:0;width:min(340px,92%);max-height:58vh;overflow:auto;display:grid;gap:6px;text-align:left}
+#dexSheet li{background:#2c3a44;border-radius:10px;padding:7px 10px;color:#c3d4dc}
+#dexSheet li.got{background:#fff8ec;color:#26323b}
+#dexSheet li b{display:block;font-size:15px}
+#dexSheet li small{font-size:12px}
+#dexSheet li.got small{color:#7a2e0e}
+.sheet{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;z-index:5;background:rgba(28,38,46,.8);overflow:auto}
+.sheet h1{margin:0;font-size:56px;letter-spacing:6px;color:#fff3d6;text-shadow:0 5px 0 #e0563a}
+.sheet h2{margin:0;font-size:36px;color:#fff3d6;text-shadow:0 4px 0 #e0563a}
+.sheet p{margin:0;font-size:16px;line-height:1.8;max-width:340px}
+.msg{background:#fff;color:#26323b;border-radius:18px 18px 18px 4px;padding:10px 16px;font-weight:700}
+.ghost{font-size:16px;background:transparent;border:2px solid rgba(255,255,255,.7);border-radius:30px;padding:10px 28px;min-height:44px}
+.big{font-size:20px;background:#f0603f;border-radius:30px;padding:14px 40px;border-bottom:5px solid #a8381f}
+#who{font:900 22px inherit;text-align:center;width:min(220px,80%);border:3px solid #ee7a30;border-radius:12px;padding:8px;-webkit-user-select:text;user-select:text}
+.how{font-size:14px!important;color:#d3e0e6}
+/* 放鳥仔性格選擇 */
+#modes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:340px}
+#modes button{padding:7px 12px;border-radius:14px;background:rgba(255,255,255,.14);font-size:13px;border:2px solid transparent}
+#modes button.on{background:#ee7a30;border-color:#fff}
+/* 開場被放鳥 LINE 對話與印章演出 */
+#introOverlay{background:rgba(16,22,28,.92);cursor:pointer}
+.chatbox{width:min(330px,92%);background:#7494c0;border-radius:18px;padding:14px 12px;display:flex;flex-direction:column;gap:8px;text-align:left;box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.chat-head{text-align:center;font-size:13px;font-weight:900;color:#fff;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.25)}
+.bub{max-width:82%;padding:8px 12px;border-radius:14px;font-size:14px;font-weight:700;line-height:1.45;opacity:0;transform:translateY(8px);transition:all .28s}
+.bub.show{opacity:1;transform:none}
+.bub.me{align-self:flex-end;background:#8de055;color:#1b2a14;border-bottom-right-radius:4px}
+.bub.him{align-self:flex-start;background:#fff;color:#222;border-bottom-left-radius:4px}
+.bub small{display:block;font-size:10px;opacity:.65;margin-top:2px}
+.ig-alert{background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:900;box-shadow:0 6px 16px rgba(221,42,123,.45);opacity:0;transform:scale(.9);transition:all .3s}
+.ig-alert.show{opacity:1;transform:scale(1)}
+.curse-stamp{border:5px solid #ff3b30;color:#ff3b30;background:rgba(255,245,235,.95);padding:8px 18px;border-radius:10px;font-size:24px;font-weight:900;letter-spacing:3px;transform:rotate(-8deg) scale(2.2);opacity:0;transition:all .22s cubic-bezier(.2,1.4,.4,1);box-shadow:0 6px 20px rgba(255,59,48,.5)}
+.curse-stamp.show{opacity:1;transform:rotate(-8deg) scale(1)}
+.skip-tip{font-size:12px;color:#b8c7d1;margin-top:4px}
+/* 終結慢動作漫畫大字 */
+#finisherBanner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:4}
+#finisherBanner span{font-size:42px;font-weight:900;color:#fff3b0;text-shadow:0 5px 0 #d62828,0 0 24px #ff5400;letter-spacing:4px;animation:finPop .65s ease-out forwards}
+@keyframes finPop{0%{opacity:0;scale:2.4;rotate:-8deg}35%{opacity:1;scale:1.05;rotate:-4deg}100%{opacity:1;scale:1;rotate:-3deg}}
+/* 線條圖示 */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+.ic.fill{fill:currentColor;stroke:none}
+.coin-ic{width:18px;height:18px;vertical-align:-3.5px}
+/* 開始畫面：精簡成一欄 */
+#title{background:rgba(22,30,37,.93);gap:14px}
+.sheet{justify-content:safe center}
+#reportCard h3 span:first-child{display:inline-flex;align-items:center;gap:4px}
+@media (orientation:landscape) and (max-height:500px){
+  #title{gap:8px;padding:10px 24px}
+  #title h1{font-size:32px;letter-spacing:4px}
+  #title .msg{padding:6px 14px;font-size:14px}
+  .lead{font-size:15px!important}
+  #title .form{width:min(560px,90vw);grid-template-columns:1fr 1fr;gap:8px}
+  #title .form .big{grid-column:1/-1;padding:11px 0}
+  #modes button{min-height:46px;padding:4px}
+  #title .how{display:none}
+}
+#title h1{font-size:52px}
+.lead{font-size:18px!important;font-weight:900}
+.form{display:grid;gap:12px;width:min(300px,86vw)}
+#title #who{width:auto;font:700 18px/1.2 "PingFang TC","Noto Sans TC",sans-serif;border:none;border-radius:12px;padding:13px 14px;background:#fff;color:#26323b}
+#title #who::placeholder{color:#8a96a0}
+#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;max-width:none;border-radius:13px;background:rgba(255,255,255,.12);flex-wrap:nowrap}
+#modes button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;min-height:56px;border-radius:10px;background:transparent;border:none;font-size:14px;font-weight:700;color:#dce6eb}
+#modes button .ic{width:22px;height:22px}
+#modes button.on{background:#fff;color:#26323b;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#title .big{width:100%;padding:15px 0;font-size:19px}
+.how{font-size:13px!important;line-height:1.5!important;color:#aebdc6}
+.text{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:#ffd9a0;font-size:15px;font-weight:700;min-height:44px;padding:0 12px}
+#side button{display:grid;place-items:center;padding:0}
+#side button .ic{width:22px;height:22px}
+#find{display:inline-flex;align-items:center;gap:6px}
+#arrow span{display:grid;place-items:center}
+#arrow .ic{width:24px;height:24px;stroke-width:2.6}
+#modes button small{font-size:11px;font-weight:700;opacity:.75}
+.hs{position:absolute;left:0;top:0;padding:3px 8px;border-radius:10px;background:rgba(18,24,30,.86);border:2px solid var(--c,#fff);color:#fff;font-size:12px;font-weight:900;white-space:nowrap;pointer-events:none}
+#hint.tip{color:#ffe58a;font-weight:900}
+#coach{position:absolute;left:50%;top:48px;translate:-50% 0;z-index:4;pointer-events:none;background:#fff;color:#26323b;border-radius:14px;padding:7px 14px;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.35);width:max-content;max-width:86%}
+#coach small{display:block;font-size:11px;font-weight:900;color:#c9541f}
+#coach b{font-size:15px}
+#cards button.coach{animation:coachPulse .9s infinite alternate}
+@keyframes coachPulse{to{box-shadow:0 0 0 3px #fff,0 0 18px #ffd23f}}
+#end .text{margin-top:-4px}
+#title .text{min-height:40px}
+#title #dailyBtn{color:#9fe3c0}
+/* 結算天譴戰報卡 */
+#reportCard{width:min(330px,92%);background:#fff8ec;color:#26323b;border-radius:16px;padding:12px 14px;text-align:left;border:3px solid #e0563a;box-shadow:0 8px 20px rgba(0,0,0,.35);position:relative}
+#reportCard h3{margin:0 0 6px;font-size:16px;color:#c92a2a;display:flex;justify-content:space-between;align-items:center}
+#reportList{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:5px;font-size:12px;font-weight:900}
+#reportList li{background:#ffe8cc;color:#7a2e0e;padding:3px 8px;border-radius:10px}
+.mini-stamp{display:inline-block;margin-top:8px;border:2px solid #d62828;color:#d62828;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:900;transform:rotate(-4deg)}
+/* 手機橫放時收緊上下列，避免介面遮住 3D 街區 */
+@media (orientation:landscape) and (max-height:500px){
+  #app{max-width:100%}
+  #top{padding:4px 10px 3px;gap:2px 8px}
+  .meter{font-size:12px}
+  .meter .tr{height:10px}
+  #time{font-size:20px;min-width:32px}
+  #side button{width:40px;height:40px;font-size:16px}
+  #mini{width:64px;height:64px}
+  #dock{padding:2px 8px 4px}
+  #hint{font-size:12px;min-height:15px}
+  #grudge{margin:2px 0 3px}
+  #grudge i{height:6px}
+  #cards button{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:4px 6px 3px;font-size:13px;border-bottom-width:3px}
+  #cards b{width:26px;height:26px}
+  #cards small{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.pick{display:grid;gap:6px;min-width:0}
+.pick-h{font-size:13px;font-weight:900;color:#aebdc6;text-align:left}
+#picker{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+#picker::-webkit-scrollbar{display:none}
+#picker button{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 2px;background:none;border:none;color:#c3d0d8;scroll-snap-align:start;min-height:44px}
+#picker .av{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);transition:box-shadow .15s,transform .15s}
+#picker .av img{width:100%;height:100%;object-fit:cover}
+#picker .av i{width:26px;height:26px;border-radius:50%;opacity:.6}
+#picker .av .ic{width:26px;height:26px;color:#ffd9a0}
+#picker .av .ic .dot{fill:currentColor;stroke:none}
+#picker b{font-size:12px;font-weight:800;white-space:nowrap}
+#picker button.on .av{box-shadow:inset 0 0 0 3px #ffd23f;background:rgba(255,210,63,.16);transform:translateY(-2px)}
+#picker button.on b{color:#fff}
+#picker button:focus-visible{outline:none}
+#picker button:focus-visible .av{box-shadow:inset 0 0 0 3px #fff}
+#pickInfo{margin:0;min-height:2.6em;font-size:13px!important;line-height:1.45!important;color:#d3e0e6;text-align:left;max-width:none!important}
+#pickInfo b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#f0603f;color:#fff;font-size:11px}
+@media (prefers-reduced-motion:reduce){#picker .av{transition:none}#picker button.on .av{transform:none}}
+.scene-tag{margin:-4px 0 0!important;font-size:13px!important;font-weight:800;color:#ffd9a0}
+#moving{background:#1c262e;z-index:20}
+#moving p{font-size:18px;font-weight:900;color:#fff3d6}
+.title-art{display:block;width:min(340px,88vw);height:auto;margin:0 auto}
+#title h1{text-shadow:none}
+#pickSlide{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+#pickSlide::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+#pickSlide::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+#pickSlide::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:16px;margin-top:-5px;border-radius:8px;background:#ffd23f;border:none;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#pickSlide::-moz-range-thumb{width:40px;height:16px;border-radius:8px;background:#ffd23f;border:none}
+#pickSlide:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:6px}
+#pickSlide[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="meter" id="joy">爽度<div class="tr" role="progressbar" aria-label="朋友爽度"><i></i></div></div>
+    <div id="side"><div id="time">120</div><button type="button" id="pause" aria-label="暫停遊戲"></button><button type="button" id="mute" aria-label="關掉聲音"></button></div>
+    <div class="meter" id="mad">崩潰<div class="tr" role="progressbar" aria-label="朋友崩潰值"><i></i></div></div>
+  </div>
+  <div id="stage">
+    <canvas id="c" aria-label="街區 3D 地圖，點地面放詛咒，拖曳移動"></canvas>
+    <div id="tags"><div id="tag"><div id="say"></div><div id="nm"></div></div></div>
+    <canvas id="mini" aria-label="小地圖，點一下移過去" hidden></canvas>
+    <button type="button" id="arrow" aria-label="回到朋友身上" hidden><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></button>
+    <button type="button" id="find" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>跟著他</button>
+    <div id="owe" hidden><svg class="ic coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#ffd23f" stroke="#b8860b"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#e6a817" stroke-width="1.4"/><path d="M12 7.6v8.8M14.2 9.6c-.5-.8-1.3-1.2-2.3-1.2-1.4 0-2.3.7-2.3 1.7 0 2.4 4.8 1.2 4.8 3.8 0 1-1 1.8-2.4 1.8-1.1 0-2-.5-2.5-1.3" stroke="#7a4a0c" stroke-width="1.6" fill="none"/></svg> 他欠你 NT$ <b>0</b></div>
+    <div id="feed" aria-live="polite"></div>
+    <div id="combo" aria-live="polite"></div>
+    <div id="coach" hidden><small></small><b></b></div>
+    <div id="phase" hidden><b></b><span></span></div>
+    <div id="dexStamp" hidden><small>新天譴解鎖！</small><b></b></div>
+    <div id="finisherBanner" hidden><span>⚡ 天譴達成！</span></div>
+    <div id="flash"></div>
+  </div>
+  <div id="dock">
+    <div id="hint" aria-live="polite"></div>
+    <div id="grudge" aria-label="怨氣"></div>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<div class="sheet" id="title">
+  <h1><img class="title-art" src="btn.webp" alt="你不來我就給你詛咒" width="900" height="135"></h1>
+  <div class="msg">「我快到了啦～再五分鐘！」</div>
+  <p id="sceneTag" class="scene-tag"></p>
+  <div class="form">
+    <input id="who" maxlength="5" placeholder="朋友的名字" autocomplete="off" aria-label="朋友的名字">
+    <div class="pick"><div class="pick-h">選一位放你鳥的朋友</div><div id="picker" role="radiogroup" aria-label="選一位放你鳥的朋友"></div><input id="pickSlide" type="range" min="0" max="1000" value="0" aria-label="左右滑動，看更多朋友"><p id="pickInfo" aria-live="polite"></p></div>
+    <button type="button" class="big" id="begin">開天眼整他</button>
+  </div>
+  <p class="how">點路面丟道具，點街上發光的東西觸發機關</p>
+  <button type="button" class="text" id="dailyBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M12 13.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg>今日挑戰</button>
+  <button type="button" class="text" id="dexBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 4 4.8v13.6c3.5-.3 6 .2 8 1.6 2-1.4 4.5-1.9 8-1.6V4.8c-3.5-.3-6 .2-8 1.7z"/><path d="M12 6.5V20"/></svg>天譴圖鑑</button>
+</div>
+
+<div class="sheet" id="moving" hidden><p>換個地方整他…</p></div>
+
+<div class="sheet" id="introOverlay" hidden>
+  <div class="chatbox">
+    <div class="chat-head" id="chatTitle">阿明</div>
+    <div class="bub me" id="bub1">你在哪？我都點好餐了…<small>已讀 19:35</small></div>
+    <div class="bub him" id="bub2">塞車啦再五分鐘！真的快到了！<small>19:36</small></div>
+    <div class="ig-alert" id="bub3">📸 <span id="igWho">阿明</span> 剛發佈限動：「夜市排隊好爽喔 🧋🍗」</div>
+  </div>
+  <div class="curse-stamp" id="curseStamp">你不來我就詛咒你</div>
+  <div class="skip-tip">點任意處略過開場</div>
+</div>
+
+<div class="sheet" id="pauseOverlay" hidden>
+  <h2>暫停中</h2>
+  <p>放鳥仔也先原地定格一下。</p>
+  <button type="button" class="big" id="resume">繼續整他</button>
+  <button type="button" class="ghost" id="restart">重新開始這局</button>
+  <button type="button" class="ghost" id="home">回到首頁</button>
+  <button type="button" class="ghost" id="leave" hidden>回地圖</button>
+</div>
+
+<div class="sheet" id="end" hidden>
+  <h2 id="endTitle"></h2>
+  <p class="msg" id="endMsg"></p>
+  <div id="reportCard">
+    <h3><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg> 今日天譴戰報</span><span id="reportTime"></span></h3>
+    <ul id="reportList"></ul>
+    <div id="bill"><h4><span id="billTitle">他要請你</span><span id="billTotal"></span></h4><ul id="billList"></ul></div>
+    <div class="mini-stamp">你不來我就詛咒你</div>
+  </div>
+  <p id="endText"></p>
+  <p id="bestLine"></p>
+  <p id="dexLine"></p>
+  <p id="dailyLine" hidden></p>
+  <button type="button" class="big" id="again">再整一次</button>
+  <button type="button" class="text" id="shareBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/></svg>戰報存成圖片</button>
+  <button type="button" class="text" id="dexBtn2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 4 4.8v13.6c3.5-.3 6 .2 8 1.6 2-1.4 4.5-1.9 8-1.6V4.8c-3.5-.3-6 .2-8 1.7z"/><path d="M12 6.5V20"/></svg>天譴圖鑑</button>
+</div>
+
+<div class="sheet" id="dexSheet" hidden>
+  <h2>天譴圖鑑 <span id="dexCount"></span></h2>
+  <ul id="dexList"></ul>
+  <button type="button" class="big" id="dexClose">關閉</button>
+</div>
+
+<script type="module" src="game.js?v=36"></script>
+</body>
+</html>
