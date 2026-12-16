@@ -1451,6 +1451,7 @@ function update(dt) {
     if (record) { best = G.debt; rec.best = best; recSave(); }
     $('bestLine').innerHTML = UI.trophy + (record ? ' 破紀錄！史上欠最多的一次' : ` 最高紀錄 NT$ ${best.toLocaleString()}`);
     $('dexLine').innerHTML = UI.book + ` 天譴圖鑑 ${dex.size}／${DEX.length}` + (G.fresh.length ? `　新收：${G.fresh.map(id => DEX.find(d => d[0] === id)[1]).join('、')}` : '');
+    { const it = SHOP[Math.floor(Math.random() * SHOP.length)]; $('shopCard').href = it.u; $('shopImg').src = it.i; $('shopKind').textContent = it.k; $('shopLine').textContent = it.t; }
     $('end').hidden = false;
   }
   birdsStep(dt);
@@ -1813,6 +1814,10 @@ function nextScene(auto) {
   $('moving').hidden = false;
   setTimeout(() => location.reload(), 60);
 }
+const SHOP = [
+  { k: '冷門短T', t: '把詛咒穿出門', i: 'shop_tee.webp', u: 'https://www.sunnu.co/products/%E5%86%B7%E9%96%80%E7%9F%ADt-%E4%BD%A0%E4%B8%8D%E4%BE%86%E6%88%91%E5%B0%B1%E7%B5%A6%E4%BD%A0%E8%A9%9B%E5%92%92' },
+  { k: '詛咒燈箱', t: '把詛咒點亮', i: 'shop_lamp.webp', u: 'https://www.sunnu.co/products/%E4%BD%A0%E4%B8%8D%E4%BE%86%E6%88%91%E5%B0%B1%E7%B5%A6%E4%BD%A0%E8%A9%9B%E5%92%92%E7%87%88%E7%AE%B1' },
+];
 $('again').onclick = () => { snd.tap(); nextScene(true); };
 $('home').onclick = () => { if (!$('title').hidden) return; snd.tap(); nextScene(false); };
 $('restart').onclick = () => { if ($('title').hidden) { snd.tap(); reset(); snd.music(true); } };
@@ -2027,6 +2032,15 @@ $('sceneTag').textContent = '今晚地點：' + world.theme.name;
 if (NEXT) {
   if (NEXT.who) $('who').value = NEXT.who;
   if (NEXT.auto) setTimeout(start, 200);
+}
+/* 測試用：?debug&end 直接跳到結算畫面 */
+if (new URLSearchParams(location.search).has('debug') && new URLSearchParams(location.search).has('end')) {
+  setTimeout(start, 300);
+  let n = 0;
+  const jump = setInterval(() => {
+    if (++n > 80 || !$('end').hidden) return clearInterval(jump);
+    if (G && !G.over) { G.tut = false; G.time = .05; }
+  }, 250);
 }
 /* 自動開局時還沒有點過畫面，聲音要等第一次點擊才能開 */
 addEventListener('pointerdown', () => snd.init(), { capture: true, passive: true });
