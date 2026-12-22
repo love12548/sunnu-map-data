@@ -1487,11 +1487,17 @@ const canopyK=s=>{let k=0;for(const z of CANOPY)k=Math.max(k,sstep(z.s-14,z.s+12
  for(const h of THZ){if(h.type==='rail'){for(const ds of [-7,0,7])for(let d=-h.rl;d<=h.rr;d+=6)clr(h.s+ds,d,6.5);continue}
   const W=h.type==='beach'?60:h.type==='flood'||h.type==='plain'||h.type==='tea'?46:h.type==='cave'?20:h.type==='board'?40:34;
   for(let s=h.s-14;s<=h.s+h.len+14;s+=6)for(let d=6;d<=W;d+=6){clr(s,d,5);clr(s,-d,5)}}}
-const inClear=(x,z)=>CLEARZ.some(c=>(x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<c.r*c.r);
+/* 淨空圈分格：每 16 m 一格，只查同一格的圈 */
+const CLEARG=new Map();let clearN=0;
+const clearAt=(x,z)=>{for(;clearN<CLEARZ.length;clearN++){const c=CLEARZ[clearN];for(let i=Math.floor((c.x-c.r)/16);i<=Math.floor((c.x+c.r)/16);i++)for(let j=Math.floor((c.z-c.r)/16);j<=Math.floor((c.z+c.r)/16);j++){const k=i*65536+j,a=CLEARG.get(k);a?a.push(c):CLEARG.set(k,[c])}}return CLEARG.get(Math.floor(x/16)*65536+Math.floor(z/16))};
+const inClear=(x,z)=>!!clearAt(x,z)?.some(c=>(x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<c.r*c.r);
 /* 起點展示區（開始畫面）半徑 18 m 內不放小草叢與野花 */
 const PREP_YARD=at(MAIN,8),inPrepYard=(x,z)=>(x-PREP_YARD.x)**2+(z-PREP_YARD.z)**2<18*18;
 let TG;
-(function terrain(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const P of PATHS)for(const p of P.pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
+/* 蓋場景分段進行，中間讓畫面更新載入條 */
+const breathe=(p,t)=>{window.__load?.set(p,t);return new Promise(r=>{let done=false;const go=()=>{if(!done){done=true;setTimeout(r)}};requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,100)})};
+await breathe(.03,'鋪山路…');
+await (async function terrain(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const P of PATHS)for(const p of P.pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
  const M=300;let ST=5;x0-=M;z0-=M;x1+=M;z1+=M;ST=Math.max(5,Math.ceil(Math.sqrt((x1-x0)*(z1-z0)/380000)));const GX=Math.ceil((x1-x0)/ST)+1,GZ=Math.ceil((z1-z0)/ST)+1,N=GX*GZ;
  const dist=new Float32Array(N).fill(1e9),ry=new Float32Array(N),hh=new Float32Array(N),rs=new Float32Array(N);
  const roadFloor=new Float32Array(N).fill(Infinity),roadReach=5.6+Math.SQRT2*ST;
@@ -1505,7 +1511,7 @@ let TG;
   }
  }
  const pos=new Float32Array(N*3),uv=new Float32Array(N*2);
- for(let j=0;j<GZ;j++)for(let k=0;k<GX;k++){const id=j*GX+k,x=x0+k*ST,z=z0+j*ST,hn=Hn(x,z);hh[id]=dist[id]<36?lerp(ry[id]-.32,hn,sstep(7.5,36,dist[id])):hn;
+ for(let j=0;j<GZ;j++){if(j&&!(j%70))await breathe(.03+.02*j/GZ,'鋪山路…');for(let k=0;k<GX;k++){const id=j*GX+k,x=x0+k*ST,z=z0+j*ST,hn=Hn(x,z);hh[id]=dist[id]<36?lerp(ry[id]-.32,hn,sstep(7.5,36,dist[id])):hn;
   const clearing=1-sstep(24,36,Math.hypot(x-START_CLEARING.x,z-START_CLEARING.z));
   hh[id]=Math.min(roadFloor[id],lerp(hh[id],START_CLEARING.y-.38,clearing));
   if(dist[id]<60){const si=clamp(rs[id]|0,0,MAIN.len),q=MAIN.pts[si],lat=(x-q.x)*Math.cos(q.th)+(z-q.z)*Math.sin(q.th);
@@ -1518,11 +1524,12 @@ let TG;
    for(const n of PADDIES){const w=sstep(n.s-16,n.s-4,rs[id])*(1-sstep(n.s+n.len+4,n.s+n.len+16,rs[id]));if(w>0&&dist[id]>5.2&&dist[id]<44)hh[id]=Math.min(hh[id],lerp(hh[id],q.y-1.35,w*(1-sstep(34,44,dist[id]))))}}
   for(const r of RIVER_BEDS){const into=sstep(r.s-24,r.s+1,rs[id])*(1-sstep(r.s+r.len-1,r.s+r.len+24,rs[id]));if(into>0&&dist[id]<150&&dist[id]>5.4)hh[id]=Math.min(hh[id],lerp(hh[id],r.bed-.15,into))}
   for(const n of RAILS){const o=MAIN.pts[n.s],nx=Math.cos(o.th),nz=Math.sin(o.th),al=(x-o.x)*nx+(z-o.z)*nz,pp=Math.abs((x-o.x)*nz-(z-o.z)*nx);if(al>-n.rl-12&&al<n.rr+12&&pp<11){const w=(1-sstep(4.5,11,pp))*(1-sstep(n.rr,n.rr+12,al))*(1-sstep(n.rl,n.rl+12,-al));hh[id]=lerp(hh[id],o.y-.32,w)}}
-  pos.set([x,hh[id],z],id*3);uv.set([x/5,z/5],id*2)}
+  pos.set([x,hh[id],z],id*3);uv.set([x/5,z/5],id*2)}}
  const idx=new Uint32Array((GX-1)*(GZ-1)*6);let n=0;for(let j=0;j<GZ-1;j++)for(let k=0;k<GX-1;k++){const a=j*GX+k,b=a+1,c=a+GX,d=c+1;idx.set([a,c,b,b,c,d],n);n+=6}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(idx,1));g.computeVertexNormals();
  const nr=g.attributes.normal,col=new Float32Array(N*3),c=new T.Color(),gA=new T.Color(0x365b36),gB=new T.Color(0x788b49),DRY=new T.Color(0xa38d4c),AUT=new T.Color(0x315a43),dirt=new T.Color(0x856249),rock=new T.Color(0x77705f),SAND=new T.Color(0x9a8d4f),SAND2=new T.Color(0x706c37),SNOW=new T.Color(0xf0f5f9),SNOW2=new T.Color(0xd6e3ed),SROCK=new T.Color(0xb0703c),WROCK=new T.Color(0x737880),sdirt=new T.Color(0xb89c62),wdirt=new T.Color(0xaab5bd),t1=new T.Color(),t2=new T.Color();
- for(let id=0;id<N;id++){const x=pos[id*3],z=pos[id*3+2];const bw=bioW(rs[id]);c.copy(gA).lerp(gB,fbm(x/40,z/40));c.lerp(AUT,bw.autumn*.85);if(bw.desert)c.lerp(t1.copy(SAND).lerp(SAND2,fbm(x/26+5,z/26)),bw.desert*.97);if(bw.snow)c.lerp(t1.copy(SNOW).lerp(SNOW2,fbm(x/30+2,z/30)),bw.snow*.97);const ny=nr.getY(id);c.lerp(t2.copy(rock).lerp(SROCK,bw.desert).lerp(WROCK,bw.snow),sstep(.86,.6,ny)*(.85-bw.snow*.2));c.lerp(t2.copy(dirt).lerp(sdirt,bw.desert).lerp(wdirt,bw.snow),sstep(12,6,dist[id]));for(const k of CLIMBS){const w=sstep(k.s-30,k.s,rs[id])*(1-sstep(k.s+k.len+30,k.s+k.len+70,rs[id]));if(w>0)c.lerp(t2.setHex(0xa4492b),w*sstep(26,8,dist[id])*(.75+.25*fbm(x/9,z/9)))}if(dist[id]<34){const k=canopyK(rs[id]);if(k>0)c.multiplyScalar(1-k*(SUNNY?.45:.25)*sstep(34,16,dist[id]))}col.set([c.r,c.g,c.b],id*3)}
+ await breathe(.05,'鋪山路…');
+ for(let id=0;id<N;id++){if(id&&!(id%90000))await breathe(.055,'鋪山路…');const x=pos[id*3],z=pos[id*3+2];const bw=bioW(rs[id]);c.copy(gA).lerp(gB,fbm(x/40,z/40));c.lerp(AUT,bw.autumn*.85);if(bw.desert)c.lerp(t1.copy(SAND).lerp(SAND2,fbm(x/26+5,z/26)),bw.desert*.97);if(bw.snow)c.lerp(t1.copy(SNOW).lerp(SNOW2,fbm(x/30+2,z/30)),bw.snow*.97);const ny=nr.getY(id);c.lerp(t2.copy(rock).lerp(SROCK,bw.desert).lerp(WROCK,bw.snow),sstep(.86,.6,ny)*(.85-bw.snow*.2));c.lerp(t2.copy(dirt).lerp(sdirt,bw.desert).lerp(wdirt,bw.snow),sstep(12,6,dist[id]));for(const k of CLIMBS){const w=sstep(k.s-30,k.s,rs[id])*(1-sstep(k.s+k.len+30,k.s+k.len+70,rs[id]));if(w>0)c.lerp(t2.setHex(0xa4492b),w*sstep(26,8,dist[id])*(.75+.25*fbm(x/9,z/9)))}if(dist[id]<34){const k=canopyK(rs[id]);if(k>0)c.multiplyScalar(1-k*(SUNNY?.45:.25)*sstep(34,16,dist[id]))}col.set([c.r,c.g,c.b],id*3)}
  g.setAttribute('color',new T.BufferAttribute(col,3));
  const tm=new T.MeshStandardMaterial({vertexColors:true,map:grassTex,roughness:.95}),TILE=NOOPT?Math.max(GX,GZ):Math.ceil(256/ST),tiles=[];
  for(let tj=0;tj<GZ-1;tj+=TILE)for(let tk=0;tk<GX-1;tk+=TILE){const j1=Math.min(GZ-1,tj+TILE),k1=Math.min(GX-1,tk+TILE),part=new Uint32Array((j1-tj)*(k1-tk)*6),box=new T.Box3(),v=new T.Vector3();let m_=0;
@@ -1531,6 +1538,7 @@ let TG;
   const tg=new T.BufferGeometry();for(const [name,a] of Object.entries(g.attributes))tg.setAttribute(name,a);tg.setIndex(new T.BufferAttribute(part,1));tg.boundingBox=box;tg.boundingSphere=box.getBoundingSphere(new T.Sphere());
   const m=new T.Mesh(tg,tm);m.receiveShadow=true;sc.add(m);tiles.push(m)}
  TG={x0,z0,ST,GX,GZ,hh,dist,rs,mesh:tiles[0],tiles}})();
+
 const hAt=(x,z,mesh=false)=>{const fx=(x-TG.x0)/TG.ST,fz=(z-TG.z0)/TG.ST,i=clamp(Math.floor(fx),0,TG.GX-2),j=clamp(Math.floor(fz),0,TG.GZ-2),u=fx-i,v=fz-j,h=TG.hh,G=TG.GX,a=j*G+i;
  if(mesh)return u+v<=1?h[a]*(1-u-v)+h[a+1]*u+h[a+G]*v:h[a+G+1]*(u+v-1)+h[a+1]*(1-v)+h[a+G]*(1-u);
  return lerp(lerp(h[a],h[a+1],u),lerp(h[a+G],h[a+G+1],u),v)};
@@ -1884,6 +1892,7 @@ function chunkCull(x,z){
   else if(q.sh)q.o.castShadow=noOpt||d2<62500;
  }
 }
+await breathe(.06,'種樹…');
 (function plants(){const ced=[],brd=[],cedF=[],brdF=[],fern=[],bam=[],rk=[],posts=[],aca=[],acaF=[],aut=[],autF=[],bush=[],flw=[[],[],[],[]],brk=[],pole=[],hay=[],cac=[],cacF=[],snc=[],sncF=[],srk=[],snr=[];const G=TG;
  for(let j=0;j<G.GZ;j++)for(let k=0;k<G.GX;k++){const x=G.x0+k*G.ST+(rnd()-.5)*4.5,z=G.z0+j*G.ST+(rnd()-.5)*4.5;const dd=dAt(x,z);if(dd<6.2+.7*G.ST)continue;
   const bw=bioW(psAt(x,z)),near=dd<36,p=(near?.68:.018)*(1-bw.desert*.72);if(rnd()>p)continue;const o={x,y:hAt(x,z)-.2,z,ry:rnd()*6,s:(near?.75:1.1)+rnd()*.7,l:.75+rnd()*.4};
@@ -2532,6 +2541,7 @@ function instRaw(geo,mt,list){const B=new Map(),o=new T.Object3D();for(const p o
 
 /* ---------- 場景加料：電線桿、護欄、警示牌、風車、農舍、遠山、雲 ---------- */
 const WINDS=[];let MTN=null,CLD=null;
+await breathe(.08,'擺村莊…');
 (function extras(){
  // 電線桿＋電線（路的一側，分段出現）
  {const poles=[],wp=[];let on=false,sd=1,until=0;for(let i=30;i<MAIN.len-30;i+=42){if(i>=until){on=rnd()<.55;sd=rnd()<.5?-1:1;until=i+300+rnd()*500}if(!on)continue;const p=MAIN.pts[i|0],d=sd*7.4,x=p.x+Math.cos(p.th)*d,z=p.z+Math.sin(p.th)*d;poles.push({x,y:hAt(x,z)-.3,z,ry:-p.th});wp.push(new T.Vector3(x,hAt(x,z)+7.5,z))}
@@ -7639,7 +7649,7 @@ const FINEFX=FINE?(()=>{
  const chunk=s=>{const i=s/B|0;if(!CH[i]){const g=new T.Group();sc.add(g);CH[i]={g,mid:(i+.5)*B,tuft:[],stake:[],lamp:[]}}return CH[i]};
  const busy=s=>FORKS.some(f=>s>f.s-45&&s<f.s+60)||HZ.some(h=>['river','ford','bridge','falls','narrow','log','paddy','rail','flood','beach','board','cave','ruins'].includes(h.type)&&s>h.s-14&&s<h.s+(h.len||8)+14);
  const place=(s,d)=>{const p=at(MAIN,s),x=p.x+Math.cos(p.th)*d,z=p.z+Math.sin(p.th)*d;return{x,z,y:Math.abs(d)<5.4?p.y-.25*(Math.abs(d)-3.4):hAt(x,z),th:p.th}};
- const clearOf=q=>!CLEARZ.some(c=>(c.x-q.x)**2+(c.z-q.z)**2<c.r*c.r*.25);
+ const clearOf=q=>!clearAt(q.x,q.z)?.some(c=>(c.x-q.x)**2+(c.z-q.z)**2<c.r*c.r*.25);
  // 路邊草叢、木樁：給速度感的近處參照物
  for(let s=40;s<MAIN.len-30;s+=1.5)for(const sd of [-1,1])if(rnd()<.62&&!busy(s)){const d=sd*(4.75+rnd()*rnd()*3.4),q=place(s+rnd(),d);if(clearOf(q)){const t={...q,k:.5+rnd()*rnd()*1.2,r:rnd()*6.28};if(!inPrepYard(q.x,q.z))chunk(s).tuft.push(t)}}
  for(const c of CH)if(c)c.base=c.tuft.length;
@@ -8203,6 +8213,7 @@ async function prepareViews(){
  for(;;){const P=R.info.programs||[],n=P.filter(x=>x.isReady()).length;lbSet(.64+.2*n/(P.length||1),`準備畫面特效 ${n}／${P.length}`);if(n>=P.length||performance.now()-t0>30000)break;await lbPause(80)}
  const steps=[['整理靜態賽道物件…',()=>{const p0=at(MAIN,0);chunkCull(p0.x,p0.z);fixDraws(sc)}],
   ['畫第一眼賽道…',()=>{svcLamps(true);render(0);svcLamps(false);render(0)}],
+  ['擦亮駕駛艙…',()=>{for(const on of [true,false]){svcLamps(on);FINEFX.warm(CAR,cam)}}],
   ['準備維修區…',()=>{svcBody(true);svcLamps(true);FINEFX.warm(SVC.root,cam)}],
   ['讓夾褲坐好…',()=>{if(CH.drv)for(const on of [true,false]){svcLamps(on);FINEFX.warm(CH.drv,cam)}}],
   ['佈置頒獎台…',()=>{if(pair){svcLamps(true);FINEFX.warm(CER.g,cam)}}],
