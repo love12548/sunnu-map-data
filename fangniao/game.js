@@ -1,6 +1,6 @@
 /* 朋友在街區亂跑，玩家從天上丟詛咒：崩潰先滿＝他倒地認錯；爽度先滿、時間到或最後被他走進捷運站＝他回家 */
-import * as T from '../xiancao/lib/r187/three.module.js';
-import * as W from './world.js?v=31';
+import * as T from './lib/three.fn.js';
+import * as W from './world.js?v=32';
 import * as snd from './audio.js?v=26';
 
 const $ = id => document.getElementById(id);
@@ -14,25 +14,46 @@ const ROUND = 120, GRUDGE_MAX = 10, GRUDGE_RATE = .85, JOY_PER_SHOP = 11, JOY_RA
 /* 朋友的性格與長相：每局隨機抽一個。look＝體型、膚色、配件 */
 const MODES = {
   std: { name: '嘴硬仔', speedMul: 1, phoneProb: 0, sprintProb: .2, scoreMul: 1, weak: ['被野狗咬屁股', '被鴿子嚇到'], tag: '怕狗也怕鴿子，放狗、驚動鴿子特別痛', look: { shirt: '#4a90e2', acc: ['cap'] } },
-  phone: { name: '滑手機仔', speedMul: .86, phoneProb: .42, sprintProb: .08, scoreMul: 1.1, weak: ['踩香蕉皮', '掉進施工坑'], tag: '走路不看路，香蕉皮和施工坑都躲不掉', look: { shirt: '#9aa7b8', acc: ['glasses'], skin: '#e8f1ff' } },
-  fast: { name: '跑酷仔', speedMul: 1.24, phoneProb: 0, sprintProb: .38, scoreMul: 1.3, weak: ['被機車撞飛', '連環撞垃圾桶', '吃排氣管黑煙'], tag: '衝太快煞不住，機車和垃圾桶撞得特別慘', look: { shirt: '#ff7a45', acc: ['band'], skin: '#ffe9d6', scale: .95 } },
+  phone: { name: '滑手機仔', speedMul: .86, phoneProb: .42, sprintProb: .08, scoreMul: 1.1, weak: ['踩香蕉皮', '掉進施工坑', '媽媽奪命連環call'], tag: '走路不看路，香蕉皮和施工坑都躲不掉', look: { shirt: '#9aa7b8', acc: ['glasses'], skin: '#e8f1ff' } },
+  fast: { name: '跑酷仔', speedMul: 1.24, phoneProb: 0, sprintProb: .38, scoreMul: 1.3, weak: ['被機車撞飛', '連環撞垃圾桶', '吃排氣管黑煙', '拖鞋斷掉'], tag: '衝太快煞不住，機車和垃圾桶撞得特別慘', look: { shirt: '#ff7a45', acc: ['band'], skin: '#ffe9d6', scale: .95 } },
   foodie: { name: '貪吃鬼', speedMul: .94, phoneProb: .06, sprintProb: .1, stallProb: .62, scoreMul: 1.05, weak: ['吃閉門羹', '垃圾車燻臭'], tag: '一心只想吃，吃閉門羹和臭味特別崩潰', look: { shirt: '#ffd166', acc: ['scarf'], skin: '#fff0c9', scale: 1.1, wide: 1.18 } },
-  beauty: { name: '愛漂亮', speedMul: .96, phoneProb: .2, sprintProb: .1, scoreMul: 1.1, weak: ['烏雲淋濕', '水溝噴水', '冷氣滴水', '被電成爆炸頭'], tag: '最怕髮型和衣服毀了，淋濕、被電特別痛', look: { shirt: '#ff8fb8', acc: ['bow'], skin: '#ffe3ee' } },
+  beauty: { name: '愛漂亮', speedMul: .96, phoneProb: .2, sprintProb: .1, scoreMul: 1.1, weak: ['烏雲淋濕', '水溝噴水', '冷氣滴水', '被電成爆炸頭', '鳥屎正中頭頂'], tag: '最怕髮型和衣服毀了，淋濕、被電特別痛', look: { shirt: '#ff8fb8', acc: ['bow'], skin: '#ffe3ee' } },
   sleepy: { name: '瞌睡蟲', speedMul: .74, phoneProb: .05, sprintProb: .04, scoreMul: .95, weak: ['被機車撞飛', '被神轎撞到', '鞭炮驚魂'], tag: '半夢半醒，突然的巨響和撞擊最嚇人', look: { shirt: '#a3b6ff', acc: ['beanie'], skin: '#e6e0ff', scale: .98 } },
   coward: { name: '膽小鬼', speedMul: 1.08, phoneProb: 0, sprintProb: .34, scoreMul: 1.15, weak: ['被野狗咬屁股', '鞭炮驚魂', '鴿子大軍', '被鴿子嚇到'], tag: '什麼都怕，狗、鞭炮、鴿子都是弱點', look: { shirt: '#7ed6a5', acc: ['pack'], skin: '#e3f6ea', scale: .92 } },
   gossip: { name: '話癆仔', speedMul: .92, phoneProb: .16, sprintProb: .12, scoreMul: 1.05, weak: ['被推銷員纏住', '吃閉門羹'], tag: '路上誰都聊，被推銷員纏住最慘', look: { shirt: '#f4a261', acc: ['glasses', 'pack'], skin: '#fff4dc' } },
   grandpa: { name: '慢活仔', speedMul: .68, phoneProb: 0, sprintProb: .02, scoreMul: .9, weak: ['踩香蕉皮', '被神轎撞到', '冷氣滴水'], tag: '慢慢走，香蕉皮和突然的撞擊躲不掉', look: { shirt: '#8d6e63', acc: ['hat'], skin: '#f1ece2', scale: 1.04 } },
   gym: { name: '健身仔', speedMul: 1.14, phoneProb: 0, sprintProb: .3, scoreMul: 1.2, weak: ['冷氣滴水', '烏雲淋濕', '垃圾車燻臭'], tag: '不怕撞，就怕冰水、淋濕和臭味', look: { shirt: '#e63946', acc: ['band', 'scarf'], skin: '#ffe1cc', scale: 1.06, wide: 1.12, muscle: true } },
   star: { name: '網紅仔', speedMul: .9, phoneProb: .34, sprintProb: .08, scoreMul: 1.15, weak: ['被電成爆炸頭', '垃圾車燻臭', '踩香蕉皮'], tag: '滿腦子拍照，形象崩壞最痛', look: { shirt: '#b388ff', acc: ['glasses', 'tuft'], skin: '#fde8ff' } },
-  kid: { name: '國中仔', speedMul: 1.18, phoneProb: .1, sprintProb: .42, scoreMul: 1.2, weak: ['連環撞垃圾桶', '吃排氣管黑煙', '被推銷員纏住'], tag: '跑跳亂衝，撞垃圾桶和被纏住最糗', look: { shirt: '#4cc9f0', acc: ['cap', 'pack'], skin: '#e1f3ff', scale: .82 } },
-  delivery: { name: '外送仔', speedMul: 1.16, phoneProb: .12, sprintProb: .3, scoreMul: 1.2, weak: ['被機車撞飛', '吃排氣管黑煙', '烏雲淋濕'], tag: '趕單亂衝，機車、黑煙、下雨最怕', look: { shirt: '#2fb36a', acc: ['helmet', 'box'], skin: '#fff3e0' } },
-  office: { name: '社畜仔', speedMul: .9, phoneProb: .3, sprintProb: .06, scoreMul: 1.05, weak: ['被推銷員纏住', '吃閉門羹', '冷氣滴水'], tag: '下班累到不行，被纏住、撲空最崩潰', look: { shirt: '#dfe8f5', acc: ['tie', 'glasses'], skin: '#eef0f3' } },
-  rock: { name: '搖滾仔', speedMul: 1.05, phoneProb: 0, sprintProb: .26, scoreMul: 1.15, weak: ['被電成爆炸頭', '水溝噴水', '被神轎撞到'], tag: '最寶貝髮型，電到、噴到、撞到都崩潰', look: { shirt: '#2b2f36', acc: ['mohawk'], skin: '#f3e9ff' } },
-  longhair: { name: '長髮仔', speedMul: .95, phoneProb: .14, sprintProb: .12, scoreMul: 1.05, weak: ['被電成爆炸頭', '烏雲淋濕', '冷氣滴水'], tag: '一頭長髮，最怕淋濕和被電', look: { shirt: '#f7b2c4', acc: ['longhair'], skin: '#fff0f0', scale: .97 } },
+  kid: { name: '國中仔', speedMul: 1.18, phoneProb: .1, sprintProb: .42, scoreMul: 1.2, weak: ['連環撞垃圾桶', '吃排氣管黑煙', '被推銷員纏住', '媽媽奪命連環call'], tag: '跑跳亂衝，撞垃圾桶和被纏住最糗', look: { shirt: '#4cc9f0', acc: ['cap', 'pack'], skin: '#e1f3ff', scale: .82 } },
+  delivery: { name: '外送仔', speedMul: 1.16, phoneProb: .12, sprintProb: .3, scoreMul: 1.2, weak: ['被機車撞飛', '吃排氣管黑煙', '烏雲淋濕', '拖鞋斷掉'], tag: '趕單亂衝，機車、黑煙、下雨最怕', look: { shirt: '#2fb36a', acc: ['helmet', 'box'], skin: '#fff3e0' } },
+  office: { name: '社畜仔', speedMul: .9, phoneProb: .3, sprintProb: .06, scoreMul: 1.05, weak: ['被推銷員纏住', '吃閉門羹', '冷氣滴水', '媽媽奪命連環call'], tag: '下班累到不行，被纏住、撲空最崩潰', look: { shirt: '#dfe8f5', acc: ['tie', 'glasses'], skin: '#eef0f3' } },
+  rock: { name: '搖滾仔', speedMul: 1.05, phoneProb: 0, sprintProb: .26, scoreMul: 1.15, weak: ['被電成爆炸頭', '水溝噴水', '被神轎撞到', '鳥屎正中頭頂'], tag: '最寶貝髮型，電到、噴到、撞到都崩潰', look: { shirt: '#2b2f36', acc: ['mohawk'], skin: '#f3e9ff' } },
+  longhair: { name: '長髮仔', speedMul: .95, phoneProb: .14, sprintProb: .12, scoreMul: 1.05, weak: ['被電成爆炸頭', '烏雲淋濕', '冷氣滴水', '鳥屎正中頭頂'], tag: '一頭長髮，最怕淋濕和被電', look: { shirt: '#f7b2c4', acc: ['longhair'], skin: '#fff0f0', scale: .97 } },
   beard: { name: '大鬍子', speedMul: .88, phoneProb: 0, sprintProb: .1, scoreMul: 1.05, weak: ['垃圾車燻臭', '吃排氣管黑煙', '鴿子大軍'], tag: '鼻子超靈，臭味和黑煙最受不了', look: { shirt: '#7c5c3b', acc: ['mustache', 'beanie'], skin: '#ffe7cf', scale: 1.1, wide: 1.15 } },
   princess: { name: '公主病', speedMul: .84, phoneProb: .25, sprintProb: .06, scoreMul: 1.1, weak: ['踩香蕉皮', '掉進施工坑', '吃閉門羹'], tag: '不能弄髒、不能等，跌倒和撲空最痛', look: { shirt: '#c58cff', acc: ['crown'], skin: '#fff4fb', scale: .9 } },
 };
 const MODE_KEYS = Object.keys(MODES);
+/* 各角色專屬：中弱點時說的話（hurt），崩潰三階段傳來的訊息（msg） */
+const MODE_SAY = {
+  std: { hurt: ['才、才不痛！', '這隻是不是你養的？', '我沒在怕的好嗎！'], msg: ['我才沒有覺得衰', '好啦有一點衰…', '我承認我怕了啦😭'] },
+  phone: { hurt: ['我的手機！！', '剛剛在回訊息啦', '誰把坑挖在這？'], msg: ['等等我在看限動', '手機摔到螢幕裂了…', '手機收起來了，我現在過去'] },
+  fast: { hurt: ['煞不住啦——', '剛剛那是什麼速度！', '鞋底冒煙了'], msg: ['我跑很快馬上到', '跑太快撞了好幾次…', '腿軟了…用走的過去😭'] },
+  foodie: { hurt: ['我的宵夜！！', '沒吃到東西我會死', '這味道讓我吃不下了'], msg: ['等我吃完這攤', '今天每攤都沒開…', '我請你吃！我現在就去！'] },
+  beauty: { hurt: ['我的頭髮！！', '妝花掉了啦', '這件衣服很貴欸！'], msg: ['我補個妝就出門', '頭髮全毀了…', '素顏也去！等我😭'] },
+  sleepy: { hurt: ['嚇、嚇醒了…', '我剛剛睡著了嗎', '誰在叫…'], msg: ['我再睡五分鐘', '被嚇醒好幾次了…', '我醒了！我真的醒了！'] },
+  coward: { hurt: ['媽呀——', '不要過來不要過來', '我要回家…'], msg: ['外面好可怕…', '是不是有人跟蹤我', '救我！我去找你！'] },
+  gossip: { hurt: ['欸我跟你說喔——', '讓我講完啦', '怎麼都沒人聽我說'], msg: ['路上遇到同學聊一下', '被推銷員纏住超久…', '我不聊了，直接過去！'] },
+  grandpa: { hurt: ['哎唷我的老腰', '年輕人慢一點嘛', '這路怎麼這麼難走'], msg: ['我慢慢走過去', '今天路上不太平靜…', '好啦我叫計程車！'] },
+  gym: { hurt: ['肌肉縮水了！', '冰到核心了', '這味道影響我增肌'], msg: ['練完腿再過去', '今天訓練全毀了…', '我不練了，現在就到！'] },
+  star: { hurt: ['不要拍！不要拍！', '我的形象…', '這段不能上傳'], msg: ['等我拍完這支', '今天素材全是糗照…', '我關直播了，馬上到😭'] },
+  kid: { hurt: ['哇靠！', '好糗被看到了', '我要跟我媽講'], msg: ['等我打完這場', '今天超衰欸', '我錯了我馬上到！'] },
+  delivery: { hurt: ['我的單！！', '餐灑了啦', '要被打一星了'], msg: ['送完這單就到', '今天單全部灑了…', '我關接單了，騎過去！'] },
+  office: { hurt: ['我只是想下班…', '比加班還累', '這比老闆還煩'], msg: ['剛下班，等我一下', '今天比上班還累…', '請假也要過去！'] },
+  rock: { hurt: ['我的髮型！！', '這一點都不搖滾', '電到靈感都沒了'], msg: ['我整理一下髮型', '髮型全倒了…', '不管髮型了我現在去！'] },
+  longhair: { hurt: ['頭髮打結了啦', '我的護髮…', '濕掉要吹一小時欸'], msg: ['吹個頭髮就到', '頭髮全毀了…', '綁馬尾直接出門！'] },
+  beard: { hurt: ['鬍子沾到了！', '這味道太衝了', '我的鼻子…'], msg: ['修個鬍子就到', '鬍子沾了一堆怪東西…', '我現在就出發！'] },
+  princess: { hurt: ['人家不要啦！', '這雙鞋很貴欸', '誰來扶我一下'], msg: ['等我選好衣服', '全世界都在跟我作對…', '好啦好啦我去就是了😭'] },
+};
 let modeKey = 'std', lastMode = '';
 let pickKey = 'rand';
 try { const v = localStorage.getItem('fnPick'); if (v === 'rand' || (v in MODES)) pickKey = v; } catch {}
@@ -57,7 +78,28 @@ const CARDS = [
   { id: 'dog', icon: '🐕', name: '野狗', cost: 3, tip: '放在他後面，把他趕進陷阱' },
   { id: 'cloud', icon: '⛈️', name: '烏雲', cost: 3, now: true, tip: '只淋他一人；淋濕後再按一次＝雷劈' },
   { id: 'pigeon', icon: '🕊️', name: '鴿子大軍', cost: 0, now: true, charge: true, tip: '連鎖會集氣，集滿放鴿子大軍' },
+  { id: 'mom', icon: '📞', name: '媽媽來電', cost: 2, now: true, tip: '他會停下來接電話 3 秒，趁機丟別的打連鎖' },
+  { id: 'slipper', icon: '🩴', name: '拖鞋斷掉', cost: 2, now: true, tip: '拖鞋斷了，他單腳跳 5 秒、變超慢' },
+  { id: 'poop', icon: '💩', name: '鳥屎空襲', cost: 1, now: true, tip: '便宜的小詛咒，鳥屎正中他頭頂' },
 ];
+/* 每局發牌：前三格隨機（至少有香蕉皮或野狗），第四格固定鴿子大軍；教學局與「只准丟香蕉皮」用原本四張 */
+let hand = CARDS.slice(0, 4);
+function dealHand(classic) {
+  const ids = ['banana', 'dog', 'cloud', 'pigeon'];
+  if (!classic) {
+    const pool = ['banana', 'dog', 'cloud', 'mom', 'slipper', 'poop'].sort(() => Math.random() - .5).slice(0, 3);
+    if (!pool.includes('banana') && !pool.includes('dog')) pool[0] = pick(['banana', 'dog']);
+    ids.splice(0, 3, ...CARDS.map(c => c.id).filter(id => pool.includes(id)));
+  }
+  hand = ids.map(id => CARDS.find(c => c.id === id));
+  hand.forEach((c, i) => {
+    const el = cardEls[CARDS.indexOf(c)];
+    el.setAttribute('aria-label', `${c.name}，${c.charge ? '連鎖集滿才能用' : `花 ${c.cost} 怨氣`}。${c.tip}（快捷鍵 ${i + 1}）`);
+    $('cards').append(el);
+  });
+  cardEls.forEach((el, i) => { el.style.display = hand.includes(CARDS[i]) ? '' : 'none'; });
+  selected = hand.some(c => c.id === 'banana') ? 'banana' : 'dog';
+}
 /* 介面線條圖示 */
 const UI = {
   pause: '<svg class="ic fill" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>',
@@ -71,6 +113,20 @@ const UI = {
 /* 牌面圖示：自己畫的向量圖 */
 const LINE = 'stroke="#2a1d10" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
 const ICON = {
+  mom: `<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="44" rx="13" ry="2.4" fill="#0005"/><g ${LINE}>
+    <path d="M13 8c-3 1-5 4-4 8 2 9 9 19 18 23 4 2 7 1 9-2l2-3-7-6-4 3c-4-2-8-7-9-11l3-4-6-7z" fill="#ff8fb8"/></g>
+    <path d="M30 9q5 1 6 6M31 3q10 2 11 12" stroke="#ffd23f" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`,
+  slipper: `<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="45" rx="12" ry="2.2" fill="#0005"/><g ${LINE}>
+    <path d="M24 4c-8 0-12 7-12 16 0 8 3 12 4 17 1 4 4 6 8 6s7-2 8-6c1-5 4-9 4-17 0-9-4-16-12-16z" fill="#4cc9f0"/>
+    <path d="M24 13 13.5 28" fill="none" stroke="#e63946" stroke-width="3.4"/>
+    <path d="M24 13l5 7" fill="none" stroke="#e63946" stroke-width="3.4"/>
+    <path d="M34.5 28l3 5" fill="none" stroke="#e63946" stroke-width="3.4"/></g>
+    <circle cx="24" cy="13" r="2.2" fill="#2a1d10"/>
+    <path d="M31 21l2 2-2 2 2 2" stroke="#ffd23f" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  poop: `<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="44" rx="14" ry="2.4" fill="#0005"/><g ${LINE}>
+    <path d="M24 5c5 8 11 13 11 21a11 11 0 0 1-22 0c0-8 6-13 11-21z" fill="#f4f1ea"/>
+    <path d="M19 26c0 3 2 5 4 6" fill="none" stroke="#b9b39d" stroke-width="2.2"/></g>
+    <path d="M8 40l-3 2M40 40l3 2M14 43l-1 2.5M34 43l1 2.5" stroke="#f4f1ea" stroke-width="2.4" stroke-linecap="round"/></svg>`,
   banana: `<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="44" rx="15" ry="2.6" fill="#0005"/><g ${LINE}>
     <path d="M22 17C13 19 7 27 5 37c3 2.5 7 1 9-3 2-5 5-9 8-11z" fill="#f5c518"/>
     <path d="M26 17c9 2 15 10 17 20-3 2.5-7 1-9-3-2-5-5-9-8-11z" fill="#f5c518"/>
@@ -392,6 +448,7 @@ const cardEls = CARDS.map((c, i) => {
   b.type = 'button';
   b.innerHTML = `<b>${ICON[c.id]}</b>${c.name}<small>${c.charge ? '集氣 0%' : c.cost + ' 怨'}</small>`;
   if (c.charge) b.classList.add('storm');
+  if (i >= 4) b.style.display = 'none';
   b.setAttribute('aria-label', `${c.name}，${c.charge ? '連鎖集滿才能用' : `花 ${c.cost} 怨氣`}。${c.tip}（快捷鍵 ${i + 1}）`);
   b.onclick = () => choose(c);
   $('cards').append(b);
@@ -704,7 +761,21 @@ function cast(id, at, fromSky = false, at2 = null) {
     return true;
   }
   if (G.grudge < card.cost) { warn('怨氣不夠，等一下'); return false; }
-  if (id === 'cloud') {
+  if ((id === 'mom' || id === 'slipper') && (busy() || G.state === 'trapped' || G.state === 'call')) { warn('他現在正慘，等一下再來'); return false; }
+  if (id === 'mom') {
+    snd.tap(); stat('媽媽奪命連環call'); friend.face('sad');
+    misfortune(6, '📞 媽媽奪命連環call', pick(['喂？媽…有啦有吃飯…', '媽我在忙啦…好好好', '對啦我在外面…']));
+    G.path = []; setState('call', 3);
+  } else if (id === 'slipper') {
+    stat('拖鞋斷掉'); friend.kick(.7); friend.face('scared'); snd.slip();
+    misfortune(5, '🩴 拖鞋斷掉！', pick(['我的拖鞋！！', '這雙才剛買的…', '怎麼走啦！']));
+    G.limp = 5;
+  } else if (id === 'poop') {
+    if (things.some(t => t.type === 'poop')) { warn('鳥還在飛，等一下'); return false; }
+    const o = new T.Mesh(new T.SphereGeometry(.1, 10, 8), new T.MeshStandardMaterial({ color: '#f4f1ea', roughness: .6 }));
+    o.position.set(f.x, 6, f.z); addThing('poop', o, { life: 3, hit: false });
+    snd.toss();
+  } else if (id === 'cloud') {
     if (G.wet > 0) strike();
     else if (things.some(t => t.type === 'cloud')) { warn('烏雲已經在路上了'); return false; }
     else { const c = W.makeCloud(); c.root.position.set(f.x + pick([-3, 3]), 2.3, f.z - 1); addThing('cloud', c.root, { rain: c.rain, on: false }); }
@@ -745,7 +816,7 @@ function misfortune(base, name, line, burstColor = '#ffe055') {
     v *= .55; hint('他習慣這招了，換一招！'); hintLock = 2.5;
   }
   if (G.toMRT) { v *= 1.3; name = '🚇 攔截！' + name; }
-  if (MODES[modeKey].weak.includes(key)) { v *= 1.3; name = '弱點！' + name; }
+  if (MODES[modeKey].weak.includes(key)) { v *= 1.3; name = '弱點！' + name; if (MODE_SAY[modeKey] && Math.random() < .75) line = pick(MODE_SAY[modeKey].hurt); }
   if (G.state === 'trapped' && key !== '被推銷員纏住') unlock('stuck');
   if (G.chain >= 5) unlock('chain5');
   const before = G.storm;
@@ -772,7 +843,7 @@ function misfortune(base, name, line, burstColor = '#ffe055') {
 
 function setState(state, time = 0) {
   G.state = state; G.t = time; G.dur = time;
-  phoneMesh.visible = state === 'phone';
+  phoneMesh.visible = state === 'phone' || state === 'call';
   if (state === 'slip') friend.kick(1.4);
   else if (state === 'stun' || state === 'sulk' || state === 'trapped') friend.kick(.8);
   else if (state === 'flee') friend.kick(.5);
@@ -888,12 +959,26 @@ function hitByACDrop() {
   setState('stun', .85);
 }
 
+const splat = new T.Group(), splatMat = new T.MeshStandardMaterial({ color: '#cfd3a8', roughness: .35 }), splatDot = new T.MeshStandardMaterial({ color: '#5b4a2e', roughness: .6 });
+{ const blob = new T.Mesh(new T.SphereGeometry(.2, 12, 8), splatMat); blob.scale.set(1.15, .3, 1); splat.add(blob);
+  for (const [x, z, r] of [[.17, .1, .07], [-.15, .12, .06], [.05, -.18, .065]]) { const d = new T.Mesh(new T.SphereGeometry(r, 8, 6), splatMat); d.position.set(x, -.06, z); d.scale.y = 1.8; splat.add(d); }
+  for (const [x, z] of [[.04, .02], [-.05, -.04]]) { const d = new T.Mesh(new T.SphereGeometry(.035, 6, 5), splatDot); d.position.set(x, .05, z); splat.add(d); } }
+splat.position.set(.03, 1.38, .05); splat.visible = false; friend.body.add(splat);
+function poopHit() {
+  stat('鳥屎正中頭頂'); snd.drip(); friend.kick(.5); friend.face('sad');
+  splat.visible = true; G.splatT = 6;
+  misfortune(4, '💩 鳥屎正中頭頂！', pick(['……我的頭', '今天是不是不該出門', '這是好運的象徵吧…？']), '#f4f1ea');
+  if (!busy() && G.state !== 'trapped') setState('sulk', 1);
+}
+
 /* ---------- 每一格 ---------- */
 function friendStep(dt) {
   const f = friend.root.position;
   let heading = null;
+  if (G.limp > 0) G.limp -= dt;
+  if (G.splatT > 0 && (G.splatT -= dt) <= 0) splat.visible = false;
   if (G.state === 'walk' || G.state === 'flee' || G.state === 'return') {
-    heading = walkAlong(f, G.path, G.speed * (G.wet > 0 ? 1.15 : 1) * dt);
+    heading = walkAlong(f, G.path, G.speed * (G.wet > 0 ? 1.15 : 1) * (G.limp > 0 ? .5 : 1) * dt);
     if (G.state === 'flee') { G.t -= dt; if (G.t <= 0 || !G.path.length) wander(); }
     else if (G.state === 'walk' && !G.path.length) arrive();
     else if (G.state === 'return' && !G.path.length && (G.downT -= dt) <= 0) finish(true);
@@ -978,6 +1063,8 @@ function animate(dt, moving) {
     p.x = .45; p.y = -.02; p.alz = .3; p.arz = -.3;
   } else if (G.state === 'phone') {
     p.x = .24; p.arx = -1.25; p.alx = -1.1; p.turn = Math.sin(clock * 2.5) * .25;
+  } else if (G.state === 'call') {
+    p.x = .1 + Math.max(0, Math.sin(clock * 5)) * .18; p.arx = -2.5; p.arz = .5; p.turn = Math.sin(clock * 1.6) * .3;
   } else if (G.state === 'trapped') {
     p.z = Math.sin(clock * 14) * .16; p.alx = -1.1; p.arx = -1.1; p.alz = -.9; p.arz = .9;
   } else if (G.state === 'pit') {
@@ -997,6 +1084,7 @@ function animate(dt, moving) {
   } else if (G.state === 'wait') {
     p.y = Math.abs(Math.sin(clock * 5)) * .25; p.alz = -2.5; p.arz = 2.5;
   }
+  if (G.limp > 0 && moving) { p.y = Math.abs(Math.sin(clock * 10)) * .24; p.lrx = -1.3; p.llx = 0; }
   if (G.mad >= 55 && moving && !G.sprint && G.state === 'walk') { p.x = (p.x || 0) + .22; p.alz = .25; p.arz = -.25; }
   friend.pose(p, dt, k, damp);
   if (['walk', 'eat', 'look', 'dance', 'phone'].includes(G.state)) friend.face(soaked() ? 'wet' : G.mad >= 55 ? 'sad' : 'happy');
@@ -1075,6 +1163,15 @@ function thingsStep(dt) {
       t.door.scale.y = Math.min(1, .02 + t.age * 4);
     } else if (t.type === 'food') {
       p.y = .22 + Math.max(0, .9 - t.age * 2.5);
+    } else if (t.type === 'poop') {
+      if (!t.hit) {
+        p.x += (f.x - p.x) * Math.min(1, dt * 10); p.z += (f.z - p.z) * Math.min(1, dt * 10);
+        p.y -= dt * 9;
+        if (p.y <= 1.55) {
+          t.hit = true; o.visible = false; t.life = .1;
+          poopHit();
+        }
+      }
     } else if (t.type === 'bolt') {
       o.visible = Math.floor(t.age * 22) % 2 === 0;
     } else if (t.type === 'geyser') {
@@ -1416,7 +1513,7 @@ function update(dt) {
       guideRing.root.visible = G.guideT > 0;
     } else guideRing.root.visible = false;
     const stage = G.mad >= 85 ? 3 : G.mad >= 60 ? 2 : G.mad >= 30 ? 1 : 0;
-    if (stage > G.stage && G.state !== 'return') { G.stage = stage; feed(`📱 ${who}：${pick(BREAK_MSG[stage])}`); }
+    if (stage > G.stage && G.state !== 'return') { G.stage = stage; feed(`📱 ${who}：${MODE_SAY[modeKey] && Math.random() < .5 ? MODE_SAY[modeKey].msg[stage - 1] : pick(BREAK_MSG[stage])}`); }
     friendStep(dt);
     thingsStep(dt);
     paradeStep(dt);
@@ -1560,7 +1657,7 @@ function reset() {
   friend.skin.color.set('#ffffff'); friend.face('happy'); world.you.face('sad');
   G = {
     joy: 0, mad: 0, grudge: 6, time: ROUND, chain: 0, chainT: 0, best: 0, score: 0, hits: 0, casts: 0,
-    wet: 0, char: 0, smokeT: 0, heldT: 0, pokeCd: 0, truckMusicCd: 0, endT: 0, flyH: 1,
+    wet: 0, char: 0, smokeT: 0, limp: 0, splatT: 0, heldT: 0, pokeCd: 0, truckMusicCd: 0, endT: 0, flyH: 1,
     swoopT: 0, guideT: 6.5, guided: false, comboCrash: false, stats: {},
     toMRT: false, toParade: false, paraded: false, paradeT: 0, paradeHitCd: 0, endKind: null, daily: dailyMode ? today.id : null, tut: 0, tutT: 0, tipCd: 4, tipN: {}, night: 'normal', storm: 0, dex: [], fresh: [], slips: 0, recent: [], lastStat: null, ph: 0, drizzle: false, rush: false, army: null, phase: 0, sayT: 0, debt: 0, owed: {}, stage: 0, path: [], shop: null, last: null, sprint: false, over: false,
   };
@@ -1574,13 +1671,14 @@ function reset() {
   friend.root.rotation.y = Math.random() * Math.PI * 2;
   Object.assign(view, { x: friend.root.position.x, z: friend.root.position.z, zoom: .85, follow: true });
   wander();
-  selected = 'banana';
+  splat.visible = false;
+  dealHand(!tutDone || G.daily === 'banana');
   $('phase').hidden = true; $('dexStamp').hidden = true; $('coach').hidden = true;
   $('combo').textContent = ''; $('end').hidden = true; $('mini').hidden = false; $('owe').hidden = false;
   $('owe').querySelector('b').textContent = '0'; $('feed').replaceChildren();
   $('nm').textContent = who;
   say('再五分鐘就到～', 2.2);
-  hint(CARDS[0].tip); hintLock = 4;
+  hint(hand.find(c => c.id === selected).tip); hintLock = 4;
   rainField.material.opacity = .4;
   if (!tutDone) tutSet(1);
   else {
@@ -1745,7 +1843,7 @@ function drawMini() {
 const PAN = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') start(); return; }
-  const c = CARDS[Number(e.key) - 1];
+  const c = hand[Number(e.key) - 1];
   if (c) choose(c);
   if (PAN[e.key]) { view.follow = false; view.x += PAN[e.key][0] * 1.5; view.z += PAN[e.key][1] * 1.5; }
   if (e.key === ' ') { e.preventDefault(); follow(); }
@@ -1794,11 +1892,17 @@ function shareCard() {
   x.restore();
   x.textAlign = 'center'; x.fillStyle = '#c3d4dc'; x.font = `700 24px ${F}`;
   x.fillText(`衰事 ${G.hits} 件・最長連鎖 ×${G.best}`, CW / 2, 932);
+  const r = Math.max(0, Math.round(G.debt)), link = 'https://play.sunnu.co/s/fangniao/' + (r > 0 ? '?r=' + r : '');
+  x.fillStyle = '#ffd23f'; x.font = `900 24px ${F}`; x.fillText('換你整他 → play.sunnu.co/s/fangniao', CW / 2, 972);
+  const text = (r > 0 ? `我讓${who}欠我 NT$ ${r.toLocaleString()}，你能讓他欠更多嗎？` : `${who}又放我鳥，快來幫我詛咒他！`) + '\n' + link;
   cv.toBlob(async blob => {
     if (!blob) return;
     const name = '你不來我就給你詛咒戰報.png', file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    if (navigator.share) {
+      try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
@@ -1888,6 +1992,7 @@ function paint(dt) {
     [...$('grudge').children].forEach((el, i) => el.classList.toggle('on', i < Math.floor(G.grudge)));
     cardEls.forEach((el, i) => {
       const c = CARDS[i];
+      if (!hand.includes(c)) return;
       if (c.charge) {
         const full = G.storm >= STORM_FULL;
         el.classList.toggle('poor', !full); el.classList.toggle('full', full);
@@ -1977,7 +2082,7 @@ resetBirds(); birdsStep(0);
 
 /* 測試用入口 */
 if (new URLSearchParams(location.search).has('debug')) {
-  window.__fn = { PERF, TUNE, view, paradeStart, palanquin, today, setDaily: v => { dailyMode = v; }, HOTS, tutSet, shareCard, setMode: k => { modeKey = k; applyLook(k); }, MODES, birds, DEX, get dex() { return dex; }, phaseTo, armyGo, get G() { return G; }, things, cast, update, paint, reset, start, renderer, friend, pos, cellOf, W, screenOf };
+  window.__fn = { PERF, TUNE, view, paradeStart, palanquin, today, setDaily: v => { dailyMode = v; }, HOTS, tutSet, shareCard, setMode: k => { modeKey = k; applyLook(k); }, MODES, birds, DEX, get dex() { return dex; }, phaseTo, armyGo, get G() { return G; }, get hand() { return hand.map(c => c.id); }, dealHand, things, cast, update, paint, reset, start, renderer, friend, pos, cellOf, W, screenOf };
 }
 
 /* ---------- 選朋友：一排角色頭像，第一個是隨機 ---------- */

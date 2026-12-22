@@ -1,6 +1,6 @@
 /* 台灣街區場景與所有角色、道具（全部用程式做，沒有外部模型） */
-import * as T from '../xiancao/lib/r187/three.module.js';
-import { mergeGeometries } from '../xiancao/lib/r187/BufferGeometryUtils.js';
+import * as T from './lib/three.fn.js';
+import { mergeGeometries } from './lib/three.fn.js';
 
 /* 3×3 個街廓，中間隔著四格寬的馬路（外側兩格是人行道） */
 export const N = 37;
