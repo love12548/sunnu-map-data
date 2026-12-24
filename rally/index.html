@@ -23,13 +23,13 @@ function recMerge(a,b,p){
 })();
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>孫女拉力中｜泰國篇</title>
 <meta property="og:type" content="website"><meta property="og:title" content="朋友揪你一起跑拉力賽！"><meta property="og:description" content="一個開車、一個看路書報路，點開就能加入。"><meta property="og:image" content="https://play.sunnu.co/s/rally/og.png?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--ink:#1d1a16;--paper:#f2e8cf;--line:#b9a77f;--red:#c8361e;--yel:#ffc93c;--dark:#18150f}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#0d0c0a;color:var(--ink);font-family:system-ui,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:pan-x pan-y;margin:0;height:100%;background:#0d0c0a;color:var(--ink);font-family:system-ui,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
 @media (orientation:landscape){#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 330px}}
 #view{touch-action:none;position:relative;overflow:hidden;min-height:0;background:#9fb3a6}
@@ -411,6 +411,7 @@ body.drv #spd em{color:#d2e4d7}
  #drive-controls button.held{box-shadow:inset 0 0 0 3px #fff9;transform:translateY(1px)}
 }
 #idle{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;border-radius:0;background:#0b1511cc;color:#fff9ea;font:900 34px system-ui}#idle small{font-size:18px;color:#b9e8bd}
+#gllost{position:fixed;inset:0;z-index:210;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:#0b1511;color:#fff9ea;text-align:center;font:900 30px system-ui}#gllost small{font-size:17px;color:#b9e8bd}#gllost button{min-height:48px;padding:0 24px;border:1px solid #f0d9a0;border-radius:10px;background:#d6b56e;color:#2a1d0c;font:800 17px system-ui}
 #pausebtn{display:none;position:absolute;left:max(10px,env(safe-area-inset-left));top:112px;z-index:6;margin:0;min-height:36px;padding:0 11px;border:1px solid #6f8878;border-radius:9px;background:#14201acc;color:#eef4ee;font:800 13px system-ui;box-shadow:none;cursor:pointer}
 body.running:not(.service):not(.cere) #pausebtn,body.nav-race:not(.service):not(.cere) #pausebtn{display:block}body.role-nav #pausebtn{top:132px}
 #pausebox{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b1511d9}#pausebox>div{display:flex;flex-direction:column;gap:10px;width:min(100%,300px);text-align:center}#pausebox h3{margin:0 0 4px;color:#fff9ea;font:900 30px system-ui}
@@ -751,10 +752,13 @@ body.tapfix :is(#spd,#sndtip){display:none!important}
 </defs></svg>
 <script>function ICO(n){return '<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}</script>
 <div id="loadbox" role="status"><div class="lb"><div class="lb-flag">THAILAND FOREST RALLY</div><div class="lb-emblem"><img src="../xiancao/sprites/corgi_front.png" alt="夾褲"></div><h1>孫女拉力中</h1><div class="lb-sub">泰國紅土林道・特別賽段</div><div class="lb-meter"><div id="lb-pct">0%</div><div id="lb-time">已經 0 秒</div></div><div id="lb-bar"><i></i><b></b></div><div id="lb-step">正在熱車、鋪設泰國林道…</div><div id="lb-tip">💡 小提醒：第一次進入會載入 3D 皮卡與音效，稍等幾秒就能開跑！</div><button type="button" id="lb-retry" hidden onclick="location.reload()">等太久了，重新整理</button></div></div>
-<script>(function(){var K='rallyLoadMs',last=0,tips=['💡 看到「急彎」或「涉水」記得提早喊，夾褲才來得及收油！','💡 泥巴濺滿擋風玻璃時，點一下「雨刷」一秒刷乾淨！','💡 連續 5 次漂亮報路，「衝！」的冷卻就會立刻歸零！','💡 第一次開啟會載入 3D 皮卡與林道貼圖，之後重開會快很多！'],ti=0;try{last=+localStorage.getItem(K)||0}catch(e){}
+<script>
+// 載入中就要擋住雙指放大：放大後進比賽縮不回來，右邊和下面會被切掉
+['gesturestart','gesturechange'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});(function(){var K='rallyLoadMs',last=0,tips=['💡 看到「急彎」或「涉水」記得提早喊，夾褲才來得及收油！','💡 泥巴濺滿擋風玻璃時，點一下「雨刷」一秒刷乾淨！','💡 連續 5 次漂亮報路，「衝！」的冷卻就會立刻歸零！','💡 第一次開啟會載入 3D 皮卡與林道貼圖，之後重開會快很多！'],ti=0;try{last=+localStorage.getItem(K)||0}catch(e){}
 var box=document.getElementById('loadbox'),L=window.__load={p:0,done:false,log:[],
  set:function(p,step){if(L.done)return;L.p=Math.max(L.p,p);L.log.push([Math.round(performance.now()),Math.round(L.p*100),step||'']);document.querySelector('#lb-bar i').style.transform='scaleX('+Math.max(.03,L.p)+')';document.getElementById('lb-pct').textContent=Math.round(L.p*100)+'%';if(step)document.getElementById('lb-step').textContent=step;L.tick()},
  tick:function(){var t=performance.now(),left=last?(last-t)/1000:L.p>.2?t*(1-L.p)/L.p/1000:null;document.getElementById('lb-time').textContent='已經 '+Math.floor(t/1000)+' 秒'+(left==null?'':left>1?'・約剩 '+Math.ceil(left)+' 秒':'・快好了');var nt=Math.floor(t/3500)%tips.length;if(nt!==ti){ti=nt;var el=document.getElementById('lb-tip');if(el)el.textContent=tips[ti]}if(t>45000)document.getElementById('lb-retry').hidden=false},
+ fail:function(){L.done=true;clearInterval(iv);['.lb-emblem','.lb-meter','#lb-bar'].forEach(function(q){document.querySelector(q).style.display='none'});document.getElementById('lb-step').textContent='目前開不了 3D 畫面';document.getElementById('lb-tip').textContent='請先關掉其他分頁或遊戲，再重新整理。還是不行的話，請更新瀏覽器，或改用 Safari、Chrome 開啟。';var b=document.getElementById('lb-retry');b.textContent='重新整理';b.hidden=false},
  end:function(){if(L.done)return;L.set(1,'熱車完成，準備起跑！');L.done=true;clearInterval(iv);try{if(!document.hidden)localStorage.setItem(K,String(Math.round(performance.now())))}catch(e){}box.classList.add('out');setTimeout(function(){box.remove()},420)}};
 var iv=setInterval(L.tick,250)})();</script>
 <div id="dustveil"><b id="dustveil-t">前往下一賽段…</b></div><div id="sndtip">🔊 點一下畫面開聲音</div>
@@ -1443,7 +1447,7 @@ const LP=LOOK&&{
 if(LOOK)Object.assign(WXP,LP.p);
 const BEADS=[];
 /* ================= 渲染 ================= */
-const cv=$('cv'),R=new T.WebGLRenderer({canvas:cv,antialias:!(COARSE&&FINE),powerPreference:'high-performance'});R.debug.checkShaderErrors=/[?&]shadercheck/.test(location.search);
+const cv=$('cv'),R=(()=>{try{return new T.WebGLRenderer({canvas:cv,antialias:!(COARSE&&FINE),powerPreference:'high-performance'})}catch(e){window.__load?.fail();throw e}})();R.debug.checkShaderErrors=/[?&]shadercheck/.test(location.search);
 // 晴天賽段途中可能下起陣雨（同一個 seed 結果一樣；?shower 強制、?noshower 關閉）
 const SHOWER=WX==='clear'&&!CUP&&!JUNGLE&&!Q.has('noshower')&&(Q.has('shower')||((SEEDV*2654435761)>>>0)%100<55)?{f:Q.has('shower')?.1:.3+(((SEEDV*40503)>>>0)%1000)/1000*.3}:null;
 // 手機路書以固定倍率繪製，賽道可獨立調低解析度。
@@ -2670,7 +2674,26 @@ bakeStaticShade();
 const CAR=new T.Group();CAR.rotation.order='YXZ';sc.add(CAR);CAR.add(cam);
 const IN=new T.Group();CAR.add(IN);
 if(WX==='night'||WX==='rain'||!LOOK&&(WX==='dusk'||WX==='fog')){const HL=new T.SpotLight(0xfff2cf,(WX==='night'?30:RAINY?20:8)*(TUNE.lampOk?1.35:1)*(RAINY?.42:1)*((TUNE.issues||[]).includes('lamp')?.5:1),200,.52,.58,.2);HL.position.set(0,.82,-2.45);HL.target.position.set(0,.15,-42);CAR.add(HL,HL.target)}
-const ENV=(()=>{const pm=new T.PMREMGenerator(R),es=new T.Scene();es.add(sc.userData.sky.clone());const t=pm.fromScene(es,.02).texture;pm.dispose();return t})();
+// 天空反射只算一次、只存在顯示卡裡；繪圖中斷過就照原樣重算，寫回同一張（換掉配置步驟），材質不用動
+const ENVS=[];
+function envOf(es,...a){const make=rt=>{const pm=new T.PMREMGenerator(R);if(rt)pm._allocateTarget=()=>rt;const r=pm.fromScene(es,...a);pm.dispose();return r},rt=make();ENVS.push(()=>make(rt));return rt.texture}
+function skyEnv(sky){const es=new T.Scene();es.add(sky.clone());return envOf(es,.02)}
+function envRedo(){for(const f of ENVS)f()}
+const ENV=skyEnv(sc.userData.sky);
+// 車身專用反射（只給車漆、車窗、輪框用）：天空、兩旁樹林、紅土地面，顏色跟著天氣的霧色走
+const CARSKY=new T.Scene();{
+ const add=(g,k,o)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide,fog:false,...o}));m.userData.k=k;CARSKY.add(m);return m};
+ add(new T.SphereGeometry(950,24,12),[.6,.56,.57],{transparent:true,opacity:.88,depthWrite:false});
+ add(new T.CircleGeometry(900,40).rotateX(-Math.PI/2),[.42,.27,.17]).position.y=-25;
+ const N=96,ps=[],ix=[];for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,h=330+90*Math.sin(a*3+1)+60*Math.sin(a*7+2)+35*Math.sin(a*17),x=Math.cos(a)*890,z=Math.sin(a)*890,k=i*2;ps.push(x,-60,z,x,h,z);if(i<N)ix.push(k,k+1,k+2,k+1,k+3,k+2)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setIndex(ix);add(g,[.16,.20,.11]);
+}
+function carSky(sky){if(CARSKY.userData.sky)CARSKY.remove(CARSKY.userData.sky);CARSKY.add(CARSKY.userData.sky=sky.clone());for(const m of CARSKY.children)if(m.userData.k)m.material.color.copy(sc.fog.color).multiply(new T.Color(...m.userData.k))}
+carSky(sc.userData.sky);
+const CARENV=envOf(CARSKY,0,1,2500,{size:128}),carEnvRedo=ENVS.at(-1);
+// 車漆只映出環境、不被環境光打亮，原本的顏色才不會變淡
+const GLOSS_CH=T.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= getIBLIrradiance[^;]*;/,'');
+function carPaint(o){const m=new T.MeshPhysicalMaterial({clearcoatRoughness:.12,vertexColors:true,envMap:CARENV,envMapIntensity:.55,...o});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_maps>',GLOSS_CH)};m.customProgramCacheKey=()=>'carpaint';return m}
 const im=(c,o)=>new T.MeshStandardMaterial({color:c,roughness:.7,...o});
 const tube=(a,b,r=.025,c=0xb9bcc0)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),m=new T.Mesh(new T.CylinderGeometry(r,r,A.distanceTo(B),8),im(c,{metalness:.6,roughness:.35}));m.position.copy(A).lerp(B,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.clone().sub(A).normalize());IN.add(m);return m};
 const PAINT=[];const MIR={};
@@ -5846,10 +5869,10 @@ function kitTruck(tr,I){
  const env=sc.environment||ENV,B=I.mats;
  const S_=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,vertexColors:true,envMap:env,envMapIntensity:.85,...extra});
  const from=(m,extra)=>S_(m.color.clone(),m.roughness,m.metalness,extra);
- const M={paint:new T.MeshPhysicalMaterial({color:B.paint.color.clone(),roughness:.36,metalness:.16,clearcoat:1,clearcoatRoughness:.14,vertexColors:true,envMap:env,envMapIntensity:1}),
-  accent:from(B.accent),dark:S_(0x2a2e34,.5,.55),alu:from(B.alu,{envMapIntensity:1.15}),rubber:S_(0x1b1c1e,.9),glass:S_(0x1a303c,.06,.7,{transparent:true,opacity:.88,depthWrite:false,envMapIntensity:1.4,side:T.DoubleSide}),
+ const M={paint:carPaint({color:B.paint.color.clone(),roughness:.36,metalness:.16,clearcoat:1}),
+  accent:from(B.accent),dark:S_(0x2a2e34,.5,.55),alu:from(B.alu,{envMap:CARENV,envMapIntensity:.5}),rubber:S_(0x1b1c1e,.9),glass:S_(0x1a303c,.06,.7,{transparent:true,opacity:.88,depthWrite:false,envMap:CARENV,envMapIntensity:.85,side:T.DoubleSide}),
   red:from(B.red,{emissive:0x7a0e06}),lamp:S_(0xfff6d6,.14,.2,{emissive:0xffdf88,emissiveIntensity:.5}),amber:S_(0xe8861c,.3,.1,{emissive:0x6a3004}),can:from(B.can),black:S_(0x141517,.55,.15),flare:S_(0x1c1d1f,.8),
-  rim:S_(0xa8844a,.34,.85,{envMapIntensity:1.05}),coil:S_(0xc03420,.45,.4),chrome:S_(0xdbe4ea,.07,1,{envMapIntensity:1.4}),white:S_(0xe8e6de,.5)};
+  rim:S_(0xa8844a,.34,.85,{envMap:CARENV,envMapIntensity:.45}),coil:S_(0xc03420,.45,.4),chrome:S_(0xdbe4ea,.07,1,{envMap:CARENV,envMapIntensity:.6}),white:S_(0xe8e6de,.5)};
  if(NIGHT)for(const k of ['paint','accent','white','can','alu']){M[k].emissive.copy(M[k].color);M[k].emissiveIntensity=k==='paint'?.085:.05}
  const old=new Set(Object.values(B)),hide=g=>{for(const o of g.children)if(o.isMesh&&old.has(o.material))o.visible=false};
  const part=(name,parent,x=0,y=0,z=0)=>{const src=TRUCKKIT[name];if(!src)throw new Error('皮卡模型缺少 '+name);const o=src.clone(true);o.traverse(m=>{if(!m.isMesh)return;const k=m.name.split('__')[1]?.replace(/_\d+$/,'');if(!M[k])throw new Error('皮卡模型的材質沒有對應：'+m.name);m.material=M[k];m.castShadow=k!=='glass';m.receiveShadow=false});o.position.set(x,y,z);parent.add(o);return o};
@@ -6514,7 +6537,7 @@ function render(dt){
  sun.position.set(sx+SUNO[0],S.y+SUNO[1],sz+SUNO[2]);sun.target.position.set(sx,S.y,sz);sc.userData.sky.position.set(x,0,z);if(MTN)MTN.position.set(x,0,z);if(CLD){CLD.position.set(x,0,z);CLD.rotation.y=t*.004}for(const w of WINDS)w.rotation.z=t*.9;
  $('vig').style.opacity=clamp((S.v-22)/30,0,1)*.9;$('lines').style.opacity=RF?0:(clamp((S.v-30)/24,0,1)*.62+(S.flow?.2:0)+(S.boostT>0?.3:0))*(RM?.45:1);
  const shade=P===MAIN&&!RF?HOOD_SHADE[clamp(S.s|0,0,MAIN.len)]:0;
- PAINT[0].envMapIntensity=lerp(PAINT[0].envMapIntensity,1.2-.47*shade,1-Math.exp(-dt*11));
+ PAINT[0].envMapIntensity=lerp(PAINT[0].envMapIntensity,.55-.25*shade,1-Math.exp(-dt*11));
  const vcam=S.state==='cere'?CER.cam:cam;syncLamps();
  const tp0=FPSM?performance.now():0;
  if(!FINEFX){R.render(sc,S.tyre?.on?SVC.cam:vcam);if(FPSM){FPSM.t3d+=performance.now()-tp0;FPSM.calls=R.info.render.calls;FPSM.tris=R.info.render.triangles}}
@@ -6862,7 +6885,7 @@ function buildServiceScene(){
  const shock=mk(new T.CylinderGeometry(.038,.038,.42,10),0xf2b81e,{metalness:.3,roughness:.3});shock.position.set(.18,.38,0);wheelG.add(shock);
  for(let c=0;c<5;c++){const coil=new T.Mesh(new T.TorusGeometry(.062,.014,6,14),darkMetal);coil.rotation.x=Math.PI/2;coil.position.set(.18,.24+c*.065,0);wheelG.add(coil)}
  const wRubMat=new T.MeshStandardMaterial({color:0x18191b,roughness:.92,metalness:0});
- const wRimMat=new T.MeshStandardMaterial({color:0xc4ccd2,roughness:.26,metalness:.85,envMap:ENV,envMapIntensity:1.15});
+ const wRimMat=new T.MeshStandardMaterial({color:0xc4ccd2,roughness:.26,metalness:.85,envMap:CARENV,envMapIntensity:.45});
  const wBeadMat=new T.MeshStandardMaterial({color:0xe59c24,roughness:.35,metalness:.65,envMap:ENV});
  const wCore=new T.Group();wheelG.add(wCore);
  const tire=new T.Mesh(new T.CylinderGeometry(.42,.42,.31,28),wRubMat);tire.rotation.z=Math.PI/2;wCore.add(tire);
@@ -8319,7 +8342,7 @@ function upgradeCockpit(gltf){
  const S_=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,vertexColors:true,envMap:env,envMapIntensity:.55,...extra});
  const grain=(n,k,rep=1)=>{const t=n.clone();t.repeat.set(rep,rep);t.needsUpdate=true;return{normalMap:t,normalScale:new T.Vector2(k,k)}};
  const glow=(c,k)=>S_(c,.35,0,{emissive:c,emissiveIntensity:k});
- const paint=new T.MeshPhysicalMaterial({color:PAINT[0].color.clone(),roughness:.32,metalness:.16,clearcoat:.78,clearcoatRoughness:.18,vertexColors:true,envMap:env,envMapIntensity:.95});
+ const paint=carPaint({color:PAINT[0].color.clone(),roughness:.32,metalness:.16,clearcoat:.78});
  PAINT.unshift(paint);applyLook();
  const M={plastic:S_(0x34373c,.6,0,grain(nPlastic,.5)),panel:S_(0x27292d,.68,0,grain(nPlastic,.45)),door:S_(0x2d3035,.66,0,grain(nPlastic,.5)),leather:S_(0x2a2724,.5,0,grain(nLeather,.55)),suede:S_(0x34302c,.96,0,grain(nSuede,.5,3)),
   stitch:S_(0xe07a2c,.8),black:S_(0x151619,.46,.1),rubber:S_(0x101113,.92),alu:S_(0xb9c0c6,.3,.92,{envMapIntensity:1.1}),cage:S_(0x9aa2ab,.36,.78,{envMapIntensity:.95}),body_in:S_(0x24272c,.42,.35),
@@ -8465,7 +8488,7 @@ ${LOOK&&DUSKY?' cc=mix(vec3(.50,.36,.40),vec3(1.02,.62,.38),lit)*(.9+.45*pow(sd,
   }
   const dome=sc.userData.sky;
   if(CLD)CLD.visible=false;
-  {const pm=new T.PMREMGenerator(R),es=new T.Scene();es.add(dome.clone());const env=pm.fromScene(es,.02).texture;pm.dispose();
+  {const env=skyEnv(dome);carSky(dome);carEnvRedo();
    sc.environment=env;for(const [k,m] of Object.entries(ROADM))if(RAINY&&m.envMap){m.envMap=env;m.needsUpdate=true}}
   // 路面
   for(const [t,k] of [[0,'laterite'],[1,'mud'],[3,'gravel'],[5,'laterite']]){const u=phu(t);u.ph.value=PH[k].d;u.pn.value=PH[k].n;u.on.value=1}
@@ -8548,7 +8571,6 @@ addEventListener('keydown',e=>{if(S.tyre){if(e.key===' '||e.key==='Enter'){e.pre
  const stopGesture=e=>e.preventDefault();
  for(const area of [$('calls'),$('drive-controls')]){
   area.addEventListener('contextmenu',stopGesture);
-  area.addEventListener('gesturestart',stopGesture,{passive:false});
  }
  for(const el of document.querySelectorAll('#drive-controls [data-drive]')){
   const field=el.dataset.drive;
@@ -8860,12 +8882,20 @@ let iosSnd=0,iosAudio=null;function iosAudioUnlock(){if(iosSnd)return;iosSnd=1;t
   const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.setAttribute('playsinline','');a.volume=.01;iosAudio=a;a.play().catch(()=>{iosSnd=0})}catch(e){}}
 for(const ev of ['pointerdown','touchend','click','keydown'])addEventListener(ev,()=>{iosAudioUnlock();if(AC&&AC.state==='suspended')AC.resume().then(()=>$('sndtip').classList.remove('on'));else $('sndtip').classList.remove('on')},true);
 function idleOn(){IDLE=true;$('idle')?.remove();if(AC)AC.suspend().catch(()=>{});iosAudio?.pause()}
-function idleOff(){IDLE=false;$('idle')?.remove();if(AC)AC.resume().catch(()=>{});iosAudio?.play().catch(()=>{})}
+function idleOff(){if($('gllost'))return;IDLE=false;$('idle')?.remove();if(AC)AC.resume().catch(()=>{});iosAudio?.play().catch(()=>{})}
 /* 比賽中回來要點一下才繼續，免得車子自己開走 */
-function idleBack(){if(!IDLE||$('idle')||$('pausebox'))return;if(ROLE==='nav'||!['run','count','service'].includes(S.state)){idleOff();return}
+function idleBack(){if(!IDLE||$('idle')||$('pausebox')||$('gllost'))return;if(ROLE==='nav'||!['run','count','service'].includes(S.state)){idleOff();return}
  const b=document.createElement('button');b.id='idle';b.type='button';b.innerHTML='已暫停<small>點一下繼續</small>';b.onclick=idleOff;document.body.appendChild(b)}
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('pausebox')?pauseClose():pauseOpen()}else if($('pausebox'))e.stopImmediatePropagation()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveRun();idleOn()}else idleBack()});
+/* 手機收回繪圖資源時賽道會整片消失：先存檔、暫停，恢復後等玩家點一下；一直沒恢復就請玩家重新整理 */
+function glLost(){if($('gllost'))return;saveRun();idleOn();
+ const b=document.createElement('div');b.id='gllost';b.setAttribute('role','alert');b.innerHTML=`畫面暫時中斷<small>${ROLE==='nav'?'正在恢復…':'遊戲先暫停，正在恢復…'}</small>`;document.body.appendChild(b);
+ setTimeout(()=>{if(!b.isConnected)return;b.querySelector('small').textContent='沒有自動恢復，請重新整理';const r=document.createElement('button');r.type='button';r.textContent=readRun()?'重新整理，接著跑':'重新整理';r.onclick=()=>location.reload();b.appendChild(r)},5000)}
+cv.addEventListener('webglcontextlost',glLost);if(R.getContext().isContextLost())glLost();// 載入途中就中斷的也算
+cv.addEventListener('webglcontextrestored',()=>{
+ try{envRedo();R.shadowMap.needsUpdate=true;if(!LOAD.on&&!document.hidden){if(S.state==='service')svcRender();else render(0)}}catch(e){console.warn('恢復畫面失敗',e)}
+ $('gllost')?.remove();if(!document.hidden)idleBack()});
 addEventListener('pagehide',()=>{saveRun();idleOn()});addEventListener('pageshow',()=>{if(!document.hidden)idleBack()});
 // 在地圖裡開時：告訴地圖現在是不是首頁，右上角鈕和返回鍵才知道要回首頁還是回地圖
 if(parent!==window){let was=null,race=false;setInterval(()=>{const r=getComputedStyle($('pausebtn')).display!=='none'&&getComputedStyle($('ovl')).display==='none';/* 有蓋版畫面時地圖的鈕要留著 */if(r!==race){race=r;parent.postMessage({sunnuRallyRacing:r},'*')}const away=S.state!=='ready'||!!(ROLE||DAILY||WEEK||TUT);if(away!==was){was=away;parent.postMessage({sunnuRallyAway:away},'*')}},300);
