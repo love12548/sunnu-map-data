@@ -269,7 +269,7 @@ body.service #msg{display:none!important}
 .rf #lz i,.rf #lz.bonk{animation:none}
 body.pure.running :is(#tophud,#spd,#combo,#modes,#focusb,#carecard,#why,#msg,#tip,#bd,#bg,#bp,#rate,#hpw){display:none!important}
 body.pure.running #hpw.show{display:block!important;animation:hpflash .45s 4}
-body.pure.running.tyre #hpw,body.pure.running.service #hpw{display:none!important}
+body.pure.running.tyre #hpw,body.pure.running.service #hpw,body.pure.running.cere #hpw{display:none!important}
 @keyframes hpflash{50%{background:#8a2312}}
 body.pure.running #pos{top:6px;font-size:clamp(19px,3.2vw,28px);padding:5px 14px}body.pure.running #pos small{display:block;font-size:12px}
 #pos.gain{color:#8dff9a;border-color:#8dff9a}#pos.lose{color:#ff9a80;border-color:#ff9a80}
@@ -1539,6 +1539,8 @@ const CANOPY=(()=>{const out=[],L=135,ok=s=>/forest|autumn/.test(bioK(s))&&/fore
  return out.map(s=>({s,len:L}))})();
 const canopyK=s=>{let k=0;for(const z of CANOPY)k=Math.max(k,sstep(z.s-14,z.s+12,s)*(1-sstep(z.s+z.len-12,z.s+z.len+14,s)));return k};
 {const clr=(s,d,r)=>{const p=MAIN.pts[clamp(s|0,0,MAIN.len)];CLEARZ.push({x:p.x+Math.cos(p.th)*d,z:p.z+Math.sin(p.th)*d,r})};
+ // 頒獎台前後淨空，樹不會擋到
+ if(FIN)for(let s=FIN-27;s<=FIN-3;s+=6)for(const [d,r] of [[-14,6],[-8,6],[7,4]])clr(s,d,r);
  for(const h of NARROWS)for(let s=h.s-8;s<=h.s+h.len+8;s+=6){for(let d=5;d<=30;d+=6)clr(s,h.cliff*d,5);clr(s,-h.cliff*6.5,4.5)}
  for(const h of BRIDGES)for(let s=h.s-10;s<=h.s+h.len+10;s+=6)for(let d=-40;d<=40;d+=7)clr(s,d,5.5);
  for(const h of VILLAGES)for(let s=h.s-6;s<=h.s+h.len+6;s+=6)for(const d of [-18,-12,-7,7,12,18])clr(s,d,5);
@@ -8145,7 +8147,7 @@ const CER={on:false,t:0,ready:null,chars:null,cam:new T.PerspectiveCamera(40,1,.
 function cereLoad(){if(!CER.ready)CER.ready=Promise.all([loadChar('corgi2_ao',.8),loadChar('girl2_ao',1.16)]).then(([dog,girl])=>(CER.chars={dog,girl}));return CER.ready}
 function cereTex(w,h,draw){return canvasTex(w,h,draw)}
 function cereBuild(){if(CER.g)return;const s0=FIN-15,d0=-7.5,p=at(MAIN,s0),x=p.x+Math.cos(p.th)*d0,z=p.z+Math.sin(p.th)*d0,g=new T.Group();
- g.position.set(x,Math.min(hAt(x,z),p.y)-.02,z);g.rotation.y=-p.th;sc.add(g);CER.g=g;g.visible=false;
+ g.position.set(x,p.y+.04,z);g.rotation.y=-p.th;sc.add(g);CER.g=g;g.visible=false;
  const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o});
  // 名次台：+x 朝向馬路（鏡頭這邊）
  CER.steps=[{r:2,z:1.95,h:.72,c:'#c9ced6'},{r:1,z:0,h:1.05,c:'#f2c14e'},{r:3,z:-1.95,h:.5,c:'#d08a4e'}];
@@ -8160,6 +8162,8 @@ function cereBuild(){if(CER.g)return;const s0=FIN-15,d0=-7.5,p=at(MAIN,s0),x=p.x
   c.fillStyle='#f4f1ea';c.font='800 44px sans-serif';c.fillText('THAILAND RALLY',w/2,h/2+70)})}));
  bd.position.set(-1.25,2.75,0);bd.rotation.y=Math.PI/2;g.add(bd);
  const post=mat(0x2b2e33,{metalness:.5,roughness:.4});for(const zz of [-3.6,3.6]){const m=new T.Mesh(new T.CylinderGeometry(.07,.07,4.3,10),post);m.position.set(-1.3,2.1,zz);g.add(m)}
+ // 墊高的舞台：和路面同高，下半截才不會被路肩擋住
+ const fl=new T.Mesh(new T.BoxGeometry(4.5,2.4,7.8),mat(0x23362c,{roughness:.85}));fl.position.set(.75,-1.2,0);fl.receiveShadow=true;g.add(fl);
  // 紅地毯
  const cp=new T.Mesh(new T.PlaneGeometry(2.2,2.6),mat(0x8e1d1d,{roughness:.9}));cp.rotation.x=-Math.PI/2;cp.position.set(1.85,.03,0);
  if(FINEFX){g.updateMatrixWorld(true);FINEFX.hideNear(g.localToWorld(new T.Vector3(3,0,0)),7.5)}cp.receiveShadow=true;g.add(cp);
