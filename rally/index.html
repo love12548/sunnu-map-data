@@ -1436,9 +1436,9 @@ const LOOK=true;
 /* 每種天氣一套光：a 太陽偏離賽道方向的角度、y 高度（水平距離 104）、len 樹影長度倍率、sh／li 影子與受光處的顏色、
    h0／h1 遠處薄霧顏色（背光側／向光側）、k0／k1 薄霧濃度、fl 鏡頭耀光、vg 暗角、pu 對比、car 對手車影子長度、fill 對手車補光 */
 const LP=LOOK&&{
- clear:{a:2.2,y:74,len:1.75,sh:'.40,.47,.62',li:'1.20,1.12,.96',h0:'.56,.74,1.0',h1:'1.05,.98,.86',k0:.12,k1:.06,fl:.12,vg:.14,pu:.085,car:3.2,fill:.05,
+ clear:{a:2.2,y:74,len:1.75,sh:'.40,.47,.62',li:'1.20,1.12,.96',h0:'.56,.74,1.0',h1:'1.05,.98,.86',k0:.18,k1:.26,fl:.16,vg:.14,pu:.085,car:3.2,fill:.05,
   p:{fog:0xb2cdea,d:.0020,top:0x1a63cc,hs:0xdcedff,hg:0x8c7048,h:1.42,sun:3.1,sc:0xffeec8,ex:1.15}},
- dusk:{a:.52,y:27,len:2.3,sh:'.27,.31,.46',li:'1.42,1.20,.92',h0:'.80,.60,.50',h1:'1.42,.84,.44',k0:.12,k1:.30,fl:.28,vg:.2,pu:.07,car:6.2,fill:.20,
+ dusk:{a:.52,y:27,len:2.3,sh:'.27,.31,.46',li:'1.42,1.20,.92',h0:'.80,.60,.50',h1:'1.42,.84,.44',k0:.15,k1:.48,fl:.34,vg:.2,pu:.07,car:6.2,fill:.20,
   p:{fog:0xe9ab7e,d:.0042,top:0x5f7fa6,hs:0xc4d2ee,hg:0x8a6038,h:1.3,sun:3.3,sc:0xffb26a,ex:1.14}},
  fog:{a:.42,y:44,len:1.7,sh:'.62,.66,.72',li:'1.14,1.10,1.02',h0:'.70,.76,.80',h1:'1.16,1.06,.88',k0:.10,k1:.34,fl:.20,vg:.2,pu:.05,car:0,fill:.22,
   p:{fog:0xcfd6d4,d:.0108,top:0xaab9c0,hs:0xe2ecf0,hg:0x6a6a50,h:1.25,sun:1.9,sc:0xffe8c4,ex:1.14}},
@@ -1501,7 +1501,7 @@ void main(){vec3 d=normalize(vP);float y=max(d.y,0.);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}`}):new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));m.renderOrder=-1;sc.add(m);sc.userData.sky=m}
+}`}):new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));m.renderOrder=50;sc.add(m);sc.userData.sky=m} // 天空最後畫：被車內、路、樹擋住的地方不用算雲
 // 材質貼圖（用程式畫）
 const maxAniso=R.capabilities.getMaxAnisotropy();
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=maxAniso;if(rep)t.repeat.set(...rep);return t}
@@ -1660,6 +1660,7 @@ const snowTex=roadTex('#e9eff4',['#ffffff','#d6e1e9','#c7d5df'],[105,112,124,.7]
 const clayTex=roadTex('#a8452a',['#b8522f','#8f3822','#c8643a','#7a2f1c'],[92,34,18,.55],[116,90,50],(g,w,h,px)=>{for(let i=0;i<60;i++){const y=Math.random()*h;g.strokeStyle='rgba(70,24,12,.45)';g.lineWidth=2+Math.random()*3;g.beginPath();const x=px((Math.random()-.5)*4.4);g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*12,y+14+Math.random()*30);g.stroke()}});
 const ROADM={},t0wet=0xcfc4bc,PREP_ROAD_FULL=24,PREP_ROAD_END=40;
 const BLANKTEX=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);BLANKTEX.needsUpdate=true;
+const PHV={value:BLANKTEX};
 const PHU={},phu=t=>PHU[t]||(PHU[t]={ph:{value:BLANKTEX},pn:{value:BLANKTEX},on:{value:0}});
 const roadMat=(t,off)=>{const k=t+'_'+off;if(ROADM[k])return ROADM[k];const rain=WX==='rain',o={polygonOffset:true,polygonOffsetFactor:-off,polygonOffsetUnits:-off*2};
  const m=t===1?new T.MeshStandardMaterial({map:mudTex,roughness:rain?.2:.32,metalness:rain?.1:.04,...o}):t===2?new T.MeshStandardMaterial({map:iceTex,roughness:.08,metalness:.12,...o}):t===3?new T.MeshStandardMaterial({map:sandTex,roughness:1,...o}):t===4?new T.MeshStandardMaterial({map:snowTex,roughness:.85,...o}):t===5?new T.MeshStandardMaterial({map:clayTex,roughness:rain?.4:.95,...o}):new T.MeshStandardMaterial({map:gravelTex,color:rain?0x8c8c8c:0xffffff,roughness:rain?.55:1,...o});if(FINE&&t!==2&&t!==4)wetRoad(m,t,off===2);return ROADM[k]=m};
@@ -1728,23 +1729,29 @@ function bakeStaticShade(){
 const soilNoise=COARSE&&!NOOPT?(()=>{const n=128,data=new Uint8Array(n*n*4);let seed=117;
  for(let i=0;i<data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed>>>24;data[i+3]=255}
  const tex=new T.DataTexture(data,n,n);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex})():null;
+const SUNL=new T.Vector3(...SUNO).normalize().toArray().map(v=>v.toFixed(4)).join(),SUNC=new T.Color(WXP.sc).toArray().map(v=>v.toFixed(3)).join();
+const SHEEN=({clear:['.9','0.'],dusk:['.65','0.'],fog:['.15','0.'],rain:['.03','.10'],thunder:['.02','.07'],storm:['.01','.05']})[WXK]||['0.','0.'];
 function wetRoad(m,t,main){m.metalness=0;if(RAINY)m.color.set(t0wet);m.onBeforeCompile=sh=>{
   if(soilNoise)sh.uniforms.uSoil={value:soilNoise};
-  const U=phu(t),lk=main&&LKS.tex;if(lk)sh.uniforms.uLks={value:LKS.tex};sh.uniforms.uWet=WETU[WETU.push({value:RAINY?1:0})-1];sh.uniforms.uPh=U.ph;sh.uniforms.uPn=U.pn;sh.uniforms.uOn=U.on;
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWet;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWet=(modelMatrix*vec4(transformed,1.)).xyz;');
+  const U=phu(t),lk=main&&LKS.tex;if(lk)sh.uniforms.uLks={value:LKS.tex};sh.uniforms.uWet=WETU[WETU.push({value:RAINY?1:0})-1];sh.uniforms.uPh=U.ph;sh.uniforms.uPn=U.pn;sh.uniforms.uOn=U.on;sh.uniforms.uVg=PHV;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWet;attribute vec4 aTer;varying vec4 vTer;varying vec2 vVg;uniform sampler2D uVg;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTer=aTer;vWet=(modelMatrix*vec4(transformed,1.)).xyz;vVg=vec2(dot(textureLod(uVg,vWet.xz*.0258+.41,4.).rgb,vec3(.33)),dot(textureLod(uVg,vWet.xz*.0074+.13,3.).rgb,vec3(.33)));');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vWet;
-uniform sampler2D uPh,uPn;uniform float uOn,uWet;${lk?'uniform sampler2D uLks;':''}
+varying vec3 vWet;varying vec4 vTer;varying vec2 vVg;
+uniform sampler2D uPh,uPn,uVg;uniform float uOn,uWet;${lk?'uniform sampler2D uLks;':''}
 ${soilNoise?'uniform sampler2D uSoil; float wn(vec2 p){vec2 f=fract(p);return texture2D(uSoil,(floor(p)+f*f*(3.-2.*f)+.5)/128.).r;}':`float wh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}`}`)
   .replace('#include <map_fragment>',`#include <map_fragment>
 float wd=vMapUv.x*9.2-4.6,onRoad=1.-smoothstep(3.1,3.9,abs(wd)),rutW=exp(-pow((abs(wd)-.95)/.34,2.));
 float aqk=0.;${main?AQZ.map(z=>`aqk=max(aqk,smoothstep(${z.s}.,${z.s+12}.,vMapUv.y*9.5)*(1.-smoothstep(${z.s+z.len-12}.,${z.s+z.len}.,vMapUv.y*9.5)));`).join(''):''}
 float pud=uWet>.01?smoothstep(.53-.34*aqk,.62-.30*aqk,wn(vWet.xz*vec2(.31,.27))*.74+wn(vWet.xz*1.15)*.26+rutW*.25)*onRoad*uWet:0.;
-{vec2 q=vWet.xz*.31;vec3 pa=texture2D(uPh,q).rgb;float pb=dot(texture2D(uPh,q*.21+.37).rgb,vec3(.33));
+{vec2 q=(vWet.xz+vWet.y)*.31;vec3 pa=texture2D(uPh,q).rgb;float pb=dot(texture2D(uPh,q*.21+.37).rgb,vec3(.33));
  vec3 pc=pa*(.92+2.65*pb)*(1.-.34*rutW);
  float prep=${main?`(1.-smoothstep(${PREP_ROAD_FULL}./9.5,${PREP_ROAD_END}./9.5,vMapUv.y))*smoothstep(3.35,3.48,abs(wd))*(1.-smoothstep(3.8,4.45,abs(wd)))`:'0.'};
- diffuseColor.rgb=mix(diffuseColor.rgb,pc*1.32,uOn*max(.82*onRoad,prep));}
+ diffuseColor.rgb=mix(diffuseColor.rgb,pc*1.32,uOn*max(.82*onRoad,prep));
+ // 路肩：靠路是紅土，往外漸漸換成旁邊草坡的顏色與貼圖
+ float so=smoothstep(3.66,4.02,abs(wd))*uOn;
+ if(so>0.){vec3 tc=mix(vTer.rgb,texture2D(uVg,(vWet.xz+vWet.y)*.2).rgb*(.69+4.*vVg.x),.66)*mix(.74,1.22,smoothstep(.12,.42,vVg.y)),dc=mix(diffuseColor.rgb*(.55+3.2*dot(pa,vec3(.33))),pc*1.18,.6);
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(dc,tc,smoothstep(.02,.62,vTer.a+(wn(vWet.xz*2.3)-.5)*.75)),so);}}
 // 晴天林道陽光穿過棕櫚樹冠的斑駁光影（零額外光源成本，增添實景電影層次）
 if(uWet<.5){float dap=sin(vWet.x*.28+sin(vWet.z*.19)*1.7)*cos(vWet.z*.24-vWet.x*.11);float sh=smoothstep(.15,.85,dap)*smoothstep(.6,3.4,abs(wd))*.22*(1.-uWet*2.);diffuseColor.rgb*=mix(vec3(1.04,1.01,.96),vec3(.74,.80,.88),sh);}
 ${main&&CANOPY.length?`{float cs=vMapUv.y*9.5,ck=0.;${CANOPY.map(z=>`ck=max(ck,smoothstep(${z.s-14}.,${z.s+12}.,cs)*(1.-smoothstep(${z.s+z.len-12}.,${z.s+z.len+14}.,cs)));`).join('')}
@@ -1758,11 +1765,14 @@ float skyGlint=1.-smoothstep(.08,.54,abs(cameraPosition.y-vWet.y)/max(1.,length(
 diffuseColor.rgb+=vec3(.025,.045,.066)*skyGlint*pud;${LOOK&&RAINY?`diffuseColor.rgb+=vec3(${LP.h0})*.85*pud*(.4+.6*skyGlint);`:''}
 diffuseColor.rgb*=1.-.12*rutW*onRoad*(1.-uOn);`)
   .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(mix(${WX==='dusk'?'.80-.34*rutW*onRoad-.10*onRoad':'.84-.18*rutW*onRoad'},.46+.3*wn(vWet.xz*2.7),onRoad*uWet),.045,pud);`)
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{vec3 V=normalize(cameraPosition-vWet);float g=pow(max(dot(vec3(-V.x,V.y,-V.z),vec3(${SUNL})),0.),5.);
+ totalEmissiveRadiance+=vec3(${SUNC})*(diffuseColor.rgb*1.4+.12)*g*(${SHEEN[0]}*onRoad*(1.-uWet*.6)+${SHEEN[1]}*pud);}`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float hb=wn(vWet.xz*6.5)*.65+wn(vWet.xz*17.)*.35;vec3 px_=dFdx(-vViewPosition),py_=dFdy(-vViewPosition),r1=cross(py_,normal),r2=cross(normal,px_);float det=dot(px_,r1);
  float amp=.035*(1.-uOn*.75)*(1.-pud)*(1.-smoothstep(10.,32.,length(vViewPosition)));normal=normalize(abs(det)*normal-sign(det)*amp*(dFdx(hb)*r1+dFdy(hb)*r2));}
 {float g=rutW*onRoad;vec3 px_=dFdx(-vViewPosition),py_=dFdy(-vViewPosition),r1=cross(py_,normal),r2=cross(normal,px_);float det=dot(px_,r1);float amp=.06*(1.-pud)*(1.-smoothstep(12.,40.,length(vViewPosition)));normal=normalize(abs(det)*normal+sign(det)*amp*(dFdx(g)*r1+dFdy(g)*r2));}
-{vec3 nt=texture2D(uPn,vWet.xz*.31).xyz*2.-1.;float k=uOn*(1.-pud)*(1.-smoothstep(18.,54.,length(vViewPosition)))*onRoad*1.22;normal=normalize(normal+mat3(viewMatrix)*vec3(nt.x,0.,-nt.y)*k);}`)};
+{vec3 nt=texture2D(uPn,(vWet.xz+vWet.y)*.31).xyz*2.-1.;float k=uOn*(1.-pud)*(1.-smoothstep(18.,54.,length(vViewPosition)))*max(onRoad,.75)*1.22;normal=normalize(normal+mat3(viewMatrix)*vec3(nt.x,0.,-nt.y)*k);}`)};
  m.customProgramCacheKey=()=>main?'wetroad-main':'wetroad'}
 const shoulderWidth=new Float32Array(MAIN.len+1).fill(2.2);
 for(const [a,b] of [...FORKS.flatMap(f=>[[f.s-24,f.s+42],...(f.merge?[[f.merge-36,f.merge+24]]:[])]),
@@ -1772,7 +1782,8 @@ for(const [a,b] of [...FORKS.flatMap(f=>[[f.s-24,f.s+42],...(f.merge?[[f.merge-3
   shoulderWidth[i]=Math.min(shoulderWidth[i],lerp(.10,2.2,fade));
  }
 }
-function ribbon(P,from,to,off,t,rough=false){const cols=rough?[-6.8,-4.6,-3.4,-2.15,-1.5,-.95,-.4,0,.4,.95,1.5,2.15,3.4,4.6,6.8]:[-6.8,-4.6,-3.4,0,3.4,4.6,6.8],pos=[],uv=[],idx=[];
+const ROADS=[];
+function ribbon(P,from,to,off,t,rough=false){const cols=rough?[-6.8,-4.6,-3.4,-2.15,-1.5,-.95,-.4,0,.4,.95,1.5,2.15,3.4,4.6,6.8]:[-6.8,-4.6,-3.4,0,3.4,4.6,6.8],pos=[],uv=[],idx=[],cap0=[];
  const width=cols.length;let n=0;
  for(let i=from;i<=to;i++){const p=P.pts[i],rx=Math.cos(p.th),rz=Math.sin(p.th),grade=P===MAIN?1-sstep(PREP_ROAD_FULL,PREP_ROAD_END,i):0;
   // 岔路和特殊地形用貼邊的土坡，避免跨到另一條車道或人工橋面。
@@ -1789,11 +1800,18 @@ function ribbon(P,from,to,off,t,rough=false){const cols=rough?[-6.8,-4.6,-3.4,-2
   for(let j=0;j<width;j++){
    const a=row*width+j,x=pos[3*a],y=pos[3*a+1],z=pos[3*a+2];
    pos.push(x,Math.min(y,hAt(x,z,true)-.035),z);uv.push(uv[2*a],uv[2*a+1]);
-   if(j){const b=bottom+j;idx.push(...(front?[a-1,a,b-1,a,b,b-1]:[a,a-1,b-1,b,a,b-1]))}
+   if(j){const b=bottom+j;(front?idx:cap0).push(...(front?[a-1,a,b-1,a,b,b-1]:[a,a-1,b-1,b,a,b-1]))}
   }
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
- const m=new T.Mesh(g,roadMat(t,off));m.receiveShadow=true;sc.add(m);if(BAKED_SHADOWS&&!NOSHADOW)ROAD_BAKE.push(m)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex([...cap0,...idx]);g.computeVertexNormals();
+ const m=new T.Mesh(g,roadMat(t,off));m.receiveShadow=true;sc.add(m);ROADS.push({m,P,from,n,width,cap:cap0.length,end:cap0.length+idx.length});if(BAKED_SHADOWS&&!NOSHADOW)ROAD_BAKE.push(m)}
+// 每個路面頂點記下旁邊草坡的顏色，a＝1 是最外緣（地面的樹影烤好以後才呼叫）
+function roadEdge(){const col=TG.mesh.geometry.attributes.color,G=TG.GX;
+ for(const r of ROADS){const p=r.m.geometry.attributes.position,a=new Uint16Array(p.count*4);
+  for(let i=0;i<p.count;i++){const u=clamp((p.getX(i)-TG.x0)/TG.ST,0,G-1.001),v=clamp((p.getZ(i)-TG.z0)/TG.ST,0,TG.GZ-1.001),k=(v|0)*G+(u|0),f=u%1,g=v%1,e=i%r.width;
+   for(let c=0;c<3;c++)a[i*4+c]=65535*clamp(lerp(lerp(col.getComponent(k,c),col.getComponent(k+1,c),f),lerp(col.getComponent(k+G,c),col.getComponent(k+G+1,c),f),g),0,1);
+   a[i*4+3]=e===0||e===r.width-1?65535:0}
+  r.m.geometry.setAttribute('aTer',new T.BufferAttribute(a,4,true))}}
 const onDeck=i=>BRIDGES.some(h=>i>h.s&&i<h.s+h.len);
 {let a=0;for(let i=1;i<=MAIN.len+1;i++){if(i>MAIN.len||SURFM[i]!==SURFM[a]||ROLLERS[i]!==ROLLERS[a]||onDeck(i)!==onDeck(a)){if(!onDeck(a))ribbon(MAIN,a,Math.min(i,MAIN.len),2,SURFM[a],SURFM[a]===1||ROLLERS[a]===1);a=i}}}
 PATHS.forEach((P,i)=>{if(i)ribbon(P,0,P.len,1,P.surf||0)});
@@ -1850,7 +1868,7 @@ const HOOD_SHADE=new Float32Array(MAIN.len+1);
 let branchCells=null;
 function onBranch(x,z,r){if(!branchCells){branchCells=new Map();for(const P of PATHS.slice(1))for(const p of P.pts){const k=Math.floor(p.x/8)+','+Math.floor(p.z/8);let a=branchCells.get(k);if(!a)branchCells.set(k,a=[]);a.push(p)}}
  const ix=Math.floor(x/8),iz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const p of branchCells.get((ix+a)+','+(iz+b))||[])if((p.x-x)**2+(p.z-z)**2<r*r)return true;return false}
-function inst(geo,list,{shadow=true,mt}={}){if(CLEARZ.length)list=list.filter(p=>!inClear(p.x,p.z));list=list.filter(p=>!onBranch(p.x,p.z,4.6));const mat_=mt||new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true}),B=new Map(),cell=(typeof NOOPT!=='undefined'&&NOOPT)?200:240;
+function inst(geo,list,{shadow=true,mt}={}){if(CLEARZ.length)list=list.filter(p=>!inClear(p.x,p.z));list=list.filter(p=>!onBranch(p.x,p.z,4.6));const mat_=mt||new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true}),B=new Map(),cell=(typeof NOOPT!=='undefined'&&NOOPT)?200:geo===bambooG?80:240; // 竹叢面數多又密，分小塊，畫面外的才不會跟著畫
  for(const p of list){const k=Math.floor(p.x/cell)+','+Math.floor(p.z/cell);let a=B.get(k);if(!a)B.set(k,a=[]);a.push(p)}
  const o=new T.Object3D(),c=new T.Color();
  for(const l of B.values()){const m=new T.InstancedMesh(geo,mat_,l.length);m.userData.src=geo;let cx=0,cz=0;
@@ -1861,7 +1879,7 @@ function initScCull(){
  bakeDyn();SC_CULL=[];
  const noOpt=typeof NOOPT!=='undefined'&&NOOPT;
  const skip=new Set([CAR,sc.userData.sky,typeof MTN!=='undefined'?MTN:null,typeof CLD!=='undefined'?CLD:null,typeof SVC!=='undefined'&&SVC.root?SVC.root:null,typeof SHOW!=='undefined'&&SHOW.root?SHOW.root:null,typeof elephantMesh!=='undefined'?elephantMesh:null,typeof calfMesh!=='undefined'?calfMesh:null]);
- skip.add(startClockBoard);
+ skip.add(startClockBoard);for(const r of ROADS)skip.add(r.m);
  if(typeof RVS!=='undefined')for(const r of RVS)skip.add(r.mesh);
  if(typeof HZ!=='undefined')for(const h of HZ)if(h.objs)for(const o of h.objs)skip.add(o);
  if(typeof VAN!=='undefined')for(const v of VAN)if(v.g)skip.add(v.g);
@@ -1959,9 +1977,21 @@ function initScCull(){
  if(typeof DECO!=='undefined')for(let i=DECO.length-1;i>=0;i--)if(DECO[i].o.userData?._merged)DECO.splice(i,1);
  for(const q of loose)SC_CULL.push(q);
 }
+/* 茶樹、蘆葦、岩壁、樹冠這些成片的物件和遠處路面：霧已經完全蓋住就不畫；手機另設上限（沿路比對過，畫面沒有差別）。標題畫面霧比較淡，不處理 */
+const FARI=[];let farN=-1;
+function fogCull(x,z){
+ if(sc.children.length!==farN){farN=sc.children.length;FARI.length=0;const own=new Set(CHUNKS.map(c=>c.m));for(const h of HZ)for(const o of h.objs||[])own.add(o);
+  for(const o of sc.children)if(o.isInstancedMesh&&o.frustumCulled&&!own.has(o)){if(!o.boundingSphere)o.computeBoundingSphere();o.updateMatrixWorld();FARI.push({o,c:o.boundingSphere.center.clone().applyMatrix4(o.matrixWorld),r:o.boundingSphere.radius})}}
+ const fog=SHOW.on?1e6:2.4/sc.fog.density+25,lim=COARSE&&!SHOW.on,far=lim?Math.min(fog,330):fog,rd=lim?Math.min(fog,520):fog;
+ for(const q of FARI)q.o.visible=Math.hypot(q.c.x-x,q.c.z-z)-q.r<far;
+ for(const r of ROADS){let a=-1,b=0;for(let i=0;i<r.n;i+=8){const p=r.P.pts[r.from+i];if((p.x-x)**2+(p.z-z)**2<rd*rd){if(a<0)a=i;b=i}}
+  r.m.visible=a>=0;if(a<0)continue;
+  a=Math.max(0,a-8);b=Math.min(r.n-1,b+8);const row=6*(r.width-1),s=a?r.cap+a*row:0,e=b<r.n-1?r.cap+b*row:r.end;r.m.geometry.setDrawRange(s,e-s)}
+}
 function chunkCull(x,z){
  const noOpt=typeof NOOPT!=='undefined'&&NOOPT;
  if(!SC_CULL)initScCull();
+ if(!noOpt)fogCull(x,z);
  const title=COARSE&&!noOpt&&S.state==='ready'&&SHOW.on,service=COARSE&&!noOpt&&S.state==='service';
  const rain=COARSE&&!noOpt&&RAINY,near=title?165:service?105:rain?250:380;
  const compact=COARSE&&!noOpt&&S.state==='run'&&PERF.lvl>=1;
@@ -2310,7 +2340,6 @@ for(const h of LANES){const open=h.open==='L'?-1:1,shut=-open;
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.setIndex(ix);g.computeVertexNormals();const o=new T.Mesh(g,m);o.receiveShadow=true;return o};
   const IMAT=()=>new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   const inst=(geo,m,list,shadow=false)=>{if(!list.length)return null;const im=new T.InstancedMesh(geo,m,list.length),o=new T.Object3D(),c=new T.Color();list.forEach((q,i)=>{o.position.set(q.x,q.y,q.z);o.rotation.set(q.rx||0,q.ry||0,q.rz||0);o.scale.set(q.sx||1,q.sy||1,q.sz||1);o.updateMatrix();im.setMatrixAt(i,o.matrix);c.set(q.c===undefined?0xffffff:q.c);im.setColorAt(i,c)});im.castShadow=shadow;im.receiveShadow=true;im.computeBoundingSphere();sc.add(im);return im};
-  const wire=(a,b,c=0x1d1d1d)=>{const o=new T.Object3D();o.position.set((a.x+b.x)/2,(a.y+b.y)/2-.25,(a.z+b.z)/2);o.lookAt(b.x,b.y,b.z);o.scale.set(.035,.035,Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z));o.updateMatrix();put(c,G.box.clone().applyMatrix4(o.matrix))};
   const pole=(q,H=8)=>{const k=O(q.x,q.y,q.z,-q.th);k(G.cyl6,0x8f8c84,0,H/2,0,.26,H,.26);k(G.box,0x5a554c,0,H-.5,0,2.2,.14,.14);return{x:q.x,y:q.y+H-.4,z:q.z}};
   const stilt=(q,yaw,wall=0x7a5a3a,roof=0x9aa0a4)=>{const k=O(q.x,q.y,q.z,yaw);for(const x of [-2.2,2.2])for(const z of [-1.8,1.8])k(G.cyl6,0x4e3a26,x,1.3,z,.22,2.6,.22);k(G.box,0x8a6a44,0,2.6,0,5,.2,4.2);k(G.box,wall,0,3.7,0,4.6,2,3.8);k(G.box,0x2a2018,0,3.6,-1.92,1,1.3,.05);k(G.cone4,roof,0,5.45,0,4.6,1.6,4.2,Math.PI/4)};
   const palmTree=(q,H,lean,yaw,crown=0x4d7a2c)=>{const k=O(q.x,q.y,q.z,yaw);let x=0,y=0;for(let i=0;i<4;i++){const h=H/4,a=lean*(i+1)/4;k(G.cyl6,0x7a6248,x+Math.sin(a)*h/2,y+Math.cos(a)*h/2,0,.32-.04*i,h*1.04,.32-.04*i,0,0,-a);x+=Math.sin(a)*h;y+=Math.cos(a)*h}
@@ -2340,7 +2369,7 @@ for(const h of LANES){const open=h.open==='L'?-1:1,shut=-open;
     inst(new T.ConeGeometry(.6,1.2,5).translate(0,.6,0),IMAT(),L);
     for(let i=0;i<16;i++){const q=RP(h.s+rnd()*h.len,(rnd()<.5?-1:1)*(13+rnd()*42));if(nearRoad(q.x,q.z,8))continue;const k=O(q.x,q.y,q.z,rnd()*6.3),H=9+rnd()*5;k(G.cyl6,0x4a3c30,0,H/2,0,.44,H,.44);k(G.ico,0x355a26,0,H+.7,0,3.4,2.4,3.4);for(let j=0;j<7;j++){const a=j/7*6.28;k(G.ico,0x46702e,Math.cos(a)*1.6,H+.2,Math.sin(a)*1.6,2,1,2)}}
     for(const f of [.2,.66]){const q=RP(h.s+h.len*f,-sd0*(17+rnd()*5));if(!nearRoad(q.x,q.z,9)){stilt(q,-q.th+(sd0>0?Math.PI/2:-Math.PI/2));const b=buffalo();place(b,MAIN,h.s+h.len*f+9,-sd0*12,.6);VAN.push({g:b,s:h.s+h.len*f+9,buf:1,ph:3})}}
-    let last=null;for(let s=h.s-20;s<=h.s+h.len+20;s+=42){const q=RP(s,sd0*6.8);if(nearRoad(q.x,q.z,5.6)){last=null;continue}const t=pole(q);if(last)wire(last,t);last=t}
+    for(let s=h.s-20;s<=h.s+h.len+20;s+=42){const q=RP(s,sd0*6.8);if(nearRoad(q.x,q.z,5.6))continue;pole(q)}
     place(wsign('อีสาน','#e8b34a'),MAIN,h.s-26,-sd0*5.4);
     flush();
    }
@@ -2386,7 +2415,7 @@ for(const h of LANES){const open=h.open==='L'?-1:1,shut=-open;
     const pm=new T.MeshStandardMaterial({map:stripes('#f2f2ee','#d62a1e'),roughness:.6});const PL=[];
     for(let s=h.s-6;s<=h.s+h.len+6;s+=9)for(const sd of [-1,1]){const q=RP(s,sd*4.9);PL.push({x:q.x,y:q.ry,z:q.z,ry:0,c:0xffffff})}
     inst(new T.CylinderGeometry(.07,.07,1.8,8).translate(0,.9,0),pm,PL,true);
-    let last=null;for(let s=h.s;s<=h.s+h.len;s+=34){const q=RP(s,-sd0*11);if(nearRoad(q.x,q.z,5.6)){last=null;continue}const k=O(q.x,q.ry-1.4,q.z,-q.th);k(G.cyl6,0x8f8c84,0,4,0,.26,8,.26,0,0,(rnd()-.5)*.12);k(G.box,0x5a554c,0,7.5,0,2.2,.14,.14);const t={x:q.x,y:q.ry+6.2,z:q.z};if(last)wire(last,t);last=t}
+    for(let s=h.s;s<=h.s+h.len;s+=34){const q=RP(s,-sd0*11);if(nearRoad(q.x,q.z,5.6))continue;const k=O(q.x,q.ry-1.4,q.z,-q.th);k(G.cyl6,0x8f8c84,0,4,0,.26,8,.26,0,0,(rnd()-.5)*.12);k(G.box,0x5a554c,0,7.5,0,2.2,.14,.14);}
     for(const f of [.25,.7]){const q=RP(h.s+h.len*f,(f<.5?1:-1)*sd0*(22+rnd()*5));if(!nearRoad(q.x,q.z,9))stilt({x:q.x,y:q.ry-1.6,z:q.z},-q.th+Math.PI/2,0x8a6a4a,0x8d939a)}
     flush();
     {const q=RP(h.s+h.len*.5,sd0*16),b=new T.Group(),k=O(0,0,0,0);k(G.box,0x6b4a2c,0,.15,0,1.1,.42,5.2);k(G.cone4,0x6b4a2c,0,.15,-3,.78,1.1,.78,Math.PI/4,-Math.PI/2);k(G.box,0x3a2a1e,0,.4,1.6,1.4,.06,.06,0,0,.2);flush(b);
@@ -2584,7 +2613,7 @@ function scenery(o,s,d,yaw=0){
  if(cowHazard&&!cowHazard.surprise&&!nearJunction(cowHazard.s-38))scenery(wsign('ระวังวัว','#ffcf64'),cowHazard.s-38,5.9);
 }
 /* ---------- 泰國路邊：橡膠林、竹林隧道、土地公屋、里程石、起點計時站、飛行終點 ---------- */
-function instRaw(geo,mt,list){const B=new Map(),o=new T.Object3D();for(const p of list){const k=Math.floor(p.x/200)+','+Math.floor(p.z/200);let a=B.get(k);if(!a)B.set(k,a=[]);a.push(p)}
+function instRaw(geo,mt,list){const B=new Map(),o=new T.Object3D();for(const p of list){const k=Math.floor(p.x/70)+','+Math.floor(p.z/70);let a=B.get(k);if(!a)B.set(k,a=[]);a.push(p)}
  for(const l of B.values()){const m=new T.InstancedMesh(geo,mt,l.length);let cx=0,cz=0;l.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);if(p.q)o.quaternion.copy(p.q);else o.rotation.set(p.rx||0,p.ry||0,p.rz||0);o.scale.set(p.sx||p.s||1,p.sy||p.s||1,p.sz||p.s||1);o.updateMatrix();m.setMatrixAt(i,o.matrix);cx+=p.x;cz+=p.z});
   m.castShadow=true;m.receiveShadow=true;m.userData.src=geo;sc.add(m);CHUNKS.push({m,x:cx/l.length,z:cz/l.length})}}
 {const UP=new T.Vector3(0,1,0);
@@ -2640,11 +2669,9 @@ function instRaw(geo,mt,list){const B=new Map(),o=new T.Object3D();for(const p o
 const WINDS=[];let MTN=null,CLD=null;
 await breathe(.08,'擺村莊…');
 (function extras(){
- // 電線桿＋電線（路的一側，分段出現）
- {const poles=[],wp=[];let on=false,sd=1,until=0;for(let i=30;i<MAIN.len-30;i+=42){if(i>=until){on=rnd()<.55;sd=rnd()<.5?-1:1;until=i+300+rnd()*500}if(!on)continue;const p=MAIN.pts[i|0],d=sd*7.4,x=p.x+Math.cos(p.th)*d,z=p.z+Math.sin(p.th)*d;poles.push({x,y:hAt(x,z)-.3,z,ry:-p.th});wp.push(new T.Vector3(x,hAt(x,z)+7.5,z))}
-  inst(poleG,poles,{shadow:false});
-  const pos=[];for(let i=1;i<wp.length;i++){const a=wp[i-1],b=wp[i];if(a.distanceTo(b)>60)continue;for(const o of [-.9,0,.9]){const m=a.clone().lerp(b,.5);m.y-=1.1;pos.push(a.x,a.y,a.z,m.x,m.y,m.z,m.x,m.y,m.z,b.x,b.y,b.z)}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));sc.add(new T.LineSegments(g,new T.LineBasicMaterial({color:0x1b1b1b})))}
+ // 電線桿（路的一側，分段出現）
+ {const poles=[];let on=false,sd=1,until=0;for(let i=30;i<MAIN.len-30;i+=42){if(i>=until){on=rnd()<.55;sd=rnd()<.5?-1:1;until=i+300+rnd()*500}if(!on)continue;const p=MAIN.pts[i|0],d=sd*7.4,x=p.x+Math.cos(p.th)*d,z=p.z+Math.sin(p.th)*d;poles.push({x,y:hAt(x,z)-.3,z,ry:-p.th})}
+  inst(poleG,poles,{shadow:false});}
  // 彎道外側護欄＋V 字警示牌
  {const rails=[];for(let i=6;i<MAIN.len;i+=3){if(nearJunction(i))continue;const p=MAIN.pts[i];if(Math.abs(p.k)>.014){const sd=p.k>0?-1:1,d=sd*5.5,x=p.x+Math.cos(p.th)*d,z=p.z+Math.sin(p.th)*d;rails.push({x,y:p.y-.1,z,ry:-p.th})}}
   const rg=mergeGeometries([colored(tr(new T.BoxGeometry(.1,.7,.1),0,.35,0),0x666a70),colored(tr(new T.BoxGeometry(.06,.26,3.2),0,.62,1.5),0xd6dade),colored(tr(new T.BoxGeometry(.06,.1,3.2),0,.3,1.5),0xc03a2a)]);inst(rg,rails,{shadow:false})}
@@ -2697,7 +2724,7 @@ const CARSKY=new T.Scene();{
  const N=96,ps=[],ix=[];for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,h=330+90*Math.sin(a*3+1)+60*Math.sin(a*7+2)+35*Math.sin(a*17),x=Math.cos(a)*890,z=Math.sin(a)*890,k=i*2;ps.push(x,-60,z,x,h,z);if(i<N)ix.push(k,k+1,k+2,k+1,k+3,k+2)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setIndex(ix);add(g,[.16,.20,.11]);
 }
-function carSky(sky){if(CARSKY.userData.sky)CARSKY.remove(CARSKY.userData.sky);CARSKY.add(CARSKY.userData.sky=sky.clone());for(const m of CARSKY.children)if(m.userData.k)m.material.color.copy(sc.fog.color).multiply(new T.Color(...m.userData.k))}
+function carSky(sky){if(CARSKY.userData.sky)CARSKY.remove(CARSKY.userData.sky);CARSKY.add(CARSKY.userData.sky=sky.clone());CARSKY.userData.sky.renderOrder=-1;for(const m of CARSKY.children)if(m.userData.k)m.material.color.copy(sc.fog.color).multiply(new T.Color(...m.userData.k))}
 carSky(sc.userData.sky);
 const CARENV=envOf(CARSKY,0,1,2500,{size:128}),carEnvRedo=ENVS.at(-1);
 // 車漆只映出環境、不被環境光打亮，原本的顏色才不會變淡
@@ -2749,17 +2776,19 @@ const BKC=document.createElement('canvas');BKC.width=512;BKC.height=720;const BK
 const BOOK=new T.Group();IN.add(BOOK);const BKG={receipt:null,acc:9,on:false,hw:false};
 {BOOK.add(new T.Mesh(new T.BoxGeometry(.29,.37,.012),im(0x2b2218)));const pg=new T.Mesh(new T.PlaneGeometry(.27,.35),new T.MeshBasicMaterial({map:BKT,toneMapped:false}));pg.position.z=.007;BOOK.add(pg);
  kidHands(BOOK);if(COARSE&&!NOOPT)mergeStatic(BOOK,new Set());if(FINE)BOOK.traverse(o=>{if(o.isMesh)o.layers.set(3)})}
-/* 副駕拿路書的小手：圓圓的手指扣住書緣，黃色衣袖、淡黃羅紋袖口，右手戴紅珠手鍊 */
-// 拿路書的小手：跟孫女角色模型一樣的圓球手（沒有手指），加黃色衣袖
+/* 副駕拿路書的手：手掌在書背、拇指繞過書邊壓在紙上，黃色衣袖、淡黃羅紋袖口。由 工具/孫女手/孫女手.py 產生右手，左手鏡射 */
+function handGeo(sd){const HAND_B64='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lwCcAKAAeQBLAE4AfAChAEsANABMAHsASwBMAE0ATgB+AH8AVwCAAIIATwCDAE8AfwCBAFQAUwBNAIsAVAB+AIYAWgCFAIcAhgCFAIYAgABaAGIAYACIAIgAYABfAIgAXwCnAIkAZABmAooAiwCMAI0AhQBlAI8CjgCNAGkAjwB8AnwCjwCQAJAAjwCzALkAlACRAGoAcQCSAJIAcQBuAG4AkwCSAHIAagCUAJEAkgC3AJQAuQBrAGsAuQCVAHMAugBsAJYAbgBvAHEAcABuAHQAmACXAJsAbwB2AG8AmwDDAG8AwwCWAJ0AnACXAJ0AlwCYAHYAeQCeAH0AnACfAKAASwB7AKEAfAB9AH0AzQChAE4AoQB+AIEAgACiAIEAogDVAIEA1QCkAIQAggClAIMAowCCAIQApQCnAKcApQCmAKgAewBkAKgA0gB7AIsAfgCMAKkAfgDTANwAqgDdAIcArACGAIAAhgCiAK8A2wCJAI0CqgDcAI4AsQCHALMAjwCuALQArgDhALMAtADkALUA8QAkAbcAuACRAJUA8QC6APEAuQCRALsAugC1ALUAugDxAMAAvAC9ALwA6wDyAL0AvADyALcAkgC+APsAkwCWAJMA+wC+AMAAuwC8AJoAvwDAAMIAwAC9APoAwgD3AMMA+wCWAJkAmACaAMcAmQDBAMQAwQDCAJ0AmQDGAMgAmQDHAMcAwQDJAMoAdgCeAMoAmwB2AMUAyADOAMsAyADHAKMApADPAKUA0ADRABUBzADSANQA0wDOANcA1gCiANYA1QCiAKQA1QDYANkApwCmANkApgBDAdsA0gCoAN0A1ADeAKsA1wCiAN8AqwCsAKsA3wDXAK0AiADZAK4ArQDaABsBFgGvANwA3gC1AtwA3QDeALcCsQCyAOQAtADlAOcA6QDvAOsA6gAnAesAJwHuAPAAuAAvAS8BuAD1AOcA7wDwAO0A6wDuAPcAvQDyAPcA7QAxAfgA9wDzAP8AwwDKAPwAwwD/AMEAxADJAAABxAABAQEBxAD9ADoBAQH+AAMBzgDIAAQBywDHAAQBxwDJAAgBBQHJAAgByQAAAQUBCAEJAQoBCQEMAQwBCAEAAQwBAgELAQsBAgENAQ0BAgE5AQ4BygDMANQAzgAPAc4AAwERAQ8BzgARARABAwHLAEEBEAHLAEEBywAEAQYBEwEUAQoBzwAJAc8ApADYABMBBgEJAdAACwHRABcBDgEVAdUA1gAZARkB1gAaAdcAGgHWABkBFAETAeEA2gBPAU8B2gBEARYBFQHbAB8BUAEcAUcBIAEYAR0BIAFHAR4B4QBPARsBHAEWARwBGwEfASAB3gAYAVUBVAHjALgCVQHjALQA4QAeASEB6QAsASQBIQEmASEB6ADpACUBIQEsASgBIwEpASgBKQEqAe4AKAEtAS0BKgEuASsBLwEwAfYA9AAwATIB8wAuATMB+AAyATMBNQH4APkA+wD8APkA/AA4Af4A/QA2ATYBNQFtATYBbQFyAf4ANgE6ATkBOgE7AT0BcAH8AHYBDQE7AQ4BPwE9AUQBQwF2AT4BRAF2AT4BdAF4ARcBPwEOARcBRQE/AREBRgEPAUcBGAFGAUIBSQFBAU0BSwFAAUUBFwEWAVABRQEcAVABUgFRAVgBUgFQAVMBHQFHAUcBRgFIAUcBSAFTAVQBGgHgAFYBHgF4AVcBVgGEAdMCWAHIAtMCUgFYAY4BhgFSAVkBHQFTAZMBlAFcAVwBzQJdAV8BXgFiAWABJQFeAWEBIgGYASYBIgFhAV4BLAFiASMBYQEpAS4BKgFmATABZwFlAWUBZwGaAS4BZgEyAWgBaQFrATQBagH0AGcB9ABqAWsBMwFoAXABcQE4ATcBcgE8AW0BogFyAXYBcgFzATsBPAF2AXYBcwF0AXUBcAE/AaoBeAF0AUUBeQE/AXcBqAF5AX8BfgFKAX0BfgF8AX8BgAF+AYEBTAFOAYIBfwFMAYUBhAGuAVIBhgF6AYcBsgF7AYgBsQGyAYkBtgGxAVoBiwGKAYoBiQFaAXwBtAGKAYsBfQF8AYMBVQGMAY4BsQGHAYcBsQGIAdUCiQGxAdcCkQGPAZEBwAGPAZIBkAHXApQBxgGSAcUBxgGUAV4BXwGVAWABlQGWAZYBlQGXAZcBlQFjAZgBYAGWAWQByAGZAWMBZAGZAWUBmgFkAWQBmgHIAZoBZwFqAZoBagGbAZwBywGbAWkB9QJrAWsB9QJsAWwB+AJvAfUC+AJsATQBnQGcAZwBnQHLAZ8BnQE0AaEBnwGgAZ8BoQGdAW8BogFuAaMBngGkAXMBcgGlAXMBpQGmAaYBpQGnAakBcQF1AawB1QGpAaoBdAGrAasBdAFzAXMBpgGrAagBrAGpAdcBrAGvAdcB1gGsAbAB2QHXAdoBrgGrAbIBsAGvAbAB1wGvAbYBtQHcAbMB3AGwAbQBfAG3AbQBtwG1Ad0BtQG3Ad0BtwG5Ad0B3AG1AbkBtwGAAbgBrQGAAYMBggGBAYMBuwGCAbsBugGCAboBvAHgAb8BxAG+AeUBrgHaAeUB6QG/AYoBtQGJAcABuwGDAeYBvQHBAcEBwgHmAecB5gHCAY0BxAHFAcUBwwHGAekBwwHEAcIBkAHGAcMBwgHGAZkByAHHAWMBxwGXAckBmgGbAZsBygHJAZsBywHKAcsB7wHKAZ0BoQHLAcsBoQHPAfQBzAHPAc0BngGjAZ4BzQHOAaEB0AHPAc8B0AH0AfUB9AHRAQUCpwGkAaEB1QHQAdgB+QHRAf8B+QHYAdMBpwHSAdQB0wH8AdEB1QHWAdgB1gHXAQAC2AHZAQYCAALZAdsB1AEMAuMB2wEMAqsBpgHTAdoBqwHTAdoB1AHbAdwBBgLZAdcB2QHYAd0B3gHcAQYC3gHfAQcCBgLfAeEBDQIHAtoB2wHlAbwB4gENAucB4gHmAegBCgLiAeUB5AHpAekB6AHnAegB5AEKAukB5wHDAccByAHtAccB7QH0AvQC7QHrAckB7AHIAcgB7AHtAewB7gHtAewB3wLuAewB7wHfAu8BzAH0AfEB7wH0AfEB9AHwAfAB9QHyAfYB8gH1AfMBzgHNAf4BzgHzAfgB/gHzAfkB9QHRAfoB9QH5AfYB9QH6AfoB5AL2AfcB/QH+AeYC/QHnAv4BBQLOAQECAgLoAgAC6AL6AfwB+wEEAvsB7QIEAvwB0gEFAgUC/QH8AQAC/wHYAQcCCAIGAggCAQIGAgkC7AICAgsCAwIKAgoC7QLsAgMC7QIKAuMBDAILAgcCDQIIAg4CGwIgAg4CEAIPAgcACQASAhECBwATAhUCEgIJABYCGAIUAhgCFQIUAhcCGAIWAhwCGwIdAh4CHQIbAhwCHQIfAhoCHQIeAiACIgIhAhwCHwIjAiMCGQIiAkwCIgIZAiUCJAJMAisCJwImAg4CKQIbAikCDgIPAikCHgIbAi0CEAIhAi0CDwIQAi0CIQIuAi4CIQIvAiECJAIvAjACJAIlAiwCKgIzAiwCKAIrAjUCDwItAioCDwI1Ai4CNAItAjYCMwI1Ai4CMQI0AjcCFwARAjcCOAIXABgCFwI5AiwAFwIaADkCFwIsADcCEwI6AjsCPAISAhMCEgI8Aj0CPAI+AhMCPAI9AhgCOwIVAkACPgI7AkQCPgJAAkMCHwJCAkUCPQJEAkICSgJBAkUCOgI9AiMCHwJDAiMCQwJGAhkCRgJIAkYCRAJHAkYCRwJIAl4CTAJIAksCGgJJAkoCQgIdAkwCGQJIAkkCGgImAjACJQJNAi4CMAIxAjECMAJPAlACMAJNAigCTgInAk4CKAIyAlECTgIyAjQCVQI2AjYCUgIyAlQCVQJTAjECUwI0AjECTwJTAjgCKwAeAFkCVgJYAj8COQJbAkACWwJaAlwCOQJXAm0CWwJcAloCWwJtAjoCWAI3Al0CWQJYAkcCQAJaAkgCRwJaAkgCWgJeAkECSwI6Am8CXQJgAmICJwJOAmECYgJOAk8CUAJyAmQCYwJRAmUCZAJSAmUCVAJ0AnUCVAJTAmYCYwBWAlcCPQBcAmcCPgA/AGcCPwBpAmwCagJZAmsCagJsAm0CdwJuAm8CbAJZAnACbAJvAnACbwJgAnECcAJiAmUCcwJkAnUCTwKiAosCdAJUAlwCPQB3AnYCdwKKAHgCZQBnAGYAZwJ5AnkCeAJmAHkCkAJ4AkEAewJoAnsCQQB6AkEAQgBoAHoCQQBoAGgAaQB8AnoCaAB8AnoCfAKTAnoCkwJ9AoUCjAJrAm4CdwJ2AoACfwJ5AmcCaQKAAoECaQJoAoICaQKBAoECgwKCAn4CgAKCAnsChAJoAoQCgQJoAoMCgQKEAoUCbAJwAq4ChQKGAocCXwKUApQCbgJ2AqAChgJxAqECiQJ0AmsCiQBmAncCPQCLAHYCjQKOApACkgKPAqgCsACMApQCjgKkApYCfwJ+ApUCkQKQApcCkQKVApkCfgKDApkClgJ+ApoClgKZApgCmgKZAn0CnQKEApgCgwKbAp0CnAKbApsCnAKYApMCnQJ9ApMCpwKeAqgChQKuAq8CrgKGAp8ClAKkAogCigKyArQCoQKLAqICuwJ1AokCigKIAo0CigCqAKQCjgKNApECpQKSArIAkgKlAp4CpwKmApAAswCnAqgCowKwAK4CuQKjApcCpQKRAqkCpQKXAqoCvQKpAqsCmgKYAqwCqwKcAp4CrQKdAq0CrAKcAp8CtgKxAqACsgKvArICsAKvAqECigKJAqECswKKArMCsAKKAhsB4gAfAbUCpALcAKUCuAKyAMkCuAKlArgCtwKyAK0CpgLCAqYCpwLkAKYC5ADlAM0CpgLlAMICpgLNAuIAowK5AskCpQKpAr8CvQKqAr4C0QK/AsACvgKrAsACqwKsAsECwAKsAq0CwgKsAtICrALCAq8CwwK6ArMCwwKwAsYCxAK0ArMCxQLDAtACxgK7ArYCtQIgAb0CyQKpAr0CygLJAswC0gLCAswCwgLNAscC4gC5AroCzgLHAtsCzgLFAtsCxALPAtwCzwLQArYCHQG8ArsCvALQArwCHQFZAdECvQK/Ar0C0QLKAssC2QLBAsMCxQK6AsQCxQKzAsQC2wLFAscC0wLIAtMC1QKOAVsBuALJAo8BWwHKAsoC1wKPAdgC1wLRAtoC2QLLApIB1wLYAtgC2gKSAZQBywLMApQB2gLLAtQC0wLOAtwC1ALPAloB3ALQAu4B3wLdAusB7gHdAt4C6wHdAuEC8AHyAeIC4QLyAeIC9gHkAuQC4wLiAu8C5ALpAu8C7gLkAusC8QLlAucC9wH5AukC5ALoAugC6gLpAuUC7wLqAgIC6gLoAvMC9gLhAuMC4QLiAvMC4QLjAvcC8wLuAvEC8gLwAvIC9wLwAvAC9wLuAvIC8QL5AgAACwANAAEAEwALAAMAAAACAAQAAwACAAIADwAFAAQAAgAGAAAADQAOAA8AAAAOAAgABAAGAAgACQAEAAcAAwAJAAoACAAGAAwAIwALABAADgANAA8ADgARABMADAALAAYABQAWABYABQAdAB4AEgAUABgAFAABAAoAFgIIABUACgAGABkAFgIKABcCFgIZABkAFQAfABkAHwAaABAADQALABEAJAAlABYAHQAlACYAFgAlACkAFQAmACgAHAASABIAHAAMAB8AFQApAC4AGwAjAC4AEAAbACEAIgAcABwAIgAjACQAEQAgACAADgAQABEADgAgADEAJQAkACYAJQAnACcAJQAxADcAIQAoABoAHwAqACsAPAA3AFMAGgAqACwAGgBTAC4ASQBFAC0AIAAuACQAIAAwAEcAMAAgACEAMwAiACMAIgAvADUAJwAyADYAOAApADkAOAA2ACoAOAA5ADoAVQBbACwAPQBXAkAAPwA6AEQARwByAEYAbQBFAC0AQwBHAEQAMABHADAARABIAEcAQwByAHcAMgBIACEASwAzAEoANgA1ADUAMgBKADYASgB6AHwANgB6AE8AXABWAFAAUQBcADcATAA0AFsAVQBYAFoAWABZADoAWwBcAFsAVgBcADsAUQBeAF8AUQBSAF0AXgBgAGAAXgBfAGIAYQBgAGMAZAA8ADwAZABMAGYAZwA+AEIAXQBoAF0AYABhAGkAaABdAGkAXQBhAHIAlABrAEMAagByAEQAcgBrAEQAawBzAHQASABEAHUAbQBGAHUAbwBtAHcASAB0AHgAdwCXAEsAeQAzAEoAdwB4AJwAegB4AH0AfAB6AIEAfwCAAFAATwCCAIQAUgBQAIIAhABQAIQAXwBSAGQAewBMAH4AVABNAIUAWgBZAIAAVwBaAGQAiQCoAIsAPQBUAIoAjACqAGUAhQBZAGUAjwKNAI0AhwCFAI0AjgCHAGkAYQCPAI8AYQBiAJUAuQDxAGoAkgCUAJIAkQCUAHMAlQC6AL8AbAC7AJgAbAC/AGwAugC7AJYAkwBuAJgAdABsAJoAmAC/AHYAbwB1AJwAnQDGAJ0AmACZAJ8AnADGAKAAngB5AM0AfQCfAHsA0gCgAH4AoQDTAIMATwCBAKMAgwCBAKcAXwCEAIgApwDZAKkAjAB+AKoAjACpAKoAqQDdAKIAhgCrAKsAhgCsAK0AYgCIAK4AYgCtAIkA2wCoAK4AjwBiALQAswCuAO8AkQC4APEAkQDvALYAtQAkAeoA6wC2APUAuAC3AL4A9QC3ALsAtQC8ALwAtQC2ALwAtgDrAJIAkwC+AL8AuwDAAJoAwADBAMIAwQDAAMIAvQD3AMEAmQCaAMoAwwCbAMgAxgCZAJ8AxgDFAMUAxgDIAKAAzACeAMwAygCeANMAoQDNANMAzQDOAM0AnwDFAM0AxQDOANAAggCjAKUAggDQAKYApQDRAM8A0ACjANAAzwAKAdIAzACgAKkA0wDUAKMAgQCkAEMBpgDRANsAFQHSAN0AqQDUAOAA3wCsANoArQDZAK4A2gDhALAAGwGvAK8AFgHbAIcAsQCsALIAsQCOALEA4ACsALEA4wDgAOoAJAHsAOwAJwHqAOwAJAHmAO8AuADwAPEA7wDoAO8A6QDoACQB8QDoALYAJAHqAPIA6wDtADEB7QAtAfQAvgD5APUAvgD2APYAvgD0APcA8gDtAPMA9wAxAfkAvgD7APoA9wD4AMQAwgD6AP0AxAD6APgA/QD6AMMA/AD7AAAByQDEAAIBAAEBAf4AAQH9AAIBAQE6AcgAywADAQUBBAHJAAcBBAEFAQYBBwEFAQkBCAEMAQYBBQEJAQwBAAECAf8ADgE9Af8AygAOARABEQEDARIBQQEEAQcBEgEEARQBBwEGARQBEgEHAc8A2AAJAdgAEwEJAdAACgELAQoBDAELAQ0B0QALAdEADQFDARUBDgHMABYBFwEVARgB1AAPAUYBGAEPAdUAGQHYABkBEwHYABoBFAEZARQBGgFNAUQB2QBDAdoA2QBEAd4A1AAYAd8AGgHXAN8A4AAaAR8ByAJYAbcC4wCxAFYBtAAeAVYB5QC0AF0B5QBWAc0C5QBdASQB6AAhAeYAJAEmASYBIQEiAewA5gAnAScB5gAjASYBIwHmAO4AJwEoASgBJwEjASsB5wAvAecALAHpAGIBLAHnAC0B7QDuAC4BMQEtAS0BKAEqAS8B9QD2AC8B9gAwAS8B5wDwAC4B8wAxAfMAMgH4APkANAH0AP0A+AA1AWwBNQEzAfkAOAE0ATYB/QA1ATcBNgFyAToBNgE3ATsBOgE3ATwBOwE3Af8APQH8AAIBOgE5ATsBDQE5AT0BPwFwAUIBQQESAUABQgESAUEBEQEQAUMBDQF2AUgBRgERAUgBEQFJAUkBSgFIAUEBSQERAUwBQAFLAUABTAFCAUwBSQFCAU0BEgEUAU0BQAESAU0BTgFLAU8BRAE+AU8BPgF4ARwBRQEWAVABUQFFAVEBdwFFAVEBegF3AX0BUwFIARoBVAFOAU4BTQEaAVQBVQFOAR4BTwF4AYUBVwGEAVYBeAGEAR8BWAFQAdMCjgFSAYsBWQFTAeMAVAHgALgCjAFVAbgCWwGMAZMBXAFXAVcBXQFWAVcBXAFdAV4BJQEsASIBIQElAWABIgElAWEBIwEmAZgBIgFgAWIBZAFjAWQBKwFlAWIB5wArAWIBKwFkASsBMAFlATAB9ABnAWgBMgFpAWkBMgFmATIBaAEzAW8BbgFsAWwBMwFrATgBnwE0AW0BNQFuAW4BNQFsAaIBbQFuAfwAcAE4ATgBcQGfAXYBPAFyAXUBcQFwAT4BdgF0AXkBqAE/AT8BqAF1AXcBeQFFAXsBrwF6AUoBfQFIAUoBfgF9AX8BuAGAAUkBfwFKAUwBfwFJAUsBTgFMAYEBggFMAYIBuAF/AaoBhAF4AYQBqgGuAVIBegFRAXoBhgF7AYYBhwF7AXsBsgGvAYcBiAGyAbYBiQG1AYoBiwF8AYsBUwF9AU4BVQGBAVUBgwGBAYwBwAGDAY0BVwGFAb4BjQGFAY4BhwGGAdUC1gKJAdYCWgGJAY8BwAGMAVsBjwGMAdcCkAGRAZEBkAHBAZIBxgGQAZMBVwGNAZQBkwHFAcUBkwGNAWMBlQFfAWABXgGVAV8BYgFjAcgBmgHJAWoBnAGbAW8B+AKjATQBnAFqAW8BowGiAaUBogGkAaIBowGkAZ8BcQGgAdUBoQGgAXIBogGlAagBqQF1AakBoAFxAakB1QGgAagBrwGsAaoBqwGuAa8BqAF3AXoBrwF3AbIBsQGzAbIBswGwAbYB3AGzAX4BtwF8AYABtwF+AYABrQG5AYIBrQG4AYIBugGtAboB4AGtAbsBvAG6Ab0BvAG7Ab4BhQGuAeUBvgGuAeUBvwG+AbEBtgGzAYoBtAG1Ab0BuwHAAcABwQG9AcMB5wHCAcQBjQG+AcMBxQHEAcQBvwHpAZEBwQHAAZABwgHBAWMBmQHHAeoBlwHHAcwB7wHLAaMB+ALNAc8BzAHLAfQB0AHRAc4BpAGeAc4BBQKkAdUB0QHQAacBpQGkAdMBpgGnAfwB0wHSAQUC0gGnAawB1gHVAdYB2AHRAdMB1AHaAbAB3AHZAbkB3gHdAdwB3gEGAq0B3wG5Ad8B3gG5AeAB3wGtAeAB4QHfAeEBBwLfAQ0C4gEJAuIBCgIJAgsC5AHjAeQBCwIKAuUB2wHjAbwB4QHgAeEBvAENAr0B5gG8AbwB5gHiAecB6AHiAeUB4wHkAekB5AHoAeoBxwH0AusB7QHuAewByQHKAewBygHvAfEB3wLvAfUB8AH0Af4B+AH3AQUC/gH9AfwB/QH7Af0B5gL7AfcB5wL9Af8B+gH5Af8BAAL6AQEC6AIAAu0C5QLsAgQC1AH8AQQC7QIDAgACBgIBAgECCAICAgICCAINAgkCCgLsAtQBBAIMAgsCDAIDAgMCDAIEAg0CCQICAhACDgIgAhECFwAYAAcAEQIYABICEwIHABQCFQIJABYCFAIIABUCOwISAhkCIwJGAh8CHQJCAiACGwIcAiACHAIjAiACIwIiAiQCIQIiAiQCIgJMAiYCGgIeAisCKAInAg8CKgIpAisCHgIpAisCJgIeAiECEAIgAjACLwIkAi4CLwIwAiwCKwIpAiwCKQIqAjICKAIsAjMCMgIsAjUCMwIqAjUCLQI0AjUCNAI2AjgCHgAXABMCNwIRAj4CPAI7AjsCGAI/Aj8CGAI5AkACOwI/AkMCQgJFAkMCRQJEAkQCPQI+AkICQQJFAjoCEwI9AkECOgJFAkQCRgJDAkcCRAJAAhoCSgIdAhoCSwJKAksCQQJKAkkCYAJLAiUCTAJeAicCSQImAk8CMAJQAlICUQIyAk4CUQJhAmECUQJjAjYCMgIzAjQCUwJVAlUCUgI2AjgCVgIrACsAVgI8ACwAVwI5AjcCWAI4AlgCVgI4AkACPwJbAlwCWwI5Al0CWAI6Am0CXgJaAjoCSwJdAmACXQJLAk0CJQJfAl8CJQJeAocCTQJfAicCYAJJAicCYgJgAk8CdQJTAlACTQKHAnICUAKHAlICZAJRAlUCZQJSAlQCZQJVAlYCYwA8AGcCZgA+AGgCaQI/AEEAaAI/AFkCagJWAlYCagJmAncCbQJcAl0CbwJZAm4CXgJtAm4CXwJeApQCXwJuAmICcAJgArECcgKHAmECcQJiAmECYwJxAmQCcwJjAnMCiAJjAosCVAJ1AnQCcwJlAqICTwJyAmYCZABjAIACeQJnAmYAeAJnAGoCawJmAnkCfwKQAn4CfwKAAmkCggKAAoMCfgKCAoQCmwKDAn0CewJ6An0ChAJ7AoUCawJsAp8ChwKUAnEChQJwAnEChgKFArEChwKfAqICcgKxAmMCiAJxAogCoAJxAnMCiQKIAnQCiQJzAmsCjAKJAIoAdwKLAHYCigCNAngCjwJlAHgCkAKPApACkQKSAo8CkgKOAJMCfAKQAKcCkwKQAKgCjAKFAo4ClAJ2ApUCkAJ/An8ClgKVApYClwKVApYCqgKXAoMCmAKZApYCmgKqAoQCnQKbApgCnAKrAp4CnQKTAogCsgKgAoYCoAKvArQCiwJ1AosCoQJ0AowCrwCJAIwCsACvAJICsgCOAKcCswDkAK4CowKoArYCnwKkApcCqgKpAqsCvgKaApoCvwKqAp0CrQKcAq8CuQKuArsCogKxArECtgK8ArsCsQK8ArICigKwArQCswKhArQCdQK7AqMCGwGwAKMC4gAbAaQCjQLcALgC4wC3AqQCtQK2Ar4CvwKaAq0CngKmAtICwQKsAq8CsALDArkCrwK6AsYCtAK7ArQCxAKzAscCyALiAOIAyAIfAbUC3gAgAbYCIAEdAcwCywLSAroCxwK5AtACzwLGAtACvAJZAb4CwALRAtkCwALBAtgC0QLAAsAC2QLYAtICywLBAroCxQLOAsYCzwLEAtMC1ALVAo4B1QKxAVoB1gLcAtQC1gLVAloB0AJZAVkBiwFaAcoCWwHJAtEC1wLKAtkC2gLYAlwBlAHMAlwBzALNAs4C0wLHAs4C2wLUAs8C1ALbAtwC1gLUApQBkgHaAuAC3wLxAeAC3QLfAuAC3gLdAvAB4ALxAfAB4QLgAvYB4gLyAeQC7gLjAuUC8QLwAusC5wLxAvEC5wL5AvcB+AH5AugC5AL6AewC5QLqAuoC7wLpAu0C6wLlAuYC7QL7AeYC6wLtAuYC5wLrAuwC6gICAuEC9gLgAvYC3gLgAu4C8wLjAu8C8ALuAuUC8ALvAvoC+wL8AvoC/AL9AvoC/QL+AvoC/gL/AvoC/wIAA/oCAAMBA/oCAQMCA/oCAgMDA/oCAwMEA/oCBAMFA/oCBQMGA/oCBgMHA/oCBwMIA/oCCAP7AvsCCQMKA/sCCgP8AvwCCgMLA/wCCwP9Av0CCwMMA/0CDAP+Av4CDAMNA/4CDQP/Av8CDQMOA/8CDgMAAwADDgMPAwADDwMBAwEDDwMQAwEDEAMCAwIDEAMRAwIDEQMDAwMDEQMSAwMDEgMEAwQDEgMTAwQDEwMFAwUDEwMUAwUDFAMGAwYDFAMVAwYDFQMHAwcDFQMWAwcDFgMIAwgDFgMJAwgDCQP7AgkDFwMYAwkDGAMKAwoDGAMZAwoDGQMLAwsDGQMaAwsDGgMMAwwDGgMbAwwDGwMNAw0DGwMcAw0DHAMOAw4DHAMdAw4DHQMPAw8DHQMeAw8DHgMQAxADHgMfAxADHwMRAxEDHwMgAxEDIAMSAxIDIAMhAxIDIQMTAxMDIQMiAxMDIgMUAxQDIgMjAxQDIwMVAxUDIwMkAxUDJAMWAxYDJAMXAxYDFwMJA4zQ7oz4zYTsFIQT6oQSEpbbPJz5Tpc92pkvOZI/BaUdU6m1ybjBraas4KuiAJ+zHrKe6rOiJsrYlKLhsbT5mtL2dsnWa7UKmpscuM0qbPslebikz83Enbi5TdLrjPMJfq6gB+DQj9W/nMOxsrOpM8G6VdXXcMbXadrSkOfwewkfe9jpigYyda6j5bOk1tLAnKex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Rv93Rvp8Sv1/S/+BTPh6SONkO/+BTMpKLPZ4R/l6Sfp8Sf+BTN5fOO5wQv+BTOxuQf+BTORlPOliOvJvQu5sQP96SP58Sv96SP+BTOFiOtlaNeRdNuVeN/96SP96SP+BTP+BTOxlO/FoPf94R/97SPl7Sf1+S/6ATP6ATPN1RfN1RfZ4R/p8Sv+ATP+BTPl6Sft9Svp8Sf5/TP+BTPl7SfN0RfV2RvZ4R/FyRPZ3R/+BTO5vQv+BTO9wQvBxQ/V1Rfl6SP+ATP+BTONkO+lqP+lmPONgOOJeOOppPv9/S/9/S/+BTOJjO+VmPOdoPuRgOOxpPv9/S/+BTPRwQv96SP99Sv+BTP+BTP6ATP+BTP6ATP+BTP+BTP+BTP+BTP+BTP+BTPx+S/+BTP+BTP+BTP+BTP+BTP+BTP+ATP+BTP6ATP+BTP+BTP1/S/x9Sv+BTPh6SPp8Svx+S+1uQetsQPBxQ/FyROhpPvZ3R/N0Rfd5SP1/S/x9Svx+S/+BTOlqP+tsQOdoPuVmPOtsQOhpPv+BTP+BTP+BTOZnPeZkO+ZmPP+BTP+BTPR1Rf+BTP+BTO9xQ/+BTP+BTP+BTP+ATP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+ATP6ATP6ATP+BTP1/S/x9Svx9Svx9Sv+BTP6ATP+BTORkO+lqP+VmPP6ATP+BTP+BTOFiOuhpPuJjO+hpPu1vQuprP+prP+RlPO1uQf+BTP+BTP+BTP+BTO1uQfJzRPl7Sf+BTP+BTP+BTPp8Sf6ATP5+S/+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP6ATP6ATP+BTP+BTP+BTP1/S/x9Svt9Sv+BTPx9Sv+BTP+BTP+BTP+BTP+BTPh6SOprQPZ4R/BxQ/Z4R/Z3R/V3Rvx+S/+BTP+BTP+BTP+BTP+BTP+BTP1/S/V2Rvx+S/+BTP+BTP+ATP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP6ATP+BTP+BTP+BTP1/S/+BTPp7Sf1/S/x9Sv5/TP+BTP+BTP6ATPx+S/+BTPx9Sv+BTP+BTP+BTP+BTP+BTP+BTP6ATP+BTP+BTPx+S/d5SPx+S/t9Svx+S/+ATP6ATP+BTP+BTP6ATP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP6ATP+BTP+BTP+BTP1/S/x+S/+BTP+BTP+BTP+BTP+BTP+BTP6ATP+BTP+BTP+ATP+BTP6ATP6ATP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+ATP+BTP+BTP+BTP+BTP5/TP1/S/6ATP+BTP+BTP+BTP+BTP+BTP+BTPt9Sv+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTPx+S/l7SfN0Rf6ATPh6SPl7Se5wQvFzROJjO9ZWM+dnPelqP/+ATP+ATP6ATP+ATP+BTPh6SPV3RuVmPeprQPN0Rd5fONNTMf+BTP+BTP+BTP+BTP1/S/+BTP+BTO9wQuJjOt5fONBQL91eN/+BTPx+S+5wQvd5SPl6Sf+BTP+BTNpaNfl6SeprQPV3R/Z4R/BxQ+FhOuRlPP6ATPV2Ru9xQ+5vQvl7SedoPeZnPd5eOP+BTP1+S/6ATN5fOMhIKv+BTNJTMchIKv+BTP1/S+VmPO5vQvd5SP+BTNJTMf+BTP+BTNtbNttcNtNUMf+BTNNUMcpKK/+BTP+BTP+BTP+BTP6ATPp8Sf+BTO5mPP51RflwQv+BTP+BTP+BTNRUMcxMLf+BTP+BTP+BTM1NLf1/S/Z3R+hpPsxMLNBQL8xFKN5XM/92Rf92Rf92Rf92RfRrP+dfOO1lO/xzRPZtQP10RP92Rf+BTP+BTMVFKP+BTP6ATP+BTPN0Rf+BTN5fONtbNspEJ9hRL+tjOuJbNf92RcNCJ+VeN/JqPvRrP/10RPpxQvxzQ/92Rf92Rf92Rf93RstLLP+BTP1/S99fOP+BTNxdN/JqPv96SP94Rv+BTPduQflwQv51Rf94Rv94Rv+BTP+BTP+BTNpaNf+BTP+BTP1/S+tsQPZ3R/NrP/lzRP+BTP+BTPx+S/x9S/13Rv93Rv11Rf95R/96SP96SP+BTP+BTP+BTP6ATP+BTP+BTP14R/58Sf9+S/9/S/9+S/+BTP+BTP+ATP96SP96SP+BTP+BTP+BTP+BTP+BTP+ATP9+S/+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP+BTP9rSvFlRvFlRvFlRvFlRvFlRvFlRvFlRvFlRvFlRvFlRvFlRvFlRvFlRvFlRuliROliROliROliROliROliROliROliROliROliROliROliROliROliROZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQ+ZgQw==',b=Uint8Array.from(atob(HAND_B64),c=>c.charCodeAt(0)).buffer,[n,t]=new Uint16Array(b,0,2),p=Float32Array.from(new Int16Array(b,4,n*3),v=>v*.28/32767),f=new Uint16Array(b,4+n*6,t*3).slice(),q=Float32Array.from(new Int8Array(b,4+n*6+t*6,n*3),v=>v/127),c=Float32Array.from(new Uint8Array(b,4+n*9+t*6,n*3),v=>v/255);
+ if(sd<0){for(let i=0;i<n*3;i+=3){p[i]*=-1;q[i]*=-1}for(let i=0;i<t*3;i+=3)[f[i+1],f[i+2]]=[f[i+2],f[i+1]]}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(q,3));g.setAttribute('color',new T.BufferAttribute(c,3));g.setIndex(new T.BufferAttribute(f,1));return g}
 function kidHands(book){
  const soft=(c,em,rough=.78)=>new T.MeshStandardMaterial({color:c,roughness:rough,emissive:em,emissiveIntensity:1});
- const skin=soft(0xffc39f,0x45200f),shirt=soft(0xffc106,0x3a2600,.9),cuff=soft(0xffde62,0x3e3008,.9);
- const UPV=new T.Vector3(0,1,0),add=(g,m,x,y,z,par=book)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);par.add(o);return o};
- const taper=(A,B,r0,r1,m)=>{const a=new T.Vector3(...A),b=new T.Vector3(...B),o=add(new T.CylinderGeometry(r1,r0,a.distanceTo(b),18),m,0,0,0);o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(UPV,b.sub(a).normalize());return o};
- for(const sd of [-1,1]){const X=x=>sd*x,P=(x,y,z)=>[X(x),y,z];
-  const hand=add(new T.SphereGeometry(.043,32,24),skin,X(.166),-.132,.021);hand.scale.set(.92,1.04,.82);
-  taper([X(.188),-.163,.03],[X(.231),-.217,.092],.033,.04,cuff);
-  for(let k=0;k<3;k++){const u=.18+k*.32,o=add(new T.TorusGeometry(.0335+u*.0075,.0055,8,26),cuff,X(.188+.043*u),-.163-.054*u,.03+.062*u);o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(X(.043),-.054,.062).normalize())}
+ const skin=soft(0xffffff,0x45200f,.8),shirt=soft(0xffc106,0x3a2600,.9),cuff=soft(0xffde62,0x3e3008,.9);
+ skin.vertexColors=true;const UPV=new T.Vector3(0,1,0),LOW=-.017,add=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y+LOW,z);book.add(o);return o};
+ const taper=(A,B,r0,r1,m)=>{const a=new T.Vector3(...A),b=new T.Vector3(...B),o=add(new T.CylinderGeometry(r1,r0,a.distanceTo(b),18),m,0,0,0);o.position.copy(a).lerp(b,.5);o.position.y+=LOW;o.quaternion.setFromUnitVectors(UPV,b.sub(a).normalize());return o};
+ for(const sd of [-1,1]){const X=x=>sd*x;
+  add(handGeo(sd),skin,0,0,0);
+  taper([X(.1943),-.1709,.0391],[X(.231),-.217,.092],.033,.04,cuff);
+  for(let k=0;k<3;k++){const u=.18+k*.32,f=1-.5*u,o=add(new T.TorusGeometry(.0335+u*.0075,.0055,8,26),cuff,X(.188+.043*u+.0063*f),-.163-.054*u-.0079*f,.03+.062*u+.0091*f);o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(X(.043),-.054,.062).normalize())}
   taper([X(.233),-.22,.1],[X(.34),-.37,.56],.049,.074,shirt);
   add(new T.SphereGeometry(.05,16,12),shirt,X(.234),-.222,.104);
  }
@@ -3449,7 +3478,7 @@ function thaiStep(dt){
    if(!h.hit&&S.v>16-2.5*riseK()){h.hit=1;S.v=Math.min(S.v,2.5);waterStall(4.5);hurt(7,'衝太快・引擎進水');S.stats.floodStall=(S.stats.floodStall||0)+1;splashFx(30);
     rate('引擎進水熄火！','bad');zHit(h,'引擎進水熄火','淹水路先喊「小心」，速度壓在 45 以下','引擎進水了！等我重新發動！')}}
   if(h.type==='beach'&&!h.hit&&S.v>24-6*tideK()){h.hit=1;S.stats.sandBog=(S.stats.sandBog||0)+1;if(!roadJob('bog','衝太快陷進沙裡')){S.v=Math.min(S.v,5);hurt(4,'陷進沙裡')}}
-  if(h.type==='board'&&!h.hit&&S.v>15.5){h.hit=1;S.v=Math.min(S.v,2);S.stall=Math.max(S.stall||0,5);addMud(9);hurt(6,'滑下棧道');S.stats.boardSlide=(S.stats.boardSlide||0)+1;
+  if(h.type==='board'&&!h.hit&&S.v>15.5){h.hit=1;S.v=Math.min(S.v,2);playerStop('stall');S.stall=Math.max(S.stall||0,5);addMud(9);hurt(6,'滑下棧道');S.stats.boardSlide=(S.stats.boardSlide||0)+1;
    const q=carWorld(1.6,0);puff(q.x,q.y+.3,q.z,16,0x4a3b2a,2.6,2.2,3,1.4);rate('滑下棧道！','bad');zHit(h,'滑下紅樹林棧道','棧道很窄，先喊「小心」壓到 40 以下','滑下去了！一隻招潮蟹在看我們……')}
   if(h.type==='ruins'){
    if(!h.hit&&S.v>(WET_WX?17:20.5)){h.hit=1;S.v*=.55;hurt(5,'石板路打滑擦到古牆');S.stats.ruinsSkid=(S.stats.ruinsSkid||0)+1;rate('石板路打滑！','bad');zHit(h,'石板路打滑',WET_WX?'下雨的石板路先喊「小心」，壓到 45 以下':'古城路窄，先喊「小心」','好滑！差點撞到佛塔！')}
@@ -4644,11 +4673,11 @@ function saveRun(){if(runStop||!runKept())return;
  let r;
  // 位置只記在主線、不在障礙區段和岔路口上的地方，回來才有時間反應；時間和車況照實記
  if(done||S.path===0&&!S.rev&&!S.tyre&&!S.bog&&!S.air&&!(S.crashT>0)&&runSpot(S.s))
-  r={day:CUP.day,seed:SEEDV,...(OLDRUN?{}:{trk:2}),fin:Math.round(FIN),drv:DRV.on,done,S:Object.fromEntries(RUN_F.map(k=>[k,S[k]])),R:RVS.map(v=>[v.s,v.d,v.v,v.fin,v.sp,v.spT,v.broken])};
+  r={day:CUP.day,seed:SEEDV,...(OLDRUN?{}:{trk:2}),fin:Math.round(FIN),drv:DRV.on,done,S:Object.fromEntries(RUN_F.map(k=>[k,S[k]])),R:RVS.map(v=>[v.s,v.d,v.v,v.fin,v.sp,v.spT,v.broken,v.faults||0])};
  else{r=readRun();if(!r)return;for(const k of RUN_LIVE)r.S[k]=S[k]}
  try{CUP_ST.setItem(RUN_KEY,JSON.stringify(r))}catch(e){}}
 function loadRun(r){Object.assign(S,r.S);
- r.R.forEach(([s,d,v,fin,sp,spT,broken],i)=>{const x=RVS[i];if(!x)return;Object.assign(x,{s,d,v,fin,sp,spT,broken});if(broken)x.truck.hood.rotation.x=-.7});
+ r.R.forEach(([s,d,v,fin,sp,spT,broken,faults],i)=>{const x=RVS[i];if(!x)return;Object.assign(x,{s,d,v,fin,sp,spT,broken,faults});if(broken)x.truck.hood.rotation.x=-.7});
  for(const f of FORKS){if(f.s>=S.s)delete S.decided[f.id];else if(S.decided[f.id]===undefined)S.decided[f.id]='main'}
  for(const h of HZ)if(h.s<S.s){h.passed=true;h.splash=h.done=h.glare=h.crossed=1}
  for(const c of CNR)if(c.e<S.s)c.called=true
@@ -4717,7 +4746,7 @@ const JOB_MAX=4;
 function roadJob(job,why){
  if(S.tyre||S.state!=='run'||TUT||S.rev)return false;
  if(job!=='bog'){if(S.time<(S.jobNext||0)||(S.jobN||0)>=JOB_MAX||FIN&&S.path===0&&S.s>FIN-220)return false;S.jobN=(S.jobN||0)+1}
- const J=JOBS[job];S.tyre=newJob(job);S.boostT=0;breakFlow();
+ playerStop(job);const J=JOBS[job];S.tyre=newJob(job);S.boostT=0;breakFlow();
  showWhy(J.head,why,'一起按，修快一點');dogSay(J.say,2600);dogExp('scared',2);beepNoise(.35,200,.6);return true}
 /* 陷車場景：泥坑、墊板、下車推車的夾褲和孫女 */
 let BOG=null;
@@ -4811,6 +4840,8 @@ function underSvc(o){for(let p=o;p;p=p.parent)if(p===SVC.root)return true;return
 function splitOk(o){return o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.isBatchedMesh&&o.onBeforeRender===OBR0&&!o.userData.splitFront&&!underSvc(o)}
 function fixDraws(root){
  if(root===sc&&!SC_CULL)return; // 等靜態合併完成再處理
+ // 自己的車最先畫：儀表板、車頂擋住的景物就不用上色
+ if(root===sc)CAR.traverse(o=>{if(o.isMesh&&o.renderOrder===0&&![].concat(o.material).some(m=>m.transparent))o.renderOrder=-5});
  const users=new Map(),inst=new Map();
  root.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m))return;
   if(o.isInstancedMesh){let a=inst.get(m);if(!a)inst.set(m,a=[]);a.push(o)}
@@ -5723,7 +5754,7 @@ function riverSpeed(vt){if(S.path!==0)return vt;for(const h of RIVERS){const d=h
  if(d<-h.len-4||d>0&&!h.lock)continue;const cap=h.used==='L'||h.line==='L'?7.5:h.lock?10:99;if(d>0){if(h.lock)vt=Math.min(vt,Math.sqrt((cap<99?cap:12)**2+2*BR*Math.max(0,d-8)))}else if(S.s<h.s+h.len)vt=Math.min(vt,cap<99?cap:22)}return vt}
 const riverLane=()=>{if(S.path!==0)return null;for(const h of RIVERS)if(h.line&&S.s>h.s-34&&S.s<h.s+h.len+6)return h.line==='L'?-2.5:1.2;return null};
 /* 引擎進水熄火：熄火聲 → 啟動馬達（久一點的會先失敗一次）→ 點著 */
-function waterStall(sec){S.stall=Math.max(S.stall||0,sec);S.dead={T:S.stall,n:0,crank:0}}
+function waterStall(sec){if(sec>=2&&!S.dead&&ROLE!=='nav')playerStop('stall');S.stall=Math.max(S.stall||0,sec);S.dead={T:S.stall,n:0,crank:0}}
 /* 熄火時引擎蓋冒的水氣（只有這時候才畫） */
 let STEAM=null;function steamStep(dt){const on=!!S.dead||S.deadOk>0;if(!on){if(STEAM&&STEAM[0].visible)for(const x of STEAM)x.visible=false;return}
  if(!STEAM)STEAM=[0,1,2,3,4].map(i=>{const x=new T.Sprite(new T.SpriteMaterial({map:softTex,color:0xeef2f2,transparent:true,opacity:0,depthWrite:false}));x.userData.a=i/5;CAR.add(x);return x});
@@ -5742,7 +5773,7 @@ S.charges=6;S.penalty=0;S.spares=SETUP.load==='spare'?2:1;S.flats=0;S.limp=false
 /* 撞落石會爆胎（只有失誤才會發生）：有備胎就停下換胎，用完只能放慢開回維修區 */
 function flatTyre(kind){if(S.limp||S.tyre||S.s-(S.flatAt??-1e9)<80)return;S.flatAt=S.s;S.flats++;
  S.v=S.spares>0?Math.min(S.v,24):Math.min(S.v,3);beepNoise(.35,180,.65);dogExp('scared',2.2);
- if(S.spares>0){S.spares--;S.tyre=newJob('tyre');showWhy('爆胎・下車換胎',kind,S.spares?`備胎剩 ${S.spares} 顆`:'備胎用完了，再爆只能慢慢開');dogSay('爆胎了！快靠邊，一起換胎！',2600)}
+ if(S.spares>0){S.spares--;playerStop('tyre');S.tyre=newJob('tyre');showWhy('爆胎・下車換胎',kind,S.spares?`備胎剩 ${S.spares} 顆`:'備胎用完了，再爆只能慢慢開');dogSay('爆胎了！快靠邊，一起換胎！',2600)}
  else{S.limp=true;showWhy('爆胎・沒有備胎了',kind,'放慢開回維修區');dogSay('沒備胎了…慢慢開回去吧。',2600)}}
 const ZONECAP={holes:30,narrow:15,bridge:9,village:13.5,crest:18,paddy:12.5,flood:11,beach:19,board:10,ruins:14,cave:15};
 const climbNear=()=>S.path===0?CLIMBS.find(h=>!h.passed&&h.s-S.s>-2&&h.s-S.s<Math.max(12,S.v)*3.3):null;
@@ -5777,7 +5808,7 @@ function hzStep(dt){if(S.path!==0||S.state!=='run'||S.rev)return;
    const had=h.s1;hit('s1',46,'後照鏡刮到山壁','後照鏡——！刮到山壁了！',-h.cliff);if(!had&&h.s1&&S.v>5){S.mirror=-h.cliff;S.mirrorHit=true}hit('s2',100,'輪子壓到懸崖邊','外面是懸崖！！拉回來！',h.cliff)}
   if(h.type==='paddy'){
    if(!h.passed&&S.s>=h.s){h.passed=1;missCheck(h)}
-   if(!h.slid&&S.s>h.s+3&&S.s<h.s+h.len&&S.v>17.5){h.slid=1;const why=warned(h)?'速度太快':h.lateCall?'喊太晚':'沒喊';S.v=Math.min(S.v,2);S.stall=Math.max(S.stall||0,5);addMud(9);hurt(6,'滑進稻田');S.stats.paddySlide=(S.stats.paddySlide||0)+1;breakFlow();
+   if(!h.slid&&S.s>h.s+3&&S.s<h.s+h.len&&S.v>17.5){h.slid=1;const why=warned(h)?'速度太快':h.lateCall?'喊太晚':'沒喊';S.v=Math.min(S.v,2);playerStop('stall');S.stall=Math.max(S.stall||0,5);addMud(9);hurt(6,'滑進稻田');S.stats.paddySlide=(S.stats.paddySlide||0)+1;breakFlow();
     const q=carWorld(1.6,0);puff(q.x,q.y+.3,q.z,16,0x7d6a45,2.6,2.2,3,1.4);rate('滑進稻田！','bad');showWhy('滑進稻田',why,'堤道又窄又滑，先喊「小心」壓到 45 以下');dogSay('滑進田裡了！阿伯開鐵牛來拉我們…',2600);mudNoise(.5,'lowpass',700,120,.5)}
    if(!h.done&&S.s>h.s+h.len){h.done=1;if(!h.slid){S.stats.paddyClean=(S.stats.paddyClean||0)+1;rate('穩穩通過稻田堤道','good')}}}
   if(h.type==='village'){
@@ -6033,10 +6064,14 @@ function buildTruck(o={}){
   for(const sd of [-1,1])for(const wz of [1.25,rz]){if(skipWheel&&skipWheel(sd,wz))continue;const w=new T.Group();w.rotation.order='YXZ';w.position.set(sd*.96,.44+(wheelR-.42),wz);for(const [m,geo] of parts){const o=new T.Mesh(geo,m);o.castShadow=true;w.add(o)}g.add(w);w.userData={sd,wz};wheels.push(w)}}
  // 車底接觸軟陰影：零額外陰影 Pass，遠近都讓皮卡牢牢貼地不浮空
  const csMat=window.__csMat||(window.__csMat=new T.MeshBasicMaterial({map:canvasTex(64,128,(c,w,h)=>{const gr=c.createRadialGradient(w/2,h/2,w*.12,w/2,h/2,w*.5);gr.addColorStop(0,'rgba(12,10,8,.68)');gr.addColorStop(.62,'rgba(14,12,10,.34)');gr.addColorStop(1,'rgba(14,12,10,0)');c.save();c.scale(1,h/w);c.fillStyle=gr;c.fillRect(0,0,w,w);c.restore()}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12}));
- if(LOOK&&LP.car&&BAKED_SHADOWS&&!openBay){const lm=window.__lsMat||(window.__lsMat=new T.MeshBasicMaterial({map:canvasTex(64,128,(c,w,h)=>{c.filter='blur(2px)';c.fillStyle='rgba(16,11,20,.9)';c.fillRect(8,22,48,h);c.fillRect(17,7,30,20)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}));
+ if(LOOK&&LP.car&&BAKED_SHADOWS&&!openBay){const lm=window.__lsMat||(window.__lsMat=new T.MeshBasicMaterial({map:canvasTex(64,128,(c,w,h)=>{const im=c.createImageData(w,h),f=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)};
+   // 太陽斜影照皮卡的高矮分段：車斗與引擎蓋最寬，往外是車頂，最遠是車頂燈架；兩側有輪胎的凸起
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=Math.abs(x+.5-w/2)/(w/2),t=1-(y+.5)/h,i=(y*w+x)*4,wheel=.14*Math.max(f(1-Math.abs(t-.09)/.09),f(1-Math.abs(t-.36)/.09));
+    const body=f((.80+wheel-u)/.22)*f((.60-t)/.14),cab=f((.60-u)/.22)*f((.83-t)/.12),rack=f((.46-u)/.2)*f((.98-t)/.14)*.7;
+    im.data[i]=16;im.data[i+1]=11;im.data[i+2]=20;im.data[i+3]=188*Math.max(body,cab,rack)*(1-.35*t)*f(t/.08)}c.putImageData(im,0,0)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}));
   const l=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,-.5),lm);l.position.y=.06;l.userData.sunShadow=1;g.add(l);g.userData.sunShadow=l;
   l.onBeforeRender=()=>{};}
- const cs2=!openBay?window.__cs2||(window.__cs2=new T.MeshBasicMaterial({map:canvasTex(64,128,(c,w,h)=>{const im=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=Math.max(0,Math.abs(x+.5-w/2)/(w/2)-.52)/.48,v=Math.max(0,Math.abs(y+.5-h/2)/(h/2)-.74)/.26,k=Math.max(0,1-Math.hypot(u,v)),i=(y*w+x)*4;im.data[i]=10;im.data[i+1]=7;im.data[i+2]=8;im.data[i+3]=235*k*k*(3-2*k)}c.putImageData(im,0,0)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12})):null;
+ const cs2=!openBay?window.__cs2||(window.__cs2=new T.MeshBasicMaterial({map:canvasTex(64,128,(c,w,h)=>{const im=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=Math.max(0,Math.abs(x+.5-w/2)/(w/2)-.52)/.48,v=Math.max(0,Math.abs(y+.5-h/2)/(h/2)-.74)/.26,k=Math.max(0,1-Math.hypot(u,v)),i=(y*w+x)*4,q=Math.max(0,1-Math.hypot((Math.abs(x+.5-w/2)/(w/2)-.62)/.24,(Math.abs(y+.5-h/2)/(h/2)-.52)/.17));im.data[i]=10;im.data[i+1]=7;im.data[i+2]=8;im.data[i+3]=Math.max(205*k*k*(3-2*k),250*q*q*(3-2*q))}c.putImageData(im,0,0)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12})):null;
  const csh=new T.Mesh(cs2?new T.PlaneGeometry(3.1,6):new T.PlaneGeometry(2.75,5.45),cs2||(openBay?csMat.clone():csMat));csh.rotation.x=-Math.PI/2;csh.position.set(0,.065,-.2);g.add(csh);
  // 車損：泥巴貼片（依髒汙程度逐片出現）
  const splats=[];{const tx=mudSplatTex(),m=new T.MeshStandardMaterial({map:tx,transparent:true,alphaTest:.35,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,side:T.DoubleSide});
@@ -6128,14 +6163,14 @@ function duelStep(dt){
  if(ROLE||S.state!=='run')return;const D=DUEL,me=S.s,busy=S.path!==0||S.rev||S.tyre||S.bog||S.air&&S.airT>1;
  if(!D.r){const z=DUELS[D.n];if(!z)return;if(me>z.start+90){D.n++;return}
   if(me<z.start+12||busy)return;
-  const pool=RVS.filter(r=>!r.broken&&!r.blow&&!(r.bogT>0)&&!r.fin),near=a=>a.sort((x,y)=>Math.abs(x.s-me)-Math.abs(y.s-me))[0];
+  const pool=RVS.filter(r=>!r.broken&&!r.blow&&!(r.bogT>0)&&!(r.fixT>0)&&!r.fin),near=a=>a.sort((x,y)=>Math.abs(x.s-me)-Math.abs(y.s-me))[0];
   let r=near(pool.filter(x=>Math.abs(x.s-me)<60));
   if(!r&&(r=near(pool.filter(x=>x.s<me))))r.s=Math.max(r.s,me-22);if(!r)r=near(pool.filter(x=>x.s-me<110)); // 從後面追上來，看不到位置跳動
   if(!r)return;
   Object.assign(D,{r,z,hit:false,t:0,side:Math.abs(r.d-S.d)>.4?Math.sign(r.d-S.d):S.d>0?-1:1});r.v=Math.max(r.v,S.v);r.slip=0;S.boostCd=0;S.stats.duels=(S.stats.duels||0)+1;
   say(`${r.name}貼上來了！喊「衝！」搶進彎`,3,'rival',2600);dogExp('cool',2,true);if(typeof beepNoise==='function')beepNoise(.35,700,.2);return}
  const r=D.r;D.t+=dt;if(S.boostT>0)D.hit=true;
- if(busy||r.blow||r.bogT>0){D.r=null;D.n++;return}
+ if(busy||r.blow||r.bogT>0||r.fixT>0){D.r=null;D.n++;return}
  if(me<D.z.end-70)return;
  D.r=null;D.n++;
  if(r.s<me){S.stats.duelWin=(S.stats.duelWin||0)+1;r.v*=.86;r.passT=S.time;say(`搶贏${r.name}！金幣 +15`,3,'good',2000);goodSfx(1);dogSay('搶到啦！他的臉都綠了！',1800);dogExp('happy',1.6,true)}
@@ -6148,13 +6183,13 @@ const BLOW={n:0,max:2,next:25+Math.random()*35,r:null};
 const blowSpotOk=s=>s<FIN-450&&!FAST_STRAIGHTS.some(f=>s>f.start-65&&s<f.end+65)&&clearAhead(s-100,118)&&!(ELE&&Math.abs(ELE.s-s)<220)&&!RIVERS.some(h=>Math.abs(h.s-s)<180)&&!(BRK&&Math.abs(BRK.s-s)<150);
 const blowOpen=()=>{const r=BLOW.r;return!!r&&!DRV.on&&r.blow.open&&!r.blow.pick&&!r.blow.done};
 function blowButtons(on){for(const b of $('calls').querySelectorAll('button')){const c=b.dataset.c;if(c!=='L'&&c!=='R')continue;const sp=b.querySelector('span');if(sp)sp.textContent=on?{L:'◀ 左閃',R:'右閃 ▶'}[c]:{L:'左轉',R:'右轉'}[c];b.classList.toggle('dodge',on)}}
-function blowStart(r,side,kind){if(kind!=='bog')BLOW.n++;BLOW.r=r;r.blow={kind,side:side||(Math.random()<.5?-1:1),open:false,pick:null,done:false,wait:7+Math.random()*3};if(kind==='bog')r.v=0;
+function blowStart(r,side,kind){if(kind!=='bog'){BLOW.n++;r.faults=(r.faults||0)+1}BLOW.r=r;r.blow={kind,side:side||(Math.random()<.5?-1:1),open:false,pick:null,done:false,wait:7+Math.random()*3};if(kind==='bog')r.v=0;
  r.passT=-99;beepNoise(.35,180,.65);S.stats.blows=(S.stats.blows||0)+1;
  if(ROLE!=='driver'){const bg=kind==='bog';bookReceipt(bg?'前車陷泥・準備閃':'前車爆胎・準備閃','wait',2.6);say(r.name+(bg?' 陷在泥裡動不了！':' 爆胎停下來了！'),3,'radio',2400);dogSay(bg?'前面有車陷住了！':'前面有車爆胎！',1500);dogExp('scared',1.6);if(bg)rvSay('哇！陷住了！',1600,r)}}
 function blowPick(side){const r=BLOW.r;if(!blowOpen())return false;
  if(side!=='L'&&side!=='R'){bookReceipt('要選左閃或右閃','wait');return true}
  r.blow.pick=side;blowButtons(false);S.stats.calls++;bookReceipt((side==='L'?'左':'右')+'閃・收到');dogSay(side==='L'?'閃左邊！':'閃右邊！',900);return true}
-const blowLane=()=>{const r=BLOW.r;if(!r||DRV.on||S.path!==0||!r.blow.pick)return null;const d=r.s-S.s;return d>-8&&d<130?(r.blow.pick==='L'?-2.3:2.3):null};
+const blowLane=()=>{const r=BLOW.r;if(DRV.on||S.path!==0)return null;if(!r||!r.blow.pick){const q=RVS.find(x=>x.fixT>0&&x.s-S.s>-8&&x.s-S.s<60);return q?-Math.sign(q.fixD)*1.3:null}const d=r.s-S.s;return d>-8&&d<130?(r.blow.pick==='L'?-2.3:2.3):null};
 function blowSpeed(vt){const r=BLOW.r;if(!r||DRV.on||S.path!==0||r.blow.done||r.blow.pick)return vt;const d=r.s-S.s;
  return d>0&&d<34?Math.min(vt,Math.sqrt(81+2*BR*Math.max(0,d-9))):vt}
 function blowResolve(r){const b=r.blow;b.done=true;if(b.open&&!b.pick)blowButtons(false);b.open=false;
@@ -6169,7 +6204,7 @@ function blowStep(dt){
  const r=BLOW.r;
  if(!r){
   if(BLOW.n>=BLOW.max||S.time<BLOW.next||S.path!==0||S.rev||S.tyre||S.bog||S.rescue||S.fin1||HELP.on||window.__noblow)return;
-  const q=RVS.find(x=>!x.broken&&!(x.id==='frog'&&BRK)&&!x.fin&&x.s-S.s>115&&x.s-S.s<340&&blowSpotOk(x.s+x.v*x.v/48));
+  const q=RVS.find(x=>!x.broken&&!(x.fixT>0)&&!(x.id==='frog'&&BRK)&&!x.fin&&x.s-S.s>115&&x.s-S.s<340&&blowSpotOk(x.s+x.v*x.v/48));
   if(q)blowStart(q);
   return}
  const b=r.blow,d=r.s-S.s;
@@ -6202,12 +6237,26 @@ function rivAir(r,dt){
  r.land=clamp(imp/12,.2,1);if(DRV.on&&imp>LAND.tol)r.v*=1-Math.min(.16,(imp-LAND.tol)*.03);
  const gap=r.s-(S.path===0?S.s:mainS());if(gap>-30&&gap<130){const p=at(MAIN,r.s-1.5);puff(p.x+Math.cos(p.th)*r.d,p.y+.2,p.z+Math.sin(p.th)*r.d,8,0xb59f7e,3,2.4,1.4);if(Math.abs(gap)<40)beepNoise(.18,210,.2)}}
 const rivFly=r=>r.air&&!r.blow&&!r.broken&&!(r.bogT>0);
+/* 對手也會壞車：經過會弄壞車的地形各自碰運氣，停下的時間和玩家修車差不多；玩家停車次數多出兩次以上時，領先的對手會補上 */
+const RIV_RISK={holes:[.18,'belt'],log:[.15,'leak'],jump:[.12,'susp'],ford:[.12,'snorkel'],river:[.12,'snorkel'],beach:[.15,'bog'],board:[.12,'stall'],paddy:[.12,'stall'],flood:[.12,'stall'],rock:[.12,'tyre']};
+const RIV_FIX={belt:[10,'皮帶掉了'],spark:[9,'引擎斷火'],leak:[10,'水管破了'],susp:[9,'避震歪了'],snorkel:[9,'進氣管撞歪'],wire:[9,'電線扯掉'],tyre:[10,'爆胎'],bog:[11,'陷車'],stall:[5,'熄火']};
+function playerStop(job){if(TUT)return;const n=S.stats.stops=(S.stats.stops||0)+1;
+ const q=RVS.filter(r=>!r.broken&&!r.fin&&!r.owe&&!(r.fixT>0)&&r.s>S.s&&(r.faults||0)<=n-2).sort((a,b)=>b.s-a.s)[0];if(q)q.owe=RIV_FIX[job]?job:'belt'}
+const rivCanStop=r=>r.s<FIN-300&&!r.blow&&!(r.bogT>0)&&DUEL.r!==r&&clearAhead(r.s,45)&&Math.abs(kAt(MAIN,r.s+20))<.004&&!RIVERS.some(h=>Math.abs(h.s-r.s)<120)&&!(BRK&&Math.abs(BRK.s-r.s)<150)&&!(ELE&&Math.abs(ELE.s-r.s)<200)&&!RVS.some(x=>x!==r&&(x.fixT>0||x.blow||x.bogT>0)&&Math.abs(x.s-r.s)<80);
+function rivRisk(r,h){const k=RIV_RISK[h.type];if(!k||TUT||S.state!=='run'||(r.seen||(r.seen=new Set)).has(h))return;r.seen.add(h);
+ if(!r.owe&&(r.faults||0)<JOB_MAX&&S.time>=(r.fixNext||0)&&Math.random()<k[0])r.owe=k[1]}
+function rivFixStart(r){const job=r.owe,[sec,what]=RIV_FIX[job];r.owe=null;r.fixT=sec+Math.random()*2;r.job=job;r.fixD=r.d<0?-3.1:3.1;r.faults=(r.faults||0)+1;r.fixNext=S.time+r.fixT+25;r.passT=-99;
+ if(!/bog|tyre|stall/.test(job)){r.hood0=r.truck.hood.rotation.x;r.truck.hood.rotation.x=-.7}
+ const gap=r.s-(S.path===0?S.s:mainS());if(gap>-5&&gap<220&&ROLE!=='driver'){say(`${r.name}${what}，停在路邊！`,3,'radio',2400);rvSay('哇！車子不行了！',1600,r)}}
+function rivFixStep(r,dt){r.fixT-=dt;r.v=Math.max(0,r.v-24*dt);r.s=Math.min(MAIN.len-2,r.s+r.v*dt);r.d+=(r.fixD-r.d)*(1-Math.exp(-4*dt));rivAir(r,dt);
+ if(r.fixT<=0){if(r.hood0!==undefined){r.truck.hood.rotation.x=r.hood0;r.hood0=undefined}r.v=0;r.slip=0}}
 function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf=SURFM[rIdx],rHz=SURFH[rIdx]>=0?HZI[SURFH[rIdx]]:null,inDeepMud=rHz?.type==='mud'&&rHz.skin==='deep',inMud=rSf===1,inRoller=!!ROLLERS[rIdx],rough=WX==='rain'||inMud;let vt=VMAX*(r.wetK&&rough?r.wetK:r.k+(r.late||0)*sstep(.74,.96,prog))*(DRV.on?RIV_DRV.k:1);const main=r===RIV;
  vt*=gradeK(r.s);
  let slow=Infinity,jumpAhead=false,inHoles=false; // 對手全面對齊玩家的全地形與全障礙限速
  for(const h of HZ){
   const d=h.s-r.s,len=h.type==='climb'?70:h.len||10,look=h.type==='river'?105:h.type==='ford'?90:65;
   if(h.type==='jump'&&d>-5&&d<70)jumpAhead=true;
+  if(d<=0&&d>-len)rivRisk(r,h);
   if(d>=look||d<=-len)continue;
   if(h.type==='holes')inHoles=true;
   const cap=h.skin==='cow'||h.skin==='cane'||h.skin==='vendor'?16.5:
@@ -6221,14 +6270,16 @@ function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf
  const inSlowZone=inMud||inRoller||slow<34;
  if(r.id==='frog'&&prog>.52&&!r.broken)vt*=.9;
  if(r.broken){r.v=0;r.s=BRK.s;r.d=BRK.d;return}
- if(inDeepMud&&r.bogFor!==rHz){r.bogFor=rHz;const gp=r.s-(S.path===0?S.s:mainS()),ev=!BLOW.r&&!DRV.on&&S.state==='run'&&S.path===0&&gp>30&&gp<260,block=!DRV.on&&gp>-8&&gp<300;if(Math.random()<.5&&(ev||!block)&&!RVS.some(x=>x!==r&&(x.bogT>0||x.blow)&&Math.abs(x.s-r.s)<120)){r.bogT=3.5+Math.random()*2.5;if(ev){blowStart(r,r.d>0?1:-1,'bog');r.bogT=0}else if(main){dogSay('對手陷進泥裡了！',1600);rvSay('哇！陷住了！',1600,r)}}}
+ if(r.fixT>0){rivFixStep(r,dt);return}
+ if(r.owe&&S.state==='run'&&rivCanStop(r)){rivFixStart(r);return}
+ if(inDeepMud&&r.bogFor!==rHz){r.bogFor=rHz;const gp=r.s-(S.path===0?S.s:mainS()),ev=!BLOW.r&&!DRV.on&&S.state==='run'&&S.path===0&&gp>30&&gp<260,block=!DRV.on&&gp>-8&&gp<300;if(Math.random()<.5&&(ev||!block)&&!RVS.some(x=>x!==r&&(x.bogT>0||x.blow)&&Math.abs(x.s-r.s)<120)){r.bogT=9+Math.random()*2;r.faults=(r.faults||0)+1;if(ev){blowStart(r,r.d>0?1:-1,'bog');r.bogT=0}else if(main){dogSay('對手陷進泥裡了！',1600);rvSay('哇！陷住了！',1600,r)}}}
  if(r.bogT>0){r.bogT-=dt;r.v=0;if(Math.random()<.35){const p=at(MAIN,r.s);puff(p.x+Math.cos(p.th)*r.d,p.y+.3,p.z+Math.sin(p.th)*r.d,2,0x3a2716,1.6,.8,1.2,.9)}return}
  if(r.id==='frog'&&BRK&&r.s>=BRK.s-1){r.broken=true;r.v=0;r.s=BRK.s;r.d=BRK.d;r.truck.hood.rotation.x=-.7;return}
  for(let a=10;a<=90;a+=10){const k=Math.abs(kAt(MAIN,r.s+a));if(k>.004){const sfG=SURFP[SURFM[clamp((r.s+a)|0,0,SURFM.length-1)]].g*(1-.45*(AQS[clamp((r.s+a)|0,0,MAIN.len)]||0));vt=Math.min(vt,Math.sqrt(GRIP*(DRV.on?RIV_DRV.g:.82)*sfG/k)*.95*(r.cornerK||1)+a*.03)}}
  if(jumpAhead)vt=Math.min(vt,34);
  vt=Math.min(vt,slow);
  const me=S.path===0?S.s:mainS(),gap=r.s-me;
- r.t-=dt;if(r.t<=0){r.t=(r.slipT?.[0]??12)+Math.random()*(r.slipT?.[1]??10);if(r.id!=='ginger'){r.slip=1.1;if(main&&Math.abs(gap)<150){dogSay(pick(['他打滑了！','對手在甩尾！']),1500);rvSay('哇啊！打滑！',1400,r)}}}
+ r.t-=dt;if(r.t<=0){r.t=(r.slipT?.[0]??12)+Math.random()*(r.slipT?.[1]??10);if(r.id!=='ginger'){r.slip=1.1;if(!r.owe&&(r.faults||0)<JOB_MAX&&S.time>=(r.fixNext||0)&&Math.random()<.08)r.owe='wire';if(main&&Math.abs(gap)<150){dogSay(pick(['他打滑了！','對手在甩尾！']),1500);rvSay('哇啊！打滑！',1400,r)}}}
  {const q=AQI[clamp(r.s|0,0,MAIN.len)];if(q&&r.aqFor!==q){r.aqFor=q;if(Math.random()<.4){r.slip=.9;if(Math.abs(gap)<90)rvSay('哇！好滑！',1300,r)}}}
  if(r.slip>0){r.slip-=dt;vt*=.55;if(Math.random()<.5){const p=at(MAIN,r.s);puff(p.x+Math.cos(p.th)*r.d,p.y+.3,p.z+Math.sin(p.th)*r.d,1,0xb59f7e,1.5,.6,.45,.85)}}
  vt*=(inMud?.96:(r.wetK&&rough?.978:.958))*(DRV.on?RIV_DRV.m:1); // 彎道與障礙限速也依車隊實力打折，全對的玩家追得過去
@@ -6245,7 +6296,7 @@ function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf
  if(S.state==='run'&&S.path===0&&!inSlowZone&&gap<-4&&gap>-30&&Math.min(r.v,vt)>S.v+1.2&&S.time>20&&S.time-(r.passT??-99)>20&&clearAhead(me,120)&&!hot())r.passT=S.time;
  const passing=S.path===0&&!inSlowZone&&S.time-(r.passT??-99)<5&&gap<8;
  const tight=HZ.find(h=>(LANE.includes(h.type)||h.type==='narrow'||h.type==='bridge')&&r.s>h.s-(LANE.includes(h.type)?17:34)&&r.s<h.s+(h.len||0)+8);
- const wall=RVS.find(x=>x!==r&&(x.blow||x.bogT>0)&&x.s-r.s>-6&&x.s-r.s<55);if(wall)vt=Math.min(vt,22);
+ const wall=RVS.find(x=>x!==r&&(x.blow||x.bogT>0||x.fixT>0)&&x.s-r.s>-6&&x.s-r.s<55);if(wall)vt=Math.min(vt,22);
  // 紅辣椒並排時會往玩家這邊擠
  const squeeze=r.id==='chili'&&S.state==='run'&&S.path===0&&!inSlowZone&&Math.abs(gap)<6&&(S.time+r.ph)%8<1.4;
  if(!r.traitSaid&&S.time>12&&Math.abs(gap)<40&&!hot()&&S.time-(S.traitAt||-99)>14){r.traitSaid=1;S.traitAt=S.time;rvSay(r.trait,2000,r)}
@@ -6279,7 +6330,7 @@ function carsStep(dt){
  if(S.state!=='run')return;
  bumpCd-=dt;
  if(S.path===0&&!S.rev)for(const r of RVS){
-  if(r.blow&&!DRV.on)continue;
+  if((r.blow||r.fixT>0)&&!DRV.on)continue;
   const rel=r.s-S.s,diff=S.d-r.d,along=CL-Math.abs(rel),across=CW-Math.abs(diff);
   if(rel>0&&rel<18&&Math.abs(diff)<CW+.35&&S.v>8&&Math.abs(r.v-S.v)<2.5)currentSegment().follow+=dt;
   if(along<=0||across<=(r.v<4?.15:0)||Math.abs(S.y-(rivFly(r)?r.y:yAt(MAIN,r.s)))>1.65)continue; // 停住的車留一點寬容，滑開後才不會卡在邊緣
@@ -6584,8 +6635,8 @@ function render(dt){
    m.position.set(q.x+Math.cos(q.th)*r.d,fly?r.y:q.y-.09*(r.land||0),q.z+Math.sin(q.th)*r.d);m.rotation.set(r.tilt,-q.th,0);if(r.blow){m.rotation.z=r.blow.side*.075;m.position.y-=.07}
    r.hazard.visible=!!r.blow&&S.time*3%1<.55;
    if(r.blow&&m.visible&&(r.smokeT=(r.smokeT||0)-.033)<=0){r.smokeT=.14;puff(m.position.x,q.y+.5,m.position.z,1,0xcfcac0,1.2,1.4,.45,1.8)}
-   if(r.tri){r.tri.visible=r.broken||!!r.blow;
-   if(r.broken&&m.visible&&r.truck.hood.rotation.x<-.1&&(r.smokeT=(r.smokeT||0)-.033)<=0){r.smokeT=.16;puff(m.position.x+Math.sin(q.th)*1.4,q.y+1.5,m.position.z-Math.cos(q.th)*1.4,1,0xd9d9d4,1.1,1.5,.35,1.9)}}}
+   if(r.tri){r.tri.visible=r.broken||!!r.blow||r.fixT>0;
+   if((r.broken||r.fixT>0)&&m.visible&&r.truck.hood.rotation.x<-.1&&(r.smokeT=(r.smokeT||0)-.033)<=0){r.smokeT=.16;puff(m.position.x+Math.sin(q.th)*1.4,q.y+1.5,m.position.z-Math.cos(q.th)*1.4,1,0xd9d9d4,1.1,1.5,.35,1.9)}}}
  for(const h of HZ)if(h.type==='chick'&&h.objs&&h.skin!=='vendor'){
   const p=at(MAIN,h.s);
   for(const [i,c] of h.objs.entries()){
@@ -7887,7 +7938,7 @@ function perfTick(raw){if(document.hidden||S.state!=='run'||S.tyre||raw<=0||raw>
  if(PERF.test){const better=PERF.ema<PERF.test*.9;PERF.test=0;if(COARSE&&PERF.lvl===4&&!better){PERF.no4=1;setQuality(3);return}if(!COARSE&&!better){setQuality(PERF.was);PERF.lock=true;return}}
  PERF.slow=PERF.ema>(COARSE?17.3:25)?PERF.slow+raw:0;PERF.fast=PERF.ema<(COARSE?16.9:18)?PERF.fast+raw:0;
  const overloaded=COARSE&&PERF.ema>24;
- if(PERF.slow>(overloaded?.65:COARSE?1.7:3)&&PERF.lvl<(COARSE?PERF.no4?3:4:2)){if(COARSE)PERF.ups=Math.min(4,PERF.ups+1);PERF.was=PERF.lvl;PERF.test=PERF.ema;setQuality(PERF.lvl+1)}else if(PERF.fast>(COARSE?16*(1+PERF.ups):8)&&PERF.lvl>0&&(COARSE||PERF.ups<2)){if(!COARSE)PERF.ups++;setQuality(PERF.lvl-1)}}
+ if(PERF.slow>(overloaded?.65:COARSE?1.7:3)&&PERF.lvl<(COARSE?PERF.no4?3:4:2)){if(COARSE&&!PERF.noAA){PERF.noAA=true;PERF.slow=0;PERF.cool=1.6;return}if(COARSE)PERF.ups=Math.min(4,PERF.ups+1);PERF.was=PERF.lvl;PERF.test=PERF.ema;setQuality(PERF.lvl+1)}else if(PERF.fast>(COARSE?16*(1+PERF.ups):8)&&PERF.lvl>0&&(COARSE||PERF.ups<2)){if(!COARSE)PERF.ups++;setQuality(PERF.lvl-1)}}
 /* 離開畫面就停下（畫面、聲音、連線輪詢），避免手機在背景持續發熱 */
 let IDLE=false;
 function frame(t){requestAnimationFrame(frame);if(IDLE){last=t;return}if(LOAD.on){last=t;meterState=null;return}const raw=(t-last)/1000||0,dt=Math.min(.05,raw);last=t;perfTick(raw);fpsTick(raw);if(COARSE&&!NOOPT){R.shadowMap.autoUpdate=false;if(++PERF.f%(PERF.lvl>=2?4:3)===0)R.shadowMap.needsUpdate=true}else if(PERF.lvl>=2&&++PERF.f%2===0)R.shadowMap.needsUpdate=true;if(S.state==='service'){const js0=FPSM?performance.now():0;serviceTick(dt);if(WX==='rain')drawRain(dt);const js1=FPSM?performance.now():0;svcRender();if(FPSM){const js2=performance.now();FPSM.tStep+=js1-js0;FPSM.js+=js2-js0;FPSM.jn++;FPSM.pj=js2-js0;FPSM.pn=typeof n==='number'?n:0;FPSM.pp=R.info.programs?R.info.programs.length:0;FPSM.pt=R.info.memory.textures;FPSM.pg=R.info.memory.geometries}return}const js0=FPSM?performance.now():0;acc+=dt*(S.slowT>0?.3:S.sk?.45:S.tutHold?.12:1);S.slowT=Math.max(0,S.slowT-dt);let n=0;if(SHOWFF&&S.state==='run')showFF();while(acc>=1/60&&n<5){step(1/60);acc-=1/60;n++}if(n>=5)acc=0;const js1=FPSM?performance.now():0;if(S.state==='service')svcRender();else render(dt);if(FPSM){const js2=performance.now();FPSM.tStep+=js1-js0;FPSM.js+=js2-js0;FPSM.jn++;FPSM.pj=js2-js0;FPSM.pn=typeof n==='number'?n:0;FPSM.pp=R.info.programs?R.info.programs.length:0;FPSM.pt=R.info.memory.textures;FPSM.pg=R.info.memory.geometries}}
@@ -8037,7 +8088,10 @@ void main(){
 }`,{t:{value:r1.texture},uSun:{value:new T.Vector3(.5,.5,0)}});
  // 手機直接從場景顏色取高光，濕路反射由原本的環境貼圖提供。
  const localHighlights=COARSE&&!NOOPT;
- const comp=sm(`uniform sampler2D tC,tD,t1,t2,tAO,tR;uniform float speed,near,far,vig,bloom,punch,uAO,uRay,uTime,uGrain,uAsp,uHaze;uniform vec2 px;uniform vec3 uSun;
+ const TONE=({clear:'2.1',dusk:'1.8',fog:'1.3',rain:'1.3'})[WXK]||'1.';
+ const comp=sm(`uniform sampler2D tC,tD,t1,t2,tAO,tR;uniform float speed,near,far,vig,bloom,punch,uAO,uRay,uTime,uGrain,uAsp,uHaze;uniform vec2 px;uniform vec3 uSun;uniform float uAA;
+vec3 tm(vec2 u){vec3 s=texture2D(tC,u).rgb;return s/(1.+s);}
+float lum(vec3 v){return dot(v,vec3(.299,.587,.114));}
 float dist(vec2 p){float d=texture2D(tD,p).x;return near*far/(far-d*(far-near));}
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 void main(){
@@ -8049,8 +8103,17 @@ void main(){
  if(k>.01){vec2 dir=vUv-vec2(.5,.6);vec3 sum=c;float w=1.;const int taps=${COARSE&&!NOOPT?2:5};for(int i=1;i<=taps;i++){vec2 p=vUv-dir*k*.13*float(i)/float(taps);if(dist(p)>4.2){sum+=texture2D(tC,p).rgb;w+=1.;}}c=sum/w;}
  else{
   // 對比自適應微銳化升頻（CAS 概念）：讓內部降載 3D 升頻至 1.75x 依然清脆立體
-  ${COARSE?'vec3 n1=texture2D(tC,vUv+px).rgb,n2=texture2D(tC,vUv-px).rgb,nb=(n1+n2)*.5;':'vec3 nb=(texture2D(tC,vUv+vec2(px.x,0.)).rgb+texture2D(tC,vUv-vec2(px.x,0.)).rgb+texture2D(tC,vUv+vec2(0.,px.y)).rgb+texture2D(tC,vUv-vec2(0.,px.y)).rgb)*.25;'}
-  c=max(c+clamp(c-nb,vec3(-.22),vec3(.22))*.46,0.);
+  // 在壓縮後的亮度裡算，結果限制在鄰近像素的範圍內，物件外圈不會冒黑邊（手機取兩點，電腦取四點）
+  vec3 a=c/(1.+c),${COARSE?'p0=texture2D(tC,vUv+px).rgb,p1=texture2D(tC,vUv-px).rgb;p0/=1.+p0;p1/=1.+p1;vec3 nb=(p0+p1)*.5,mn=min(p0,p1),mx=max(p0,p1);':'p0=texture2D(tC,vUv+vec2(px.x,0.)).rgb,p1=texture2D(tC,vUv-vec2(px.x,0.)).rgb,p2=texture2D(tC,vUv+vec2(0.,px.y)).rgb,p3=texture2D(tC,vUv-vec2(0.,px.y)).rgb;p0/=1.+p0;p1/=1.+p1;p2/=1.+p2;p3/=1.+p3;vec3 nb=(p0+p1+p2+p3)*.25,mn=min(min(p0,p1),min(p2,p3)),mx=max(max(p0,p1),max(p2,p3));'}
+  // 邊緣抗鋸齒：只有對比明顯的邊多取樣，平坦處照舊銳化；手機跑不順時最先關掉它
+  bool edge=false;
+  if(uAA>.5){vec3 p2=tm(vUv+vec2(px.x,-px.y)),p3=tm(vUv+vec2(-px.x,px.y));
+   float m=lum(a),ne=lum(p0),sw=lum(p1),se=lum(p2),nw=lum(p3),lo=min(m,min(min(ne,sw),min(se,nw))),hi=max(m,max(max(ne,sw),max(se,nw)));
+   if(hi-lo>max(.05,hi*.14)){edge=true;
+    vec2 g=vec2(ne+se-nw-sw,nw+ne-sw-se),d=vec2(-g.y,g.x);d=clamp(d/(min(abs(d.x),abs(d.y))+(ne+nw+se+sw)*.03125+.0078),-4.,4.)*px;
+    vec3 A=(tm(vUv-d/6.)+tm(vUv+d/6.))*.5,B=A*.5+(tm(vUv-d*.5)+tm(vUv+d*.5))*.25;float lb=lum(B);a=lb<lo||lb>hi?A:B;}}
+  if(!edge)a=clamp(a+(a-nb)*.5,min(a,mn),max(a,mx));
+  c=a/max(1.-a,1e-3);
  }
  // 半解析度冷色調環境光遮蔽
  if(uAO>.001){float ao=texture2D(tAO,vUv).r;c*=mix(vec3(1.),vec3(ao,mix(ao,1.,.05),mix(ao,1.,.12)),uAO);}
@@ -8066,7 +8129,7 @@ void main(){
   c+=fl*uSun.z*uRay*.9;
  }
  float l=dot(c,vec3(.2126,.7152,.0722));
- c*=mix(vec3(.93,.99,1.07),vec3(1.08,1.01,.91),smoothstep(.06,.58,l));
+ c*=mix(1.+vec3(-.07,-.01,.07)*${TONE},1.+vec3(.08,.01,-.09)*${TONE},smoothstep(.06,.58,l));
  c=max(mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+punch*1.35),0.);c=pow(c/.18,vec3(1.+punch))*.18;
  vec2 v=(vUv-.5)*vec2(1.,.8);c*=1.-vig*smoothstep(.18,.5,dot(v,v));
  gl_FragColor=vec4(c,1.);
@@ -8075,7 +8138,7 @@ void main(){
  gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*gl_FragColor.rgb*(3.-2.*gl_FragColor.rgb),.24);
  #include <colorspace_fragment>
  if(uGrain>.001){float g=hash(gl_FragCoord.xy+fract(uTime*7.31)*517.)-.5;gl_FragColor.rgb=clamp(gl_FragColor.rgb+g*uGrain*(1.-.55*l),0.,1.);}
-}`,{tC:{value:main.texture},tD:{value:main.depthTexture},t1:{value:a1.texture},t2:{value:a2.texture},tAO:{value:ao2.texture},tR:{value:r2.texture},speed:{value:0},vig:{value:SUNNY?.14:.42},bloom:{value:SUNNY?.24:1},punch:{value:SUNNY?.055:0},uAO:{value:0},uRay:{value:0},uTime:{value:0},uGrain:{value:0},uAsp:{value:1},uHaze:{value:0},px:{value:new T.Vector2()},uSun:{value:new T.Vector3(.5,.5,0)},near:{value:.05},far:{value:1400}});
+}`,{tC:{value:main.texture},tD:{value:main.depthTexture},t1:{value:a1.texture},t2:{value:a2.texture},tAO:{value:ao2.texture},tR:{value:r2.texture},speed:{value:0},vig:{value:SUNNY?.14:.42},bloom:{value:SUNNY?.24:1},punch:{value:SUNNY?.055:0},uAO:{value:0},uRay:{value:0},uTime:{value:0},uGrain:{value:0},uAsp:{value:1},uHaze:{value:0},px:{value:new T.Vector2()},uAA:{value:0},uSun:{value:new T.Vector3(.5,.5,0)},near:{value:.05},far:{value:1400}});
  const size=new T.Vector2(),sunDir=new T.Vector3(...(LOOK?SUNO:[-75,82,34])).normalize(),camPosW=new T.Vector3(),camDirW=new T.Vector3(),sunProj=new T.Vector3(),NOAO=Q.has('noao')||(COARSE&&!Q.has('ssao'));let W=0,H=0,MW=0,MH=0,RS0=0;
  // 手機只需重畫手和路書。共用幾何、材質與動態頁面貼圖，避開第二次走訪整條賽道。
  const bookScene=COARSE&&!NOOPT?new T.Scene():null;
@@ -8153,7 +8216,7 @@ void main(){
    if(!(COARSE&&!NOOPT)){blur.uniforms.t.value=a1.texture;blur.uniforms.d.value.set(0,0);pass(blur,a2);blur2(a2,b2,MW>>3,MH>>3);blur2(a2,b2,MW>>3,MH>>3)}}
    const cu=comp.uniforms;
    cu.bloom.value=NOGLOW?0:still?(SUNNY?.24:.44):(SUNNY?.30:NIGHT?.6:1.05);cu.speed.value=RM||still||localHighlights?0:Math.min(1,sstep(12,44,S.v)*(1+(S.boostT>0?.35:0)));cu.near.value=camera.near;cu.far.value=camera.far;
-   cu.px.value.set(1/MW,1/MH);cu.uAsp.value=asp;cu.uAO.value=aoOn?(still?.66:SUNNY?.82:.76):0;cu.uRay.value=rayOn;cu.uTime.value=fxT;cu.uGrain.value=RF||compact||SHOWFX?0:.018;cu.vig.value=SHOWFX?.06:LOOK?LP.vg:SUNNY?.14:.42;cu.punch.value=SHOWFX?(SUNNY?.1:.08):LOOK?LP.pu:SUNNY?.055:0;if(SHOWFX)cu.uAO.value*=.55;cu.uHaze.value=(SUNNY||LOOK)&&!still&&!compact?(1-shw*.8):0;
+   cu.px.value.set(1/MW,1/MH);cu.uAA.value=COARSE&&!NOOPT&&PERF.lvl===0&&!PERF.noAA&&!Q.has('noaa')?1:0;cu.uAsp.value=asp;cu.uAO.value=aoOn?(still?.66:SUNNY?.82:.76):0;cu.uRay.value=rayOn;cu.uTime.value=fxT;cu.uGrain.value=RF||compact||SHOWFX?0:.018;cu.vig.value=SHOWFX?.06:LOOK?LP.vg:SUNNY?.14:.42;cu.punch.value=SHOWFX?(SUNNY?.1:.08):LOOK?LP.pu:SUNNY?.055:0;if(SHOWFX)cu.uAO.value*=.55;cu.uHaze.value=(SUNNY||LOOK)&&!still&&!compact?(1-shw*.8):0;
    pass(comp,null);
    drawBookHi(camera);
    if(FPSM)FPSM.tPost+=performance.now()-t1},
@@ -8391,8 +8454,11 @@ function upgradeScenery(){
   else if(src.userData.kind==='rcrown')set(rubCrown,rubM,false);
   else if(src.userData.kind==='grove')set(grove,groveMts,false)}
 }
-function leafGlow(m){if(NIGHT)return m;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-{float bk=max(dot(-normalize(vViewPosition),directionalLights[0].direction),0.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,1.02,.62)*directionalLights[0].color*(bk*bk*bk*.5);}`)};m.customProgramCacheKey=()=>'leafglow';return m}
+// 貼到鏡頭前的葉片淡掉，不會整個畫面被一片葉子蓋住
+const leafNear=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+if(vViewPosition.z<3.2&&vViewPosition.z<1.8+1.4*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;`)};
+function leafGlow(m){if(NIGHT){m.onBeforeCompile=leafNear;m.customProgramCacheKey=()=>'leafnear';return m}m.onBeforeCompile=sh=>{leafNear(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+{float bk=max(dot(-normalize(vViewPosition),directionalLights[0].direction),0.);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,1.02,.62)*directionalLights[0].color*(bk*bk*bk*.5);reflectedLight.directSpecular*=.15;reflectedLight.indirectSpecular*=.15;/* 葉片斜角反射天空會蓋一層灰白 */}`)};m.customProgramCacheKey=()=>'leafglow';return m}
 /* 遠山：三層山稜，越遠越淡越藍、山腳有薄霧；樹冠起伏做在稜線形狀上，不加雜點 */
 function upgradeMountains(){if(!MTN)return;
  for(const o of [...MTN.children]){MTN.remove(o);o.geometry.dispose();o.material.dispose()}
@@ -8590,6 +8656,7 @@ ${LOOK&&DUSKY?' cc=mix(vec3(.50,.36,.40),vec3(1.02,.62,.38),lit)*(.9+.45*pow(sd,
    sc.environment=env;for(const [k,m] of Object.entries(ROADM))if(RAINY&&m.envMap){m.envMap=env;m.needsUpdate=true}}
   // 路面
   for(const [t,k] of [[0,'laterite'],[1,'mud'],[3,'gravel'],[5,'laterite']]){const u=phu(t);u.ph.value=PH[k].d;u.pn.value=PH[k].n;u.on.value=1}
+  PHV.value=PH.verge.d;roadEdge();
   // 地面
   {const m=TG.mesh.material;m.map=PH.verge.d;m.normalMap=PH.verge.n;m.normalScale.set(.8,.8);
    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`{vec3 a=texture2D(map,vMapUv).rgb,b=texture2D(map,vMapUv*.129+.41).rgb;
@@ -8617,7 +8684,7 @@ ${LOOK&&DUSKY?' cc=mix(vec3(.50,.36,.40),vec3(1.02,.62,.38),lit)*(.9+.45*pow(sd,
   const small=new Map([[fernG,[grassG,.85,grM]],[bushG,[grassG,1.25,grM]]]);
   for(const [g,v] of small)v[0]=v[0].map(q=>scaled(q,v[1]));
   const canG=[cardGeo(TA.slot,12.5,.3),cardGeo(TB.slot,11.5,.3)];
-  const canM=[tmA,tmB].map(m=>{if(SUNNY)return m;const q=m.clone();q.color.multiplyScalar(NIGHT?1.2:2);return q});
+  const canM=[tmA,tmB].map(m=>{if(SUNNY)return m;const q=m.clone();q.color.multiplyScalar(NIGHT?1.2:2);q.onBeforeCompile=leafNear;q.customProgramCacheKey=()=>'leafnear';return q});
   let rockM=null,rockGeo=null;rock.scene.updateMatrixWorld(true);rock.scene.traverse(o=>{if(o.isMesh&&!rockGeo){rockGeo=o.geometry.clone().applyMatrix4(o.matrixWorld);rockM=o.material}});
   rockM.roughness=.55;rockM.metalness=0;rockM.color.set(0xb8b0a8);
   rockGeo.computeBoundingBox();const bb=rockGeo.boundingBox;rockGeo.translate(-(bb.min.x+bb.max.x)/2,-(bb.min.y+bb.max.y)/2,-(bb.min.z+bb.max.z)/2);const rk0=1.45/Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);
