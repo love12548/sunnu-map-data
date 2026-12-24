@@ -233,6 +233,13 @@ body.tyre :is(#calls,#drive-controls,#rb,#focusb,#fx,#lines,#bg,#intel,#why,#uti
 #dustveil{position:fixed;inset:0;z-index:60;opacity:0;pointer-events:none;transition:opacity .75s;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 22% 68%,#e0ac80 0,transparent 44%),radial-gradient(circle at 76% 32%,#d59a6c 0,transparent 48%),radial-gradient(circle at 60% 88%,#c78458 0,transparent 40%),#b5744c}
 #dustveil b{font:900 22px system-ui;color:#fff6e2;text-shadow:0 2px 6px rgba(0,0,0,.55);padding:0 20px;text-align:center}
 #dustveil.on,html.go #dustveil{opacity:1}
+#dustveil .dv{display:grid;justify-items:center;gap:10px;width:min(320px,82vw);color:#fff6e2;text-align:center;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+#dustveil .dv span,#dustveil .dv small,#dustveil .waitbar{display:none}#dustveil.wait .dv span,#dustveil.wait .dv small,#dustveil.wait .waitbar{display:block}
+#dustveil .dv span{font:900 17px system-ui}#dustveil .dv small{font:800 13px/1.5 system-ui}
+.waitbar{position:relative;width:100%;height:14px;border-radius:99px;overflow:hidden;background:#2a160a;border:1px solid rgba(255,230,180,.55);box-sizing:border-box}
+.waitbar[hidden]{display:none}
+.waitbar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(.03);border-radius:99px;background:linear-gradient(90deg,#f59e0b,#ffce79,#fde68a);transition:transform .5s linear}
+.waitbar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:200%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.32) 0 8px,transparent 8px 20px);animation:lbmove 1.2s linear infinite}
 html.go #ovl{visibility:hidden}
 #sndtip{display:none;position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:61;pointer-events:none;background:rgba(0,0,0,.72);color:#fff;border-radius:999px;padding:6px 14px;font:800 13px system-ui;white-space:nowrap}
 #sndtip.on{display:block}
@@ -296,7 +303,7 @@ body.role-driver #ovl.game-title #coop{margin:8px 0 0;max-width:430px;text-align
 #coop #coopcode{font:900 16px system-ui}#coop #coopcode b{font:900 44px ui-monospace,Menlo,monospace;color:#a3422d;letter-spacing:.12em;vertical-align:middle}
 #coop #coopst::before{content:'● ';color:#c9a227;animation:coopw .8s ease-in-out infinite alternate}
 @keyframes coopw{to{opacity:.2}}
-#coop #coophow{font-size:12px;opacity:.75}#coop code[hidden]{display:none}
+#coop.next :is(#coopqr,#coophow),#coop.next .cp-copy,#coop.next ~ .cp-copy,#card.next .cp-copy{display:none}#coop #coophow{font-size:12px;opacity:.75}#coop code[hidden]{display:none}
 body.role-driver #ovl.game-title #coop[data-state="on"]{background:#1f8a3d;border-color:#b8f5c4;color:#fff}
 #coopqr svg{display:block;width:132px;height:132px;margin:8px auto 2px;border-radius:8px}#coopqr small{display:block;font:700 12px/1.3 system-ui}
 #coop:is([data-state="on"],[data-state="hold"]) #coopqr,#coop[data-state="hold"] #coophow,#coop[data-state="hold"] ~ .cp-copy,#coop[data-state="hold"] .cp-copy{display:none}@media(max-height:520px){#coopqr svg{width:96px;height:96px}}
@@ -761,7 +768,7 @@ var box=document.getElementById('loadbox'),L=window.__load={p:0,done:false,log:[
  fail:function(){L.done=true;clearInterval(iv);['.lb-emblem','.lb-meter','#lb-bar'].forEach(function(q){document.querySelector(q).style.display='none'});document.getElementById('lb-step').textContent='目前開不了 3D 畫面';document.getElementById('lb-tip').textContent='請先關掉其他分頁或遊戲，再重新整理。還是不行的話，請更新瀏覽器，或改用 Safari、Chrome 開啟。';var b=document.getElementById('lb-retry');b.textContent='重新整理';b.hidden=false},
  end:function(){if(L.done)return;L.set(1,'熱車完成，準備起跑！');L.done=true;clearInterval(iv);try{if(!document.hidden)localStorage.setItem(K,String(Math.round(performance.now())))}catch(e){}box.classList.add('out');setTimeout(function(){box.remove()},420)}};
 var iv=setInterval(L.tick,250)})();</script>
-<div id="dustveil"><b id="dustveil-t">前往下一賽段…</b></div><div id="sndtip">🔊 點一下畫面開聲音</div>
+<div id="dustveil" role="status"><div class="dv"><b id="dustveil-t">前往下一賽段…</b><span id="dustveil-s"></span><div class="waitbar" id="dustveil-bar"><i></i></div><small id="dustveil-n"></small></div></div><div id="sndtip">🔊 點一下畫面開聲音</div>
 <div id="app">
  <div id="view">
   <canvas id="cv"></canvas><canvas id="fx"></canvas><canvas id="lines"></canvas><canvas id="rain"></canvas><div id="vig"></div><div id="flash"></div><div id="cave"></div><div id="hit"></div>
@@ -3877,13 +3884,16 @@ function warningSpeed(h){
  if(h.type==='rock'||h.type==='chick')return 21;
  return HSPD[h.type]
 }
+/* 自己開車：慢速路段裡最快能開多少還不會出事。平常守建議速度，前面有對手或按了衝刺就放寬到這裡，才超得過去 */
+const ZONEMAX={village:()=>14.9,narrow:()=>20,bridge:()=>16,paddy:()=>17,flood:()=>15.4-2.5*riseK(),beach:()=>23.2-6*tideK(),board:()=>15,ruins:()=>WET_WX?16.4:17.4,cave:()=>18.4};
+const zoneV=(h,v)=>{const m=ZONEMAX[h.type]?.();if(!m)return v;return S.boostT>0||RVS.some(r=>!r.broken&&!r.blow&&r.s-S.s>-7&&r.s-S.s<45)?Math.min(m,HSPD[h.type]+2.4+(h.passed?9:0)):Math.min(v,m-.5)};
 function targetV(){const mobileDrive=COARSE&&DRV.on,P=PATHS[S.path];let vt=(S.limp?.82:1)*VMAX*SETUP.v*(S.flow?1.1:S.cautiousUntil>S.time?.93:1)*(S.boostT>0?1.2:1);
  if(P===MAIN)vt*=gradeK(S.s);
  if(P===MAIN&&ROLLERS[roadIndex(S.s)])vt=Math.min(vt,S.boostT>0?38:32);
  if(P===MAIN&&!DRV.on)for(const h of DEEPS){const d=h.s-S.s;if(d>230||S.s>h.s+h.len)continue;if(warned(h))vt=Math.min(vt,Math.sqrt(15.5**2+2*BR*Math.max(0,d-6)));else if(d<=0)vt=Math.min(vt,15.5)}
  if(P===MAIN&&!DRV.on&&HZ.some(h=>h.type==='dune'&&h.lock&&S.s>h.s-4&&S.s<h.s+h.len))vt=Math.min(vt,23);
  const brakeTo=(v,d)=>{vt=Math.min(vt,Math.sqrt(v*v+2*BR*Math.max(0,d)))};
- const drvSafe=h=>h.type==='ford'||h.type==='jump'||h.skin==='cow'||h.skin==='cane'||h.skin==='vendor'?warningSpeed(h):HSPD[h.type];
+ const drvSafe=h=>h.type==='ford'||h.skin==='cow'||h.skin==='cane'||h.skin==='vendor'?warningSpeed(h):HSPD[h.type];
  const fork=mobileDrive&&S.path===0&&FORKS.find(f=>f.s>=S.s&&f.s-S.s<=80&&!S.decided[f.id]);
  const preview=fork?PATHS[driverForkRoute(fork,steerSide())]:null;
  if(S.path===0&&!DRV.on)for(const r of RVS){if(r.blow)continue;const rl=r.s-S.s;if(rl>0&&rl<40&&Math.abs(r.d-S.d)<2.2){
@@ -3903,9 +3913,9 @@ function targetV(){const mobileDrive=COARSE&&DRV.on,P=PATHS[S.path];let vt=(S.li
   if(S.path===0){
    for(const r of RVS){
     const d=r.s-S.s;
-    if(d>0&&d<45&&Math.abs(r.d-S.d)<CW+.35&&Math.abs(r.d-S.d-8*S.psi)<CW+.35)brakeTo(Math.max(r.v,5),d-10); // 前車停住時仍可慢慢蠕行，方向盤才有作用
+    if(d>0&&d<45&&Math.abs(r.d-S.d)<CW+.35&&Math.abs(r.d-S.d-8*S.psi)<CW+.35)r.v<4?brakeTo(5,d-10):brakeTo(r.v+4,d-5); // 前車停住時仍可慢慢蠕行，方向盤才有作用；還在跑的車可以頂上去擠開
    }
-   for(const h of HZ){const d=h.s-S.s;if(h.type==='rock'&&S.d*(h.id%2?1:-1)<-1.25&&Math.abs(S.psi)<.065)continue;if(h.type==='chick'&&S.d*-(h.id%2?1:-1)>.8)continue;if(!h.passed&&d<164&&d>-6&&h.type!=='falls'&&h.type!=='aqua'&&HSPD[h.type])brakeTo(drvSafe(h),d-6)}
+   for(const h of HZ){const d=h.s-S.s;if(h.type==='rock'&&S.d*(h.id%2?1:-1)<-1.25&&Math.abs(S.psi)<.065)continue;if(h.type==='chick'&&S.d*-(h.id%2?1:-1)>.8)continue;if(!h.passed&&d<164&&d>-6&&h.type!=='falls'&&h.type!=='aqua'&&HSPD[h.type])brakeTo(zoneV(h,drvSafe(h)),d-6);else if(h.passed&&ZONEMAX[h.type]&&d<=0&&d>-h.len)vt=Math.min(vt,zoneV(h,HSPD[h.type]))}
   }
  }
  if(S.spaceUntil>S.time){const q=RVS.find(r=>!r.broken&&r.s>S.s&&r.s-S.s<40);if(q)vt=Math.min(vt,Math.max(13,q.v-7))}
@@ -4271,8 +4281,8 @@ function physics(dt){let P=PATHS[S.path];
   S.vy=vy;S.y=yr;
  }}
  else{S.airT+=dt;S.vy-=9.8*dt;S.y+=S.vy*dt;if(S.y<=yr){const gr=axleY(P,S.s+1,S.d)-yr,imp=(S.v*gr)-S.vy;S.y=yr;S.air=false;S.susp-=Math.min(.3,imp*.035);
-   const natural=!S.airHaz,tolerance=atRoller?9:S.jw?6.7:natural?7.5:4.2;
-   if(imp>tolerance){hurt((imp-tolerance)*(natural?2:5)*(S.jw?.35:1),`飛坡重落地（騰空 ${S.airT.toFixed(1)} 秒）`);S.stats.hardLand++;if(imp>tolerance+1.5)roadJob('susp','飛坡重落地');const q=carWorld(0,-2.5);puff(q.x,q.y,q.z,12,0xb59f7e,4,3,2);S.mud=Math.min(1,S.mud+.25);addMud(5);beepNoise(.35,180,.7);dogSay(pick(['我的屁股！！','汪嗚——！']))}
+   const natural=!S.airHaz,tolerance=DRV.on?LAND.tol:atRoller?9:S.jw?6.7:natural?7.5:4.2;
+   if(imp>tolerance){hurt(DRV.on?Math.min(LAND.max,(imp-tolerance)*LAND.k):(imp-tolerance)*(natural?2:5)*(S.jw?.35:1),`飛坡重落地（騰空 ${S.airT.toFixed(1)} 秒）`);S.stats.hardLand++;if(imp>tolerance+(DRV.on?LAND.job:1.5))roadJob('susp','飛坡重落地');const q=carWorld(0,-2.5);puff(q.x,q.y,q.z,12,0xb59f7e,4,3,2);S.mud=Math.min(1,S.mud+.25);addMud(5);beepNoise(.35,180,.7);dogSay(pick(['我的屁股！！','汪嗚——！']))}
    else if(S.airT>.25)beepNoise(.15,220,.3);S.vy=S.v*gr}
   if(S.airT>.35&&!S.airSaid){S.airSaid=1;dogSay(pick(['哇啊啊啊——！','飛起來了！！']),1300)}}
  if(!S.air){S.airSaid=0;if(S.jw&&S.s>(S.jumpAssistEnd||0))S.jw=false}
@@ -6173,8 +6183,25 @@ function blowRoll(r,dt){r.v=Math.max(0,r.v-24*dt);r.s=Math.min(MAIN.len-2,r.s+r.
 function rivalStep(dt){helpStep(dt);blowStep(dt);if(S.state!=='run'&&S.state!=='done')return;for(const r of RVS)r.blow?blowRoll(r,dt):rivStep(r,dt)}
 // 自己開車時對手的實力加成（副駕駛模式不套用）
 const RIV_PULL={slot:{frog:130,chili:70,ginger:0,bull:-60},wave:60,end:-30,range:150,push:.55,ease:.14,last:.5,free:4,span:6,leave:170};
-const RIV_DRV={k:1.12,g:.95,m:1.03,cap:0};
+// 雙人多了喊話的時間差、手機是自動油門，對手再放慢一點；free／span／leave：失誤幾次後對手開始不等人、最多拉開多遠
+const RIV_DRV={k:ROLE||COARSE?1.08:1.12,g:.95,m:ROLE||COARSE?1:1.03,cap:0,shove:.72,yield:.9,slot:.7,end:-45,free:12,span:14,leave:40};
 const RIVAL_HAZARD_SPEED={aqua:26,rail:14,flood:11,beach:19,board:10,ruins:14,cave:15,holes:24,river:7.8,ford:11.5,bridge:9.5,paddy:12.5,village:13.5,narrow:15.5,crest:19,log:20,rut:19.5,dune:23.5,climb:25,rollers:32,pit:25,rock:24,chick:23,blind:25};
+// 自己開車時的落地：tol 以下不扣車況，之後每 1 扣 k、一次最多 max（實扣再減半），超過 tol+job 才會弄壞懸吊
+const LAND={tol:12,k:1.6,max:8,job:5};
+/* 對手過坡頂也會飛起來，重力和起飛條件跟玩家一樣；自己開車時對手落地太重會掉速度，和玩家扣車況一樣要付代價 */
+function rivAir(r,dt){
+ const g=yAt(MAIN,r.s),rise=r.v*(g-yAt(MAIN,r.s-.6))/.6,i=roadIndex(r.s),damped=ROLLERS[i]||SURFM[i]===1;
+ if(r.y===undefined||Math.abs(r.s-r.yS)>25){r.y=g;r.vy=rise;r.air=false}
+ r.yS=r.s;r.land=Math.max(0,(r.land||0)-dt*3);
+ if(!r.air){const y=r.y+r.vy*dt-4.9*dt*dt;
+  if(y>g+(damped?.12:.04)&&r.v>(damped?34:8)){r.air=true;r.airT=0;r.y=y;r.vy=Math.min(r.vy,7.5)-9.8*dt/* 開很快也只飛到和玩家差不多高 */}else{r.y=g;r.vy=rise}
+  return}
+ r.airT+=dt;r.vy-=(r.y-g>3.5?24:9.8)*dt;r.y+=r.vy*dt;if(r.y>g)return;
+ const imp=rise-r.vy;r.air=false;r.y=g;r.vy=rise;
+ if(r.airT<.2)return;
+ r.land=clamp(imp/12,.2,1);if(DRV.on&&imp>LAND.tol)r.v*=1-Math.min(.16,(imp-LAND.tol)*.03);
+ const gap=r.s-(S.path===0?S.s:mainS());if(gap>-30&&gap<130){const p=at(MAIN,r.s-1.5);puff(p.x+Math.cos(p.th)*r.d,p.y+.2,p.z+Math.sin(p.th)*r.d,8,0xb59f7e,3,2.4,1.4);if(Math.abs(gap)<40)beepNoise(.18,210,.2)}}
+const rivFly=r=>r.air&&!r.blow&&!r.broken&&!(r.bogT>0);
 function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf=SURFM[rIdx],rHz=SURFH[rIdx]>=0?HZI[SURFH[rIdx]]:null,inDeepMud=rHz?.type==='mud'&&rHz.skin==='deep',inMud=rSf===1,inRoller=!!ROLLERS[rIdx],rough=WX==='rain'||inMud;let vt=VMAX*(r.wetK&&rough?r.wetK:r.k+(r.late||0)*sstep(.74,.96,prog))*(DRV.on?RIV_DRV.k:1);const main=r===RIV;
  vt*=gradeK(r.s);
  let slow=Infinity,jumpAhead=false,inHoles=false; // 對手全面對齊玩家的全地形與全障礙限速
@@ -6206,13 +6233,14 @@ function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf
  if(r.slip>0){r.slip-=dt;vt*=.55;if(Math.random()<.5){const p=at(MAIN,r.s);puff(p.x+Math.cos(p.th)*r.d,p.y+.3,p.z+Math.sin(p.th)*r.d,1,0xb59f7e,1.5,.6,.45,.85)}}
  vt*=(inMud?.96:(r.wetK&&rough?.978:.958))*(DRV.on?RIV_DRV.m:1); // 彎道與障礙限速也依車隊實力打折，全對的玩家追得過去
  // 拉鋸：落後玩家就加油、領先太多就收油，各車有自己的前後位置並隨時間擺盪；最後一段追趕力道減弱，勝負看玩家表現
- const st=S.stats,messy=clamp((st.missed+st.wrongCall+st.late+st.lost+st.offs+Math.max(0,100-S.hp)/15-RIV_PULL.free)/RIV_PULL.span,0,1); // 失誤越多越不等玩家
- const tail=prog>.86,err=messy*RIV_PULL.leave+(RIV_PULL.slot[r.id]||0)*(tail?.3:1)+(tail?RIV_PULL.end:Math.sin(S.time/9+(r.ph||0)*2)*RIV_PULL.wave)-gap;
+ const st=S.stats,messy=clamp((st.missed+st.wrongCall+st.late+st.lost+st.offs+Math.max(0,100-S.hp)/15-(DRV.on?RIV_DRV:RIV_PULL).free)/(DRV.on?RIV_DRV:RIV_PULL).span,0,1); // 失誤越多越不等玩家
+ const tail=prog>.86,err=messy*(DRV.on?RIV_DRV:RIV_PULL).leave+(RIV_PULL.slot[r.id]||0)*(DRV.on?RIV_DRV.slot:1)*(tail?.3:1)+(tail?(DRV.on?RIV_DRV:RIV_PULL).end:Math.sin(S.time/9+(r.ph||0)*2)*RIV_PULL.wave)-gap;
  const meet=!ROLE&&DUELS[DUEL.n]&&me>DUELS[DUEL.n].start-800&&me<DUELS[DUEL.n].start+90&&!DUEL.r&&S.path===0&&r===RVS.filter(x=>!x.broken&&!x.fin).sort((a,b)=>Math.abs(a.s-me)-Math.abs(b.s-me))[0]; // 對決前先讓最近的對手靠過來
  const pull=meet?clamp((10-gap)/110,-.4,.3):S.state==='run'?clamp(err/RIV_PULL.range,-RIV_PULL.ease*(1-messy),RIV_PULL.push)*(tail&&err>0?RIV_PULL.last+(1-RIV_PULL.last)*messy:1):0;
  vt*=1+(inHoles?Math.min(0,pull):pull); // 破洞區對手不加速追趕，喊對的人才拉得開
  vt=Math.min(vt,(DRV.on?DRIVE_LIMIT+RIV_DRV.cap:DRIVE_LIMIT-2.5)+Math.max(0,pull)*28); // 追趕極速約比玩家衝刺快一點點，超車才不會像瞬移
  if(r.stall>0){r.stall-=dt;vt=0}
+ if(r.shove>0){r.shove-=dt;vt*=RIV_DRV.shove}else if(DRV.on&&inSlowZone&&gap>-4&&gap<16)vt*=RIV_DRV.yield;
  // 超車：後車比較快又碰到直路，就自己拉到另一邊超過去（特殊限速區內不強行超車）
  if(S.state==='run'&&S.path===0&&!inSlowZone&&gap<-4&&gap>-30&&Math.min(r.v,vt)>S.v+1.2&&S.time>20&&S.time-(r.passT??-99)>20&&clearAhead(me,120)&&!hot())r.passT=S.time;
  const passing=S.path===0&&!inSlowZone&&S.time-(r.passT??-99)<5&&gap<8;
@@ -6221,11 +6249,11 @@ function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf
  // 紅辣椒並排時會往玩家這邊擠
  const squeeze=r.id==='chili'&&S.state==='run'&&S.path===0&&!inSlowZone&&Math.abs(gap)<6&&(S.time+r.ph)%8<1.4;
  if(!r.traitSaid&&S.time>12&&Math.abs(gap)<40&&!hot()&&S.time-(S.traitAt||-99)>14){r.traitSaid=1;S.traitAt=S.time;rvSay(r.trait,2000,r)}
- const wantD=clamp(DUEL.r===r?S.d+DUEL.side*2.45:squeeze?S.d+(r.d>=S.d?1:-1)*1.75:wall?-(wall.blow?wall.blow.side:wall.d<0?-1:1)*2.3:passing?(S.d<0?2.4:-2.4):r.lane+Math.sin(S.time*.45+(r.ph||0))*.3,-2.75,2.75);
- r.d+=((tight?LANE.includes(tight.type)?(tight.open==='L'?-2.1:2.1):clamp(wantD,-1.05,1.05):wantD)-r.d)*(1-Math.exp(-(tight?4.5:2)*dt));
+ const wantD=clamp(r.shove>0?r.shWay*2.75:DUEL.r===r?S.d+DUEL.side*2.45:squeeze?S.d+(r.d>=S.d?1:-1)*1.75:wall?-(wall.blow?wall.blow.side:wall.d<0?-1:1)*2.3:passing?(S.d<0?2.4:-2.4):r.lane+Math.sin(S.time*.45+(r.ph||0))*.3,-2.75,2.75);
+ r.d+=((tight?LANE.includes(tight.type)?(tight.open==='L'?-2.1:2.1):clamp(wantD,...(r.shove>0?[-1.7,1.7]:[-1.05,1.05])):wantD)-r.d)*(1-Math.exp(-(tight?4.5:2)*dt));
  if(main){RIV.tt=(RIV.tt||18)-dt;if(RIV.tt<=0&&S.state==='run'){RIV.tt=22+Math.random()*12;const q=RVS.filter(x=>!x.broken&&Math.abs(x.s-me)<80).sort((a,b)=>Math.abs(a.s-me)-Math.abs(b.s-me))[0];if(q)rvSay(pick(q.s>me?q.far:q.near),1800,q)}}
  if(DUEL.r===r)vt=duelSpeed(gap);
- r.v+=clamp((vt-r.v)*2,-10,DUEL.r===r?16:6.5+Math.max(0,pull)*16)*dt;r.s=Math.min(MAIN.len-2,r.s+r.v*dt);
+ r.v+=clamp((vt-r.v)*2,-10,DRV.on&&r.air?0:DUEL.r===r?16:6.5+Math.max(0,pull)*16)*dt;r.s=Math.min(MAIN.len-2,r.s+r.v*dt);rivAir(r,dt);
  // 貼地雙後輪紅土揚塵：預烘焙雲霧貼圖＋適中粒子數（兼顧帥氣紅塵與低 Overdraw 60 幀）
  if(S.state==='run'&&S.path===0&&gap>5&&gap<110&&r.v>13&&WX!=='rain'&&rSf===0&&!(r.dustUntil>S.time)){
   const p=at(MAIN,r.s-2.4),cs=Math.cos(p.th),sn=Math.sin(p.th),sz=1.3+r.v*.024;
@@ -6242,6 +6270,11 @@ function rivStep(r,dt){const prog=r.s/FIN,rIdx=clamp(r.s|0,0,SURFM.length-1),rSf
  if(S.state==='run'&&S.path===0&&S.s>8){const ahead=r.s>S.s;if(!ahead&&!r.behind&&!hot()){r.behind=true;if(S.time-(S.ovMsg||-99)>15){S.ovMsg=S.time;rate('超過'+r.name+'！','good')};rvSay(pick(r.passed),1800,r);dogSay(pick(['超過了！','拜拜～']));dogExp('happy',1.2,true)}else if(ahead&&r.behind&&r.s-S.s>6){r.behind=false;if(S.time-(S.ovMsg||-99)>15){S.ovMsg=S.time;rate('被'+r.name+'超車了…','late')};rvSay(pick(r.pass),1800,r);dogSay('可惡！追！');dogExp('sad',1)}}}
 // 車與車不能穿過：頭尾相撞時後車被擋住、側面擦撞互相推開
 const CL=4.7,CW=2.05;let bumpCd=0;
+/* 自己開車時頂到或擠到對手：對手往旁邊讓、慢一下，玩家就超得過去 */
+function shoveRiv(r,way){
+ if(!(r.shove>0)){r.shWay=way;S.stats.shoves=(S.stats.shoves||0)+1;S.susp-=.05;if(bumpCd<=0){bumpCd=.55;beepNoise(.16,240,.3);if(!RM)S.tr=Math.min(1,S.tr+.12)}
+  const p=at(MAIN,r.s);puff(p.x+Math.cos(p.th)*r.d,p.y+.4,p.z+Math.sin(p.th)*r.d,5,0xb59f7e,1.8,1.6,1.2);rvSay(pick(['欸欸別擠！','好啦好啦讓你！','我的車漆！','擠屁哦！']),1300,r)}
+ r.shove=S.boostT>0?1.8:1.2}
 function carsStep(dt){
  if(S.state!=='run')return;
  bumpCd-=dt;
@@ -6249,16 +6282,18 @@ function carsStep(dt){
   if(r.blow&&!DRV.on)continue;
   const rel=r.s-S.s,diff=S.d-r.d,along=CL-Math.abs(rel),across=CW-Math.abs(diff);
   if(rel>0&&rel<18&&Math.abs(diff)<CW+.35&&S.v>8&&Math.abs(r.v-S.v)<2.5)currentSegment().follow+=dt;
-  if(along<=0||across<=(r.v<4?.15:0)||Math.abs(S.y-yAt(MAIN,r.s))>1.65)continue; // 停住的車留一點寬容，滑開後才不會卡在邊緣
+  if(along<=0||across<=(r.v<4?.15:0)||Math.abs(S.y-(rivFly(r)?r.y:yAt(MAIN,r.s)))>1.65)continue; // 停住的車留一點寬容，滑開後才不會卡在邊緣
   if(along<across){
    if(rel>=0){
     const closing=Math.max(0,S.v-r.v);
     S.s=Math.max(0,r.s-CL);
     S.v=Math.min(S.v,r.v);
+    if(DRV.on&&r.v>=4){shoveRiv(r,Math.abs(diff)>.25?-Math.sign(diff):r.d>0?1:-1);r.d=clamp(r.d+r.shWay*(S.boostT>0?4.5:3)*dt,-3.7,3.7)}
     // 前車幾乎停住時自動往旁邊滑開，否則車速被壓在 0、無法轉出去：偏哪邊就往哪邊，正後方或那邊太窄就走路中間側
     if(r.v<4&&!HELP.on){let way=DRV.on&&Math.abs(DRV.sw)>.2?Math.sign(DRV.sw):Math.abs(diff)>.3?Math.sign(diff):r.d>0?-1:1;if(Math.abs(r.d+way*CW)>4.2)way=-way;S.d=clamp(S.d+way*3*dt,-4.2,4.2);r.d=clamp(r.d-way*3*dt,-4.2,4.2)}
-    if(bumpCd<=0&&closing>5){
-     hurt(Math.min(18,(closing-4)*.9),'追撞對手');bumpCd=.65;
+    const soft=DRV.on&&r.v>=4;
+    if(bumpCd<=0&&closing>(soft?10:5)){
+     hurt(soft?Math.min(8,(closing-9)*.8):Math.min(18,(closing-4)*.9),'追撞對手');bumpCd=.65;
     }
    }else{
     r.s=Math.max(0,S.s-CL);
@@ -6267,7 +6302,8 @@ function carsStep(dt){
   }else{
    const side=diff>=0?1:-1;
    if(r.v<4&&!HELP.on)r.d=clamp(S.d-side*CW,-4.2,4.2);
-   const shift=r.v<4&&!HELP.on?0:clamp(S.d+side*across*.56,-4.2,4.2)-S.d;
+   if(DRV.on&&r.v>=4)shoveRiv(r,-side);
+   const shift=r.v<4&&!HELP.on?0:clamp(S.d+side*across*(DRV.on?.2:.56),-4.2,4.2)-S.d;
    S.d+=shift;
    if(!(r.v<4&&!HELP.on))r.d=clamp(r.d-side*(across-Math.abs(shift)),-3.7,3.7);
    S.d=clamp(r.d+side*CW,-4.2,4.2);
@@ -6544,7 +6580,8 @@ function render(dt){
  for(const r of RVS){const q=at(MAIN,r.s),m=r.mesh,ds=Math.abs(r.s-mainS()),gr=(yAt(MAIN,r.s+2)-yAt(MAIN,r.s-2))/4;m.rotation.order='YXZ';m.visible=S.state!=='service'&&ds<(RAINY&&COARSE&&!NOOPT?220:360);
    if(r.tailRef)r.tailRef.visible=!COARSE||NOOPT||ds<100;
    if(m.visible&&R.shadowMap.enabled){const shOn=NOOPT||ds<65;if(r._sh!==shOn){r._sh=shOn;m.traverse(o=>{if(o.isMesh){if(o.userData._cs===undefined)o.userData._cs=!!o.castShadow;if(o.userData._cs)o.castShadow=shOn}})}}
-   m.position.set(q.x+Math.cos(q.th)*r.d,q.y,q.z+Math.sin(q.th)*r.d);m.rotation.set(Math.atan(gr),-q.th,0);if(r.blow){m.rotation.z=r.blow.side*.075;m.position.y-=.07}
+   const fly=rivFly(r),tilt=fly?Math.atan(r.vy/Math.max(r.v,8))*.55:Math.atan(gr);r.tilt=fly||r.land>0?(r.tilt??tilt)+(tilt-(r.tilt??tilt))*.3:tilt;
+   m.position.set(q.x+Math.cos(q.th)*r.d,fly?r.y:q.y-.09*(r.land||0),q.z+Math.sin(q.th)*r.d);m.rotation.set(r.tilt,-q.th,0);if(r.blow){m.rotation.z=r.blow.side*.075;m.position.y-=.07}
    r.hazard.visible=!!r.blow&&S.time*3%1<.55;
    if(r.blow&&m.visible&&(r.smokeT=(r.smokeT||0)-.033)<=0){r.smokeT=.14;puff(m.position.x,q.y+.5,m.position.z,1,0xcfcac0,1.2,1.4,.45,1.8)}
    if(r.tri){r.tri.visible=r.broken||!!r.blow;
@@ -7655,7 +7692,7 @@ function svcExitTick(dt){
   SVC.cam.position.copy(pos);SVC.cam.setViewOffset(cv.clientWidth,cv.clientHeight,0,off,cv.clientWidth,cv.clientHeight);svcLookLocal(lk);
   for(const b of SVC.frontSign)b.visible=true;
  }
- if(hit(E.wipe)){$('dustveil-t').textContent=SVC.mode==='cup'?`聯絡路段（不計時）${CUP?'→ '+CUP_STAGES[CUP.day].name:''}`:'返回賽前整備';$('dustveil').classList.add('on')}
+ if(hit(E.wipe)){$('dustveil-t').textContent=SVC.mode==='cup'?`下一站${CUP?'　'+CUP_STAGES[CUP.day].name.replace(/^Day \d+｜/,''):''}`:'返回賽前整備';veilWait(CUP?CUP_STAGES[CUP.day].name:'')}
  if(e>=E.end)svcFinish();
 }
 
@@ -7785,14 +7822,29 @@ window.openServicePark=(mode='free')=>{
  S.path=0;S.s=FIN-30;S.d=0;S.psi=0;S.v=28;S.y=yAt(MAIN,S.s);S.shown=0;S.state='run';
 };
 window.resumeCupService=()=>{S.state='service';$('ovl').style.display='none';document.body.classList.add('service');resize()};
+/* 等待進度條：不知道對方確切進度，所以用這支手機上次的載入時間估，越接近越慢、不會假裝已經好了 */
+const loadGuess=()=>{let n=0;try{n=+localStorage.getItem('rallyLoadMs')||0}catch(e){}return clamp(n/1000||12,6,40)};
+const waitFill=(bar,t,est)=>{bar.firstElementChild.style.transform=`scaleX(${Math.max(.03,.96*(1-Math.exp(-1.7*t/est))).toFixed(3)})`};
+const waitLeft=(t,est)=>est-t>1?`・大約再 ${Math.ceil(est-t)} 秒`:'・快好了';
+let tVeil=0;
+function veilWait(name){const e=$('dustveil'),t0=performance.now(),est=loadGuess()+(ROLE==='nav'?4:0);
+ $('dustveil-t').textContent=/^返回/.test(name)?name:'下一站'+(name?'　'+name.replace(/^Day \d+｜/,''):'');
+ const tick=()=>{if(!e.classList.contains('on')){clearInterval(tVeil);e.classList.remove('wait');return}
+  const t=(performance.now()-t0)/1000,long=t>45;waitFill($('dustveil-bar'),t,est);
+  $('dustveil-s').textContent=ROLE==='nav'?'駕駛載入中，請稍候':'載入中，請稍候';
+  $('dustveil-n').textContent=long?(ROLE==='nav'?'等比較久了，請確認駕駛的手機沒有關掉畫面。':'等比較久了，網路可能比較慢，請再等一下。'):`已經 ${Math.floor(t)} 秒${waitLeft(t,est)}`+(ROLE==='nav'?'。載好會自動換到下一站':'')};
+ e.classList.add('on','wait');clearInterval(tVeil);tVeil=setInterval(tick,500);tick()}
 function svcFinish(){
- if(SVC.leaving||ROLE==='nav')return;SVC.leaving=true;SVC.hero.setDamage(SVC.mudLv||0,false);$('dustveil').classList.add('on');
+ if(SVC.leaving||ROLE==='nav')return;SVC.leaving=true;SVC.hero.setDamage(SVC.mudLv||0,false);if(!$('dustveil').classList.contains('on'))veilWait(SVC.mode==='cup'?'':'返回賽前整備');
  const over=Math.max(0,SVC.t-25),pen=over>0?Math.ceil(over/5)*5:0;
  const tune={radOk:SVC.done.rad||SVC.done.filter||SVC.done.leak||SVC.done.belt||SVC.done.oil||SVC.done.spark?1:0,lugOk:SVC.done.lug||SVC.done.tire||SVC.done.susp||SVC.done.fender?1:0,psiOk:SVC.done.psi?1:0,lampOk:SVC.done.lamp||SVC.done.wire?1:0,batOk:SVC.done.bat?1:0,issues:[...new Set((SVC.left||[]).map(x=>ISSUE_OF[x]))]};
  S.hp=Math.min(100,Math.max(SVC.hp0,Math.round(SVC.hp)));
  if(SVC.mode==='cup'&&CUP&&CUP.day<CUP.n){
   CUP.tune=tune;CUP.stages.push(cupResult(pen));
-  CUP.hp=Math.max(25,Math.round(S.hp));CUP.penalty=(CUP.penalty||0)+pen;CUP.day++;delete CUP.seed;saveCup();dropRun();
+  CUP.hp=Math.max(25,Math.round(S.hp));CUP.penalty=(CUP.penalty||0)+pen;CUP.day++;delete CUP.seed;
+  // 雙人：先抽好下一站的賽道並告訴副駕駛，兩支手機同時載入
+  if(ROLE==='driver'){CUP.seed=((Math.random()*2e9)|0)+1;const st=CUP_STAGES[CUP.day-1];SVC.next={go:1,sid:COOP.sid,seed:CUP.seed,wx:/thunder|storm/.test(st.wx)?'rain':st.wx,day:CUP.day,rg:CUP.n===5?REGION_ORDER[CUP.day-1]:'',short:Q.has('short')?1:0,nm:st.name};COOP.t=0;coopPost(0)}
+  saveCup();dropRun();
   const u=new URL(location.href);u.searchParams.delete('seed');u.searchParams.delete('wx');
   if(TESTRUN)u.searchParams.set('day',CUP.day);
   if(!ROLE){u.searchParams.delete('codriver');u.searchParams.delete('drive');if(DRV.on)u.searchParams.set('drive','1')}
@@ -8719,7 +8771,7 @@ function p2pJoin(c){const st=$('rooms');st.hidden=false;st.textContent='連線�
 addEventListener('pagehide',()=>{try{NET.peer&&NET.peer.destroy()}catch(e){}});
 /* 雙人時螢幕不自動關（只有 https 才有） */
 if(ROLE&&navigator.wakeLock){const wl=()=>{if(document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(()=>{})};wl();document.addEventListener('visibilitychange',wl)}
-function coopMsg(){const r=x=>Math.round((x||0)*1000)/1000;return{bw:BLOW.r&&!BLOW.r.blow.done&&BLOW.r.s-S.s<170&&BLOW.r.s>S.s?BLOW.r.blow.side:0,ty:S.tyre&&S.tyre.phase!=='stop'?[S.tyre.phase,r(S.tyre.p),S.tyre.step,Math.round(S.tyre.t),S.tyre.job]:0,sv:S.state==='service'?[SVC.phase==='task'&&!SVC.move?1:0,SVC.tasks[SVC.slot]||'',r(SVC.prog[SVC.tasks[SVC.slot]]||0),SVC.tasks,SVC.phase,SVC.slot,SVC.tasks.filter(k=>SVC.done[k]),r(SVC.t),Math.round(SVC.hp),SVC.oops?[SVC.oops.left,SVC.oops.n,...SVC.oops.t]:0,SVC.nextWx]:0,mu:MUDN,wp:WIPEN,lt:S.ltC||0,fx:FXN,dd:S.dead&&S.stall>0?[r(S.stall),r(S.dead.T)]:0,rpm:r(S.rpm),thr:r(S.thr),slip:r(S.slip),rv:RVS.map(x=>[r(x.s),r(x.d),r(x.v),x.blow?x.blow.side:0,x.broken?1:0]),sid:COOP.sid,lk:[SAVE.paint||0,SAVE.helm||0,SAVE.helmG||0],rg:REGION||'',cn:CUP?.n||3,day:CUP?.day||1,seed:SEEDV,wx:WX,short:Q.has('short')?1:0,st:S.state,cnt:r(S.cnt),t:r(S.time),p:S.path,s:r(S.s),v:r(S.v),hp:Math.round(S.hp),air:S.air?1:0,rev:S.rev?1:0,bt:S.boostT>0?1:0,fl:S.flow?1:0,dec:S.decided,ok:S.ok?1:0,rk:S.rank,lost:S.stats.lost||0,pits:S.stats.pits||0,bogs:S.stats.mudBogs||0,swap:COOP.swap||0,el:ELE?[ELE.st,+ELE.u.toFixed(3),+ELE.t.toFixed(2)]:0,rl:RIVERS.map(h=>h.line||''),...Object.fromEntries(NF.filter(f=>f!=='v').map(f=>[f,r(S[f])]))}}
+function coopMsg(){if(SVC.next)return SVC.next;const r=x=>Math.round((x||0)*1000)/1000;return{bw:BLOW.r&&!BLOW.r.blow.done&&BLOW.r.s-S.s<170&&BLOW.r.s>S.s?BLOW.r.blow.side:0,ty:S.tyre&&S.tyre.phase!=='stop'?[S.tyre.phase,r(S.tyre.p),S.tyre.step,Math.round(S.tyre.t),S.tyre.job]:0,sv:S.state==='service'?[SVC.phase==='task'&&!SVC.move?1:0,SVC.tasks[SVC.slot]||'',r(SVC.prog[SVC.tasks[SVC.slot]]||0),SVC.tasks,SVC.phase,SVC.slot,SVC.tasks.filter(k=>SVC.done[k]),r(SVC.t),Math.round(SVC.hp),SVC.oops?[SVC.oops.left,SVC.oops.n,...SVC.oops.t]:0,SVC.nextWx]:0,mu:MUDN,wp:WIPEN,lt:S.ltC||0,fx:FXN,dd:S.dead&&S.stall>0?[r(S.stall),r(S.dead.T)]:0,rpm:r(S.rpm),thr:r(S.thr),slip:r(S.slip),rv:RVS.map(x=>[r(x.s),r(x.d),r(x.v),x.blow?x.blow.side:0,x.broken?1:0]),sid:COOP.sid,lk:[SAVE.paint||0,SAVE.helm||0,SAVE.helmG||0],rg:REGION||'',cn:CUP?.n||3,day:CUP?.day||1,seed:SEEDV,wx:WX,short:Q.has('short')?1:0,st:S.state,cnt:r(S.cnt),t:r(S.time),p:S.path,s:r(S.s),v:r(S.v),hp:Math.round(S.hp),air:S.air?1:0,rev:S.rev?1:0,bt:S.boostT>0?1:0,fl:S.flow?1:0,dec:S.decided,ok:S.ok?1:0,rk:S.rank,lost:S.stats.lost||0,pits:S.stats.pits||0,bogs:S.stats.mudBogs||0,swap:COOP.swap||0,el:ELE?[ELE.st,+ELE.u.toFixed(3),+ELE.t.toFixed(2)]:0,rl:RIVERS.map(h=>h.line||''),...Object.fromEntries(NF.filter(f=>f!=='v').map(f=>[f,r(S[f])]))}}
 window.swapCoop=()=>{if(ROLE!=='driver'||COOP.swap||S.state==='run'||S.state==='count')return;COOP.swap=1;try{sessionStorage.removeItem('rallyCup:'+ROOM)}catch(e){}callFlash('換人中…兩支手機會自動重新連上','hint',4000);const go=()=>setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('role','nav');for(const k of ['seed','wx','day','region'])u.searchParams.delete(k);location.replace(u.toString())},350);
  if(NET.mode==='p2p'){const c=NET.conn;if(c&&c.open)try{c.send(coopMsg())}catch(e){}go();return}
  fetch('/_coop/state'+COOPQ,{method:'POST',body:JSON.stringify(coopMsg())}).catch(()=>{}).finally(go)};
@@ -8757,14 +8809,18 @@ function coopNav(m){const r=typeof m==='string'&&/^([vb])\.(\d{1,6})\.([LSRBWXHU
  if(COOP.cn!=null&&n>COOP.cn&&r[3]==='P'&&S.state==='run'&&wipeT<=0){wipe();callFlash('副駕駛幫你刷雨刷！','hint',1200)}
  const ask=COOP.cn!=null&&n>COOP.cn&&r[3]==='X';COOP.cn=n;
  if(ask)swapCoop()}
+/* 第 2 站起，副駕駛一定是在換頁載入，不是還沒加入 */
+const coopNext=()=>!!CUP&&CUP.day>1;
 function coopUi(){
+ COOP.t0??=performance.now();
  if(S.state!==coopLastSt){if(S.state==='count')callFlash(COOP.say==='b'?'副駕駛用按的：看大字、聽孫女喊':'副駕駛用嘴巴報：注意聽！','hint',3500);coopLastSt=S.state}
  const box=$('coop'),go=$('start');if(!box||!go)return;
  const up=COOP.ok!==false&&COOP.nav!=null&&COOP.nav<3,on=up&&COOP.rd!==0,state=on?'on':up?'hold':COOP.was?'lost':'wait';
  if(on&&!COOP.was){COOP.was=1;if(AC)goodSfx(3)}
- const txt=COOP.ok===false?'⚠ 連線服務連不上，請確認網路':NET.tries>3&&!up?'⏳ 配對碼還被剛才的連線占著，自動重試中。請不要重新整理，也不要換配對碼':up&&!on?'副駕駛已連上・等他選好報路方式、按「準備好」':on?'副駕駛已就位・'+(COOP.say==='b'?'他選了用按的':'他選了用嘴巴報'):COOP.was?'⚠ 副駕駛斷線了，等他回來':'等副駕駛加入…';
+ const txt=COOP.ok===false?'⚠ 連線服務連不上，請確認網路':NET.tries>3&&!up?'⏳ 配對碼還被剛才的連線占著，自動重試中。請不要重新整理，也不要換配對碼':up&&!on?'副駕駛已連上・等他選好報路方式、按「準備好」':on?'副駕駛已就位・'+(COOP.say==='b'?'他選了用按的':'他選了用嘴巴報'):COOP.was?'⚠ 副駕駛斷線了，等他回來':coopNext()?(performance.now()<60000+COOP.t0?'你已載好・副駕駛載入中，請稍候':'副駕駛還沒連上，請確認對方手機沒有關掉畫面'):'等副駕駛加入…';
+ {const b=$('coopbar'),w=state==='wait'&&coopNext()&&COOP.ok!==false;b.hidden=!w;box.classList.toggle('next',w&&performance.now()<60000+COOP.t0);if(w)waitFill(b,(performance.now()-COOP.t0)/1000,loadGuess()+4)}
  if($('coopst').textContent!==txt)$('coopst').textContent=txt;
- if(box.dataset.state!==state){box.dataset.state=state;go.disabled=!on;go.innerHTML=on?ICO('flag')+'開始比賽！':up?'等副駕駛按「準備好」':'等副駕駛連上'}}
+ if(box.dataset.state!==state){box.dataset.state=state;go.disabled=!on;go.innerHTML=on?ICO('flag')+'開始比賽！':up?'等副駕駛按「準備好」':coopNext()&&!COOP.was?'副駕駛載入中…':'等副駕駛連上'}}
 /* 副駕按的次數：和上次比，多出來幾下就算幾下（一次最多 4 下） */
 function coopTaps(n){if(n==null)return;const prev=COOP.tap;COOP.tap=n;if(prev==null||n<=prev)return;const svc=S.state==='service'&&SVC.phase==='task';if(!svc&&!S.tyre)return;for(let i=Math.min(4,n-prev);i>0;i--)if(svc){SVC.idle=0;svcRemoteTap()}else tyreTap(true,true)}
 /* 副駕在維修區按一下＝駕駛的半下；突發狀況時照原本的算法 */
@@ -8787,7 +8843,8 @@ function navPoll(){
  cjson('/_coop/state'+COOPQ+'&tap='+NTAP.n+'&rd='+(NAVS.ready&&NAVS.sid?1:0)+'&rs='+(NAVS.sid||'')+'&m='+navMsg(),{cache:'no-store'}).then(navGot).catch(()=>{}).then(()=>{NAVS.busy=false})}
 function navGot(j){if(j.none){NAVS.m=null;return}
   if(j.swap){if(NAVS.sid!==j.sid||NAVS.swapping)return;NAVS.swapping=1;try{sessionStorage.removeItem('rallyCup:'+ROOM)}catch(e){}const u=new URL(location.href);u.searchParams.set('role','driver');for(const k of ['seed','wx','day','region'])u.searchParams.delete(k);location.replace(u.toString());return}
-  if(j.seed!==SEEDV||j.wx!==WX||(j.day||1)!==CUP_DAY||(j.rg||'')!==(REGION||'')||!!j.short!==Q.has('short')){const u=new URL(location.href);u.searchParams.set('seed',j.seed);u.searchParams.set('wx',j.wx);u.searchParams.set('day',j.day||1);if(j.rg)u.searchParams.set('region',j.rg);else u.searchParams.delete('region');if(j.short)u.searchParams.set('short','1');else u.searchParams.delete('short');location.replace(u.toString());return}
+  if(j.seed!==SEEDV||j.wx!==WX||(j.day||1)!==CUP_DAY||(j.rg||'')!==(REGION||'')||!!j.short!==Q.has('short')){const u=new URL(location.href);u.searchParams.set('seed',j.seed);u.searchParams.set('wx',j.wx);u.searchParams.set('day',j.day||1);if(j.rg)u.searchParams.set('region',j.rg);else u.searchParams.delete('region');if(j.short)u.searchParams.set('short','1');else u.searchParams.delete('short');if(j.go)veilWait(j.nm);location.replace(u.toString());return}
+  if(j.go)return; // 駕駛還在換頁
   if(NAVS.sid&&j.sid!==NAVS.sid){location.reload();return}
   NAVS.sid=j.sid;NAVS.m=j;NAVS.at=performance.now()-j.age*1000}
 function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performance.now()-NAVS.at)/1000),run=m.st==='run',k=1-Math.exp(-dt*12);
@@ -8807,7 +8864,7 @@ function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performa
  if(m.el&&ELE){[ELE.st,ELE.u,ELE.t]=m.el;ELE.clue=2}
  (m.rl||[]).forEach((l,i)=>{if(RIVERS[i])RIVERS[i].line=l||undefined});
  for(const h of HZ)h.passed=h.s<S.s-2;
- (m.rv||[]).forEach(([rs,rd,rvv,blow,broken],i)=>{const x=RVS[i];if(!x)return;const to=rs+(run?rvv*age:0);x.s=Math.abs(to-x.s)>25?to:x.s+(to-x.s)*k;x.d+=(rd-x.d)*k;x.v=rvv;x.blow=blow?{side:blow,done:true}:null;x.broken=!!broken});
+ (m.rv||[]).forEach(([rs,rd,rvv,blow,broken],i)=>{const x=RVS[i];if(!x)return;const to=rs+(run?rvv*age:0);x.s=Math.abs(to-x.s)>25?to:x.s+(to-x.s)*k;x.d+=(rd-x.d)*k;x.v=rvv;x.blow=blow?{side:blow,done:true}:null;x.broken=!!broken;if(run)rivAir(x,dt)});
  S.stall=m.dd&&run?Math.max(.01,m.dd[0]-age):0;if(m.dd&&run&&!S.dead)waterStall(m.dd[1]),S.stall=Math.max(.01,m.dd[0]-age);stallStep(dt);steamStep(dt);
  /* 撞到時副駕也要晃 */
  if(run&&NAVS.hp-m.hp>=3&&!RM)S.tr=Math.min(1,(S.tr||0)+.45);S.hp=m.hp;
@@ -8823,7 +8880,7 @@ function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performa
  if((m.wp||0)!==NAVS.wp){NAVS.wp=m.wp||0;wipe()}
  {const b=$('navwipe');if(b)b.hidden=!(run&&MUD.length&&wipeT<=0)}
  navTyreScene(dt)}
-const NAVWAIT='<div id="navok">✓ 配對成功！</div><h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><p class="sayq">駕駛看不到路書，要靠你報路。選一種報法：</p><div id="saypick"><button type="button" data-say="voice"><b>我用嘴巴報</b><small>看路書，大聲念給駕駛聽</small></button><button type="button" data-say="btn"><b>我用按的</b><small>不在一起玩選這個：按畫面下方的鈕，駕駛會看到大字、聽到孫女喊</small></button></div><button type="button" id="navready" disabled>✅ 我準備好了</button><div class="k">念「現在」那一格，例如「左轉」「土坡」「落石」。危險約 130 公尺前先報，格子變橘代表快到了。</div><div id="rjoinwrap"><div class="k">一直連不上駕駛？輸入駕駛畫面上的配對碼：</div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off"><button id="rjoin" type="button">加入</button></div><div id="rooms" class="k"></div></div>'+NAV_SWAP;
+const NAVWAIT='<div id="navok">✓ 配對成功！</div><h2>🧭 你是副駕駛</h2><p class="sub" id="navst">連線中…</p><div class="waitbar" id="navbar-w" hidden><i></i></div><p class="sayq">駕駛看不到路書，要靠你報路。選一種報法：</p><div id="saypick"><button type="button" data-say="voice"><b>我用嘴巴報</b><small>看路書，大聲念給駕駛聽</small></button><button type="button" data-say="btn"><b>我用按的</b><small>不在一起玩選這個：按畫面下方的鈕，駕駛會看到大字、聽到孫女喊</small></button></div><button type="button" id="navready" disabled>✅ 我準備好了</button><div class="k">念「現在」那一格，例如「左轉」「土坡」「落石」。危險約 130 公尺前先報，格子變橘代表快到了。</div><div id="rjoinwrap"><div class="k">一直連不上駕駛？輸入駕駛畫面上的配對碼：</div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off"><button id="rjoin" type="button">加入</button></div><div id="rooms" class="k"></div></div>'+NAV_SWAP;
 function revBtnUi(){const b=$('drive-brake'),r=DRV.on&&PATHS[S.path]?.kind==='decoy';if(b.classList.contains('rev')!==r){b.classList.toggle('rev',r);b.textContent=r?'倒車':'煞車'}}
 function navUi(){if(!ROOM)return;
  if(S.state!==coopLastSt){if(S.state==='count')sayHint(NSAY.mode);coopLastSt=S.state}const m=NAVS.m,age=m?(performance.now()-NAVS.at)/1000:99,mode=m&&age<4?(m.st==='service'?'pit':m.st==='res'?'res':m.st==='ready'?'wait':'run'):'wait',ov=$('ovl');
@@ -8840,6 +8897,8 @@ function navUi(){if(!ROOM)return;
  if(NAVS.mode!=='wait'){NAVS.mode='wait';$('card').innerHTML=NAVWAIT;paintSay();navInvite();navJoinBox()}
  $('card').classList.toggle('paired',!!m&&age<4);
   {const up=!!m&&age<4;if(!up)NAVS.ready=false;const b=$('navready');if(b){b.disabled=!up;b.classList.toggle('on',!!NAVS.ready);const t=NAVS.ready?'✓ 準備好了・等駕駛按開始（再按一下取消）':up?'✅ 我準備好了':'等連上駕駛…';if(b.textContent!==t)b.textContent=t}}
+ {const w=!m&&!NET.err&&CUP_DAY>1&&performance.now()<60000,b=$('navbar-w');if(b){b.hidden=!w;if(w)waitFill(b,performance.now()/1000,loadGuess()+6)}
+  const r=$('rjoinwrap');if(r)r.hidden=w;$('card').classList.toggle('next',w);if(w){$('navst').textContent='你已載好・駕駛載入中，請稍候';return}}
  $('navst').textContent=!m&&NET.err?'⚠ 連線服務連不上。請確認網路，然後重新整理。':!m?'⚪ 還沒連上駕駛。請駕駛打開遊戲頁，或把下面的邀請連結傳給朋友。':age>=4?'⚠ 駕駛斷線了，等他重新連上…':NAVS.ready?'你準備好了。等駕駛按開始。':'已連上駕駛。選好報路方式，按「我準備好了」，駕駛才能開始。'}
 if(ROLE==='driver'){
  DRV.on=true;applyDrive();if($('start'))$('start').disabled=true;
@@ -8847,9 +8906,9 @@ if(ROLE==='driver'){
  c.querySelector('ul').innerHTML='<li><b>← →</b> 轉向、<b>↑</b> 油門、<b>↓</b> 煞車、<b>空白</b> 衝（手機左手拖方向，右手操作踏板）。</li><li>這個畫面<b>沒有路書、沒有報路</b>：坑、落石、彎道、岔路，全靠副駕駛喊。聽到「土坡」「落石」就放油門，聽到「左轉」就往左打。</li>';
  const dl=$('dm').closest('label');if(dl)dl.style.display='none';
  c.querySelector('.instructions').open=true;c.querySelector('.instructions summary').textContent='駕駛操作';
- const d=document.createElement('div');d.id='coop';d.dataset.state='';d.innerHTML=`<div id="coopok">✓ 配對成功！</div><div id="coopcode">配對碼 <b>${ROOM}</b></div><div id="coopst">等副駕駛加入…</div><div id="coophow">你是駕駛，只能聽副駕駛報路。<br>朋友點你傳的連結、掃碼，或輸入配對碼就會加入。</div><div id="coopqr"></div><code id="coopurl" hidden>取得中…</code><button type="button" class="gt-chip swapbtn" id="coopswap" onclick="swapCoop()">🔄 換我當副駕駛</button>`;c.querySelector('.gt-top').appendChild(d);
+ const d=document.createElement('div');d.id='coop';d.dataset.state='';d.innerHTML=`<div id="coopok">✓ 配對成功！</div><div id="coopcode">配對碼 <b>${ROOM}</b></div><div id="coopst">等副駕駛加入…</div><div class="waitbar" id="coopbar" hidden><i></i></div><div id="coophow">你是駕駛，只能聽副駕駛報路。<br>朋友點你傳的連結、掃碼，或輸入配對碼就會加入。</div><div id="coopqr"></div><code id="coopurl" hidden>取得中…</code><button type="button" class="gt-chip swapbtn" id="coopswap" onclick="swapCoop()">🔄 換我當副駕駛</button>`;c.querySelector('.gt-top').appendChild(d);
  {const lv=document.createElement('button');lv.type='button';lv.className='gt-chip';lv.id='cooplv';lv.textContent='離開雙人';lv.onclick=()=>location.replace(location.pathname);$('reroll').after(lv)}
- $('start').disabled=true;$('start').textContent='等副駕駛連上';addEventListener('pointerdown',()=>ac(),{once:true});
+ $('start').disabled=true;$('start').textContent=coopNext()?'副駕駛載入中…':'等副駕駛連上';addEventListener('pointerdown',()=>ac(),{once:true});
  NET.ready.then(m=>{if(m==='p2p'){p2pDriver();navLink();return}
  fetch('/_coop/info').then(r=>r.json()).then(()=>navLink()).catch(()=>{$('coopurl').hidden=false;$('coopurl').textContent='找不到雙人伺服器。請在電腦執行 python3 源碼/rally_server.py，再用它印出的網址開這一頁。'})})}
 function lobbyNav(){NAVS.mode='lobby';$('ovl').classList.remove('game-title');$('card').innerHTML='<h2>🧭 你是副駕駛</h2><p class="sub">選一位正在等你的駕駛來配對</p><div id="rooms" class="k">找尋中…</div><div class="k" style="margin-top:12px">或輸入駕駛畫面上的配對碼：</div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off"><button id="rjoin" type="button">加入</button></div><button type="button" id="rinvite" class="cp-copy">還沒有駕駛？開房邀請朋友當駕駛</button><div class="k"><a href="?">回到選角畫面</a></div>';
