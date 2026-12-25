@@ -328,6 +328,19 @@ body.tutgate #calls button:not(.tutp){opacity:.3}
 body.tutgate #calls button.tutp{background:#ffd466!important;color:#17231b!important;animation:coopgo .5s ease-in-out infinite alternate!important}
 #tuthint.nope{animation:tutnope .35s}@keyframes tutnope{25%{margin-left:-10px}75%{margin-left:10px}}
 #netinfo{margin-top:4px;text-align:center;font:700 12px/1.5 system-ui;opacity:.8}#netinfo summary{min-height:36px;line-height:36px;cursor:pointer}
+#card #netinfo,#card #netinfo summary{color:#6b5a40;text-shadow:none;opacity:1}
+#ovl.game-title :is(.gt-badge,.gt-top .sub){display:none!important}
+#ovl.game-title .gt-meta:not(.open) .gt-chip:not(#moregt,#cooplv){display:none}
+#ovl.game-title .gt-meta.open{flex-direction:column;align-items:flex-start;gap:6px}
+body.role-driver #ovl.game-title #moregt{display:none}
+body.role-driver #ovl.game-title .gt-meta #reroll.gt-chip:not([hidden]){display:inline-flex}
+body.role-driver #ovl.game-title .gt-cam-hint{display:none}
+body.role-driver #ovl.game-title #coop:not([data-state="on"],[data-state="hold"],.next){display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;align-content:center;padding:8px 10px}
+body.role-driver #ovl.game-title #coop:not([data-state="on"],[data-state="hold"],.next) > *{grid-column:2;min-width:0}
+body.role-driver #ovl.game-title #coop:not([data-state="on"],[data-state="hold"],.next) #coopqr{grid-column:1;grid-row:1/span 4;margin:0}
+body.role-driver #ovl.game-title #coop:not([data-state="on"],[data-state="hold"],.next) #coopqr svg{width:128px;height:128px;margin:0}
+body.role-driver #ovl.game-title #coop:not([data-state="on"],[data-state="hold"],.next) #netinfo{grid-column:1/-1;margin:0}
+body.role-driver #ovl.game-title .c:has(.gt-drawer:not([hidden])) #coop{display:none}
 #navtut{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(8,16,11,.86)}
 #navtut .nt{width:min(100%,400px);max-height:100%;overflow:auto;padding:16px 14px;border-radius:18px;border:4px solid #ffd466;background:#fff9ec;color:#17231b;text-align:center}
 #navtut .nt-sign{font-size:clamp(44px,14vmin,72px);line-height:1.15}
@@ -832,6 +845,7 @@ var iv=setInterval(L.tick,250)})();</script>
     <p class="sub">坐進副駕看路書報路，讓夾褲全油門殺進紅土林道</p>
     <div class="gt-meta">
      <div id="info"></div>
+     <button type="button" id="moregt" class="gt-chip" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>挑戰</button>
      <button type="button" id="reroll" class="gt-chip" title="重新抽取一條完全不同的隨機賽道"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>換隨機路</button>
      <button type="button" id="tutgo" class="gt-chip" title="約一分半的短賽道，畫面會提示現在該喊什麼"><svg class="ic" aria-hidden="true"><use href="#i-cone"/></svg>新手教學</button>
      <button type="button" id="stkgo" class="gt-chip" title="完成特別表現會拿到車貼"><svg class="ic" aria-hidden="true"><use href="#i-decal"/></svg>車貼</button>
@@ -1409,6 +1423,10 @@ let BOT=Q.has('bot')||DEMO;
 const DWX=(()=>{let h=2166136261;for(const c of 'rally-wx:'+DAY_KEY)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const a=['clear','rain','dusk','fog','night','thunder','storm'];for(let i=a.length-1;i>0;i--){h=Math.imul(h^(h>>>15),2246822519)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a})();
 const CUP_STAGES=CUP&&CUP.n===5?[{day:1,name:'Day 1｜清萊・美斯樂茶園山脊',wx:DWX[0]},{day:2,name:'Day 2｜依善・紅土高原高速段',wx:DWX[1]},{day:3,name:'Day 3｜素可泰・古城與淹水路',wx:DWX[2]},{day:4,name:'Day 4｜東部・鐵道小鎮',wx:DWX[3]},{day:5,name:'Day 5｜攀牙→安達曼海・決賽',wx:DWX[4]}]:
  [{day:1,name:'Day 1｜巴真武里・叢林紅土',wx:DWX[0]},{day:2,name:'Day 2｜那空沙旺・稻田',wx:DWX[1]},{day:3,name:'Day 3｜甘烹碧→彭世洛・決賽',wx:DWX[2]}];
+/* 一輪錦標賽的天氣開跑就定好，隔天接著跑也不重複；上一輪沒遇到的天氣，下一輪一定排進來 */
+if(CUP&&!(CUP.wx?.length===CUP.n&&CUP.wx.every(x=>DWX.includes(x)))){let m=[];try{m=JSON.parse(localStorage.getItem('rallyWxMissed')||'[]').filter(x=>DWX.includes(x))}catch(e){}
+ const got=new Set([...m,...DWX.filter(x=>!m.includes(x))].slice(0,CUP.n));CUP.wx=DWX.filter(x=>got.has(x))}
+if(CUP)CUP_STAGES.forEach((s,i)=>s.wx=CUP.wx[i]);
 const TUNE=(()=>{if(CUP&&CUP.tune)return CUP.tune;try{const j=JSON.parse(sessionStorage.getItem('rallyTune')||'null');if(j){sessionStorage.removeItem('rallyTune');return j}}catch(e){}return{radOk:0,lugOk:0,psiOk:0}})();
 if(CUP&&CUP.hp>0&&CUP.hp<100)S.hp=CUP.hp;
 const WXN={clear:'晴天',fog:'大霧',rain:'下雨',dusk:'黃昏',night:'夜晚',thunder:'雷雨',storm:'暴雨'};
@@ -4730,7 +4748,8 @@ $('start').onclick=startRace;
 if($('reroll'))$('reroll').onclick=()=>{if(DAILY||WEEK){const u=new URL(location.href);u.searchParams.delete('daily');u.searchParams.delete('week');location.href=u.toString()}else window.again()};
 if($('dailygo')){const b=$('dailygo');if(ROLE||TUT||DAILY)b.hidden=true;else{const r=DLY.runs[0];if(r)b.innerHTML=ICO('watch')+`今日挑戰・最佳 ${Math.floor(r.t/60)}:${(r.t%60).toFixed(1).padStart(4,'0')}`;
  b.onclick=()=>{const u=new URL(location.href);for(const k of ['seed','wx','cup','service','drive','short','tutorial','jungle'])u.searchParams.delete(k);u.searchParams.set('daily','1');location.href=u.toString()}}}
-if($('tutgo')){if(ROLE||TUT)$('tutgo').hidden=true;$('tutgo').onclick=()=>{const u=new URL(location.href);for(const k of ['seed','wx','cup','service','drive','short'])u.searchParams.delete(k);u.searchParams.set('tutorial','1');u.searchParams.set('codriver','1');location.href=u.toString()}}
+if($('tutgo')){if(ROLE||TUT)$('tutgo').hidden=true;$('moregt').onclick=()=>{const b=$('moregt');b.setAttribute('aria-expanded',String(b.parentNode.classList.toggle('open')))};
+$('tutgo').onclick=()=>{const u=new URL(location.href);for(const k of ['seed','wx','cup','service','drive','short'])u.searchParams.delete(k);u.searchParams.set('tutorial','1');u.searchParams.set('codriver','1');location.href=u.toString()}}
 if(TUT)$('start').innerHTML=ICO('play')+'開始新手教學';
 if(DAILY)$('start').innerHTML=ICO('watch')+'開始今日挑戰';
 if(WEEK)$('start').innerHTML=ICO('play')+'開始本週挑戰';
@@ -5544,7 +5563,7 @@ function drawGarage(){const g=$('garage');if(!g)return;
 applyLook();drawGarage();
 setupApply();drawSetup();
 if(WX==='rain')$('rain').style.display='block';
-$('info').innerHTML=CUP?ICO('cup')+`${CUP_STAGES[CUP.day-1].name}・${(FIN/1000).toFixed(1)} km・${WXN[WXK]}・車況 ${Math.round(S.hp)}%・#${SEEDV}`:'';
+$('info').innerHTML=CUP?ICO('cup')+`Day ${CUP.day}・${CUP_STAGES[CUP.day-1].name.replace(/^Day \d+\s*[|｜]\s*/,'').split('・').slice(-1)[0]}・${WXN[WXK]}${S.hp<99.5?`・車況 ${Math.round(S.hp)}%`:''}`:'';
 if(DAILY)$('info').innerHTML=ICO('watch')+`今日挑戰 ${DAY_KEY}・${REGION?REGIONS[REGION].name+'・':''}${(FIN/1000).toFixed(1)} km・${WXN[WXK]}・今天第 ${DLY.n+1} 次`;
 if(WEEK){const x=SEASON[WEEK-1];$('info').innerHTML=`${x.ico} 十二月賽季・第 ${WEEK} 週「${x.name}」・目標：${x.goal}・${(FIN/1000).toFixed(1)} km・${WXN[WXK]}${SAVE.stk[x.k]?'・已完成，可再跑':''}`}
 if($('weekgo')){const b=$('weekgo'),x=WEEK_NOW?SEASON[WEEK_NOW-1]:null;
@@ -5631,6 +5650,7 @@ function cupBoard(all){if(!all.every(x=>x.rv))return'';const rows=[{me:true,name
 const rvTimes=()=>Object.fromEntries(rivalResults().map(x=>[x.id,Math.round(x.t*10)/10]));
 function showRes(){S.state='res';const st=S.stats,{stars,gain}=bankResult();
  if(CUP&&(!S.ok||CUP.day===CUP.n))dropRun();
+  if(CUP&&S.ok&&CUP.day===CUP.n)try{localStorage.setItem('rallyWxMissed',JSON.stringify(DWX.filter(x=>!CUP.wx.includes(x))))}catch(e){}
  const card=raceCard(gain);
  const photoHtml=S.photo?`<img class="race-photo" src="${S.photo}" alt="賽道攝影師實戰抓拍">`:'';
  let cupHtml='';
@@ -8759,7 +8779,7 @@ addEventListener('blur',clr);
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')DRV.l=0;else if(k==='arrowright'||k==='d')DRV.r=0;else if(k==='arrowup'||k==='w')DRV.gas=0;else if(k==='arrowdown'||k==='s')DRV.brk=0})}
 document.querySelectorAll('#calls button').forEach(b=>b.onclick=()=>{if(ROLE==='nav'){navCall(b.dataset.c);return}ac();if(DRV.on){if(b.dataset.c==='B')callBoost();return}b.dataset.c==='W'?(COARSE&&S.dst&&!S.dst.res?callFocus():callWarn()):b.dataset.c==='B'?callBoost():callNav(b.dataset.c)});
 addEventListener('keydown',e=>{if(S.tyre){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat){ac();tyrePress()}}return}if(S.state==='service'){if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat){ac();svcTap()}}return}if(ROLE==='nav')return;if(DRV.on&&S.state!=='ready'){const q=e.key.toLowerCase(),m={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'gas',w:'gas',arrowdown:'brk',s:'brk'}[q];if(m){e.preventDefault();DRV[m]=1;return}if(q===' '||q==='shift'||q==='b'){e.preventDefault();if(!e.repeat)callBoost();return}}
- if(e.repeat||e.target.closest('input')||e.key===' '&&e.target.closest('button,summary,a'))return;const k=e.key;if(k==='ArrowLeft')callNav('L');else if(k==='ArrowRight')callNav('R');else if(k==='ArrowDown')callNav('S');else if(k==='ArrowUp')callBoost();else if(k===' '){e.preventDefault();if(S.state==='ready')startRace();else callWarn()}else if(k==='x'||k==='X')wipe();else if(k==='f'||k==='F')callFocus();else if(k===''){}else if(k==='g'||k==='G')tpToggle();else if(k==='1')careSet('safe');else if(k==='2')careSet('full');});
+ if(e.repeat||e.target.closest('input')||e.key===' '&&e.target.closest('button,summary,a'))return;const k=e.key;if(k==='ArrowLeft')callNav('L');else if(k==='ArrowRight')callNav('R');else if(k==='ArrowDown')callNav('S');else if(k==='ArrowUp')callBoost();else if(k===' '){e.preventDefault();if(S.state==='ready')$('start').click();else callWarn()}else if(k==='x'||k==='X')wipe();else if(k==='f'||k==='F')callFocus();else if(k===''){}else if(k==='g'||k==='G')tpToggle();else if(k==='1')careSet('safe');else if(k==='2')careSet('full');});
 // Separate pointer IDs let steering and braking stay active together.
 {
  const stopGesture=e=>e.preventDefault();
@@ -8985,7 +9005,7 @@ function navStep(dt){const m=NAVS.m;if(!m)return;const age=Math.min(.6,(performa
  if((m.wp||0)!==NAVS.wp){NAVS.wp=m.wp||0;wipe()}
  {const b=$('navwipe');if(b)b.hidden=!(run&&MUD.length&&wipeT<=0)}
  navTyreScene(dt)}
-const NAVWAIT='<div id="navok">✓ 連上了！</div><h2>'+ICO('nav')+'你來指路</h2><p class="sub" id="navst">連線中…</p><div class="waitbar" id="navbar-w" hidden><i></i></div><div id="coopqr"></div><div id="saypick"><button type="button" data-say="btn"><b>按按鈕</b><small>手機幫你喊</small></button><button type="button" data-say="voice"><b>用嘴講</b><small>坐在旁邊時</small></button></div><button type="button" id="navready" disabled>準備好了！</button><details id="rjoinwrap"><summary>連不上？輸入配對碼</summary><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="配對碼"><button id="rjoin" type="button">加入</button></div><div id="rooms" class="k"></div></details>'+NAV_SWAP;
+const NAVWAIT='<div id="navok">✓ 連上了！</div><h2>'+ICO('nav')+'你來報路</h2><p class="sub" id="navst">連線中…</p><div class="waitbar" id="navbar-w" hidden><i></i></div><div id="coopqr"></div><div id="saypick"><button type="button" data-say="btn"><b>按按鈕</b><small>手機幫你喊</small></button><button type="button" data-say="voice"><b>用嘴講</b><small>坐在旁邊時</small></button></div><button type="button" id="navready" disabled>準備好了！</button><details id="rjoinwrap"><summary>連不上？輸入配對碼</summary><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="配對碼"><button id="rjoin" type="button">加入</button></div><div id="rooms" class="k"></div></details>'+NAV_SWAP;
 function revBtnUi(){const b=$('drive-brake'),r=DRV.on&&PATHS[S.path]?.kind==='decoy';if(b.classList.contains('rev')!==r){b.classList.toggle('rev',r);b.textContent=r?'倒車':'煞車'}}
 function navUi(){if(!ROOM)return;
  if(S.state!==coopLastSt){if(S.state==='count')sayHint(NSAY.mode);coopLastSt=S.state}const m=NAVS.m,age=m?(performance.now()-NAVS.at)/1000:99,mode=m&&age<4?(m.st==='service'?'pit':m.st==='res'?'res':m.st==='ready'?'wait':'run'):'wait',ov=$('ovl');
@@ -9007,7 +9027,7 @@ function navUi(){if(!ROOM)return;
  $('navst').textContent=!m&&NET.err?'⚠ 網路連不上，請重新整理':!m?(Q.has('seed')?'找駕駛中…':'請朋友掃描，他來開車'):age>=4?'⚠ 駕駛斷線了，等一下…':NAVS.ready?'等駕駛按開始':'選一種，再按「準備好了」'}
 if(ROLE==='driver'){
  DRV.on=true;applyDrive();if($('start'))$('start').disabled=true;
- const c=$('card');c.querySelector('.sub').textContent='你是駕駛。副駕駛在另一台裝置上看路書、用喊的指路，你只能用聽的。';
+ const c=$('card');c.querySelector('.sub').textContent='你是駕駛。副駕駛在另一台裝置上看路書、用喊的報路，你只能用聽的。';
  c.querySelector('ul').innerHTML='<li><b>← →</b> 轉向、<b>↑</b> 油門、<b>↓</b> 煞車、<b>空白</b> 衝（手機左手拖方向，右手操作踏板）。</li><li>這個畫面<b>沒有路書、沒有報路</b>：坑、落石、彎道、岔路，全靠副駕駛喊。聽到「土坡」「落石」就放油門，聽到「左轉」就往左打。</li>';
  const dl=$('dm').closest('label');if(dl)dl.style.display='none';
  c.querySelector('.instructions').open=true;c.querySelector('.instructions summary').textContent='駕駛操作';
@@ -9031,7 +9051,7 @@ function copyBtn(host,text,label='複製網址'){const b=document.createElement(
  b.onclick=e=>{e.stopPropagation();const ok=copyText(text);
   b.innerHTML=ok?ICO('ok')+'已複製':'複製不了，請長按網址';clearTimeout(b._t);b._t=setTimeout(()=>b.innerHTML=idle,1800)};
  host.after(b)}
-if(!ROLE&&$('coopbox')){const box=$('coopbox');box.innerHTML='<div class="cp-row"><button type="button" id="pickd" disabled>'+ICO('drive')+'我開車</button><button type="button" id="pickn" disabled>'+ICO('nav')+'我指路</button></div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="配對碼" aria-label="朋友的配對碼"><button id="rjoin" type="button">加入</button></div><div id="rooms" class="k" hidden></div><p id="cpurl">連線中…</p>';
+if(!ROLE&&$('coopbox')){const box=$('coopbox');box.innerHTML='<div class="cp-row"><button type="button" id="pickd" disabled>'+ICO('drive')+'我開車</button><button type="button" id="pickn" disabled>'+ICO('nav')+'我報路</button></div><div id="rjoinrow"><input id="rcode" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="配對碼" aria-label="朋友的配對碼"><button id="rjoin" type="button">加入</button></div><div id="rooms" class="k" hidden></div><p id="cpurl">連線中…</p>';
  const invite=me=>location.replace('?role='+me+'&room='+(1000+Math.floor(Math.random()*9000)));
 $('pickd').onclick=()=>invite('driver');$('pickn').onclick=()=>invite('nav');navJoinBox();
  NET.ready.then(m=>{if(m==='p2p'){$('pickd').disabled=$('pickn').disabled=false;$('cpurl').textContent='';return}
@@ -9039,7 +9059,7 @@ $('pickd').onclick=()=>invite('driver');$('pickn').onclick=()=>invite('nav');nav
 // 單人第一次玩：先完成新手教學才能開賽（跑過比賽的舊玩家不用）
 if(!ROLE&&!TUT&&!JUNGLE&&!DBG&&!TESTRUN&&!Q.has('bot')&&!Q.has('demo')&&$('tutgo')){const need=()=>{try{return !['rallyTutDone','sunnuRallyRec'].some(k=>localStorage.getItem(k))}catch(x){return false}};
  const gate=ev=>{if(!need()||$('navtut'))return;ev.preventDefault();ev.stopImmediatePropagation();
-  const e=document.createElement('div');e.id='navtut';e.setAttribute('role','dialog');e.setAttribute('aria-label','新手教學');e.innerHTML='<div class="nt"><div class="nt-sign">'+ICO('nav')+'</div><p>先學怎麼指路<br>再上場！</p><button type="button" class="nt-next">開始教學</button></div>';document.body.appendChild(e);
+  const e=document.createElement('div');e.id='navtut';e.setAttribute('role','dialog');e.setAttribute('aria-label','新手教學');e.innerHTML='<div class="nt"><div class="nt-sign">'+ICO('nav')+'</div><p>先學怎麼報路<br>再上場！</p><button type="button" class="nt-next">開始教學</button></div>';document.body.appendChild(e);
   e.querySelector('button').onclick=()=>{const u=new URL(location.href);for(const k of ['seed','wx','cup','service','drive','short','daily','week','region'])u.searchParams.delete(k);u.searchParams.set('tutorial','1');u.searchParams.set('codriver','1');u.searchParams.set('go','1');location.href=u.toString()}};
  for(const id of ['start','dailygo','stkgo'])$(id)?.addEventListener('click',gate,true)}
 // 首頁底部抽屜（換輪胎／車庫／設定）＋ 3D 賞車拖曳旋轉控制
@@ -9062,7 +9082,7 @@ if(ROLE!=='nav'){const drawer=$('gt-drawer'),titleEl=$('gt-drawer-title'),tabs=[
  function syncMode(){const dm=$('dm'),m=cur==='coop'?'coop':dm.checked?'drive':'nav';
   document.querySelectorAll('#gt-mode button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.m===m)));
   const ga=document.querySelector('#ovl.game-title .gt-actions');if(ga)ga.hidden=m==='coop';
-  const sub=document.querySelector('#card .sub');if(sub)sub.textContent=m==='drive'?'握住方向盤自己開，跟電腦車拚到終點':m==='coop'?'一人開車，一人指路':SUB0}
+  const sub=document.querySelector('#card .sub');if(sub)sub.textContent=m==='drive'?'握住方向盤自己開，跟電腦車拚到終點':m==='coop'?'一人開車，一人報路':SUB0}
  const gm=$('gt-mode');if(TUT||!gm)gm&&(gm.hidden=true);else{
   gm.querySelectorAll('button').forEach(b=>b.onclick=()=>{ac();const m=b.dataset.m;
    if(m==='coop'){setPane('coop');return}
