@@ -6215,7 +6215,9 @@ function blowStep(dt){
  if(S.path===0&&d<-14){b.done=true;b.wait-=dt;if(b.wait<=0||d<-220){r.blow=null;r.v=0;r.slip=0;BLOW.r=null;if(b.kind==='bog'){r.bogT=1.5;BLOW.next=Math.max(BLOW.next,S.time+20)}else BLOW.next=S.time+60+Math.random()*60}}}
 /* 爆胎的車自己減速靠邊停下 */
 function blowRoll(r,dt){r.v=Math.max(0,r.v-24*dt);r.s=Math.min(MAIN.len-2,r.s+r.v*dt);r.d+=(r.blow.side*1.45-r.d)*(1-Math.exp(-4*dt))}
-function rivalStep(dt){helpStep(dt);blowStep(dt);if(S.state!=='run'&&S.state!=='done')return;for(const r of RVS)r.blow?blowRoll(r,dt):rivStep(r,dt)}
+function rivalStep(dt){helpStep(dt);blowStep(dt);if(S.state!=='run'&&S.state!=='done')return;for(const r of RVS){const from=r.s;r.blow?blowRoll(r,dt):rivStep(r,dt);rivGate(r,from)}}
+/* 平交道柵欄放下時，還沒進去的對手一律停在柵欄前（和玩家一樣），煞不住也不能穿過火車 */
+function rivGate(r,from){for(const h of RAILS)if(h.t>=4&&h.t<11.6&&from<=h.s-5&&r.s>h.s-7){r.s=Math.max(from,h.s-7);r.v=0}}
 // 自己開車時對手的實力加成（副駕駛模式不套用）
 const RIV_PULL={slot:{frog:130,chili:70,ginger:0,bull:-60},wave:60,end:-30,range:150,push:.55,ease:.14,last:.5,free:4,span:6,leave:170};
 // 雙人多了喊話的時間差、手機是自動油門，對手再放慢一點；free／span／leave：失誤幾次後對手開始不等人、最多拉開多遠
