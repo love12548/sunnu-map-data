@@ -520,8 +520,14 @@ body:not(.running):not(.role-nav) #app{grid-template: minmax(0,1fr) / minmax(0,1
  body.running:not(.role-nav) #calls button kbd{display:inline;margin-top:0;font-size:11px;opacity:.72}
  body.running:not(.role-nav) #util{flex:0 0 auto;gap:5px}
  body.running:not(.role-nav) #util button{flex:0 0 auto;min-height:36px;padding:4px 12px;white-space:nowrap}
+ body.running:not(.role-nav) #panel{position:relative;padding-left:100px;padding-right:100px}
+ body.running:not(.role-nav) #util{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:auto;height:auto;left:auto;bottom:auto}
+ #util #wipe::after{content:'X';margin-left:6px;font:700 11px ui-monospace,monospace;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.8}
 }
 /* 底部「聲音」鈕藏起來：靜音不會被記住，所以不會卡在靜音 */
+#tutskip{position:fixed;z-index:60;right:9px;top:calc(env(safe-area-inset-top,0px) + 66px);font:800 13px system-ui;padding:8px 12px;min-height:36px;border-radius:8px;border:1px solid #ffc573;background:#203129ee;color:#fff6e6}
+body.cere #tutskip{display:none}
+#navtut .nt .nt-skip{display:block;margin:10px auto 0;background:none;border:0;box-shadow:none;color:inherit;font:700 13px system-ui;text-decoration:underline;opacity:.75;width:auto;min-height:36px;padding:4px 12px}
 #util #mute{display:none}
 #vlang{display:flex;gap:6px;align-items:center;margin-top:6px;font:800 13px system-ui}
 #vlang[hidden]{display:none}
@@ -879,7 +885,7 @@ var iv=setInterval(L.tick,250)})();</script>
        </ul>
       </details>
       <details><summary><svg class="ic" aria-hidden="true"><use href="#i-slider"/></svg>顯示與輔助設定</summary><div id="display-settings"></div><div class="k">打滑與撞擊聲：Kenney／Landeplage（CC0）</div></details>
-      <div class="k">手機自駕會自動加速。左手按左轉或右轉，右手按煞車。電腦可用方向鍵與空白鍵。</div>
+      <div class="k">手機自駕會自動加速。左手按左轉或右轉，右手按煞車。電腦可用方向鍵與空白鍵，雨刷按 X。</div>
      </div>
     </div>
     <div class="gt-mode" id="gt-mode" role="radiogroup" aria-label="選擇玩法">
@@ -3790,6 +3796,9 @@ function tyrePress(){if(tapCtx())return;if(ROLE==='nav')navTyreTap();else tyreTa
 for(const id of ['tyre-main'])$(id)?.addEventListener('pointerdown',e=>{e.preventDefault();ac();tyrePress()});
 $('tyre-main').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat){ac();tyrePress()}}});
 /* ---------- 新手：慢動作教學 ---------- */
+function tutSkipDone(){try{localStorage.setItem('rallyTutDone','1')}catch(e){}}
+/* 教學中隨時可以跳過：記成學過了，回首頁 */
+if(TUT){const b=document.createElement('button');b.id='tutskip';b.type='button';b.textContent='跳過教學 ⏭';b.onclick=()=>{tutSkipDone();const u=new URL(location.href);for(const k of ['tutorial','codriver','go','seed'])u.searchParams.delete(k);location.href=u.toString()};document.body.appendChild(b)}
 function showTip(t){const e=$('tip');e.textContent=t;e.classList.add('on')}
 function hideTip(){$('tip').classList.remove('on')}
 function tutRelease(){if(S.tutHold){S.tutHold=null;hideTip()}}
@@ -8966,10 +8975,11 @@ document.querySelectorAll('#calls button').forEach(b=>{
  addEventListener('blur',()=>{pointer=null;b.classList.remove('held')});
 });
 addEventListener('blur',clr);
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')DRV.l=0;else if(k==='arrowright'||k==='d')DRV.r=0;else if(k==='arrowup'||k==='w')DRV.gas=0;else if(k==='arrowdown'||k==='s')DRV.brk=0})}
+addEventListener('keyup',e=>{const k=keyOf(e).toLowerCase();if(k==='arrowleft'||k==='a')DRV.l=0;else if(k==='arrowright'||k==='d')DRV.r=0;else if(k==='arrowup'||k==='w')DRV.gas=0;else if(k==='arrowdown'||k==='s')DRV.brk=0})}
 document.querySelectorAll('#calls button').forEach(b=>b.onclick=()=>{if(ROLE==='nav'){navCall(b.dataset.c);return}ac();if(DRV.on){if(b.dataset.c==='B')callBoost();return}b.dataset.c==='W'?(COARSE&&S.dst&&!S.dst.res?callFocus():callWarn()):b.dataset.c==='B'?callBoost():callNav(b.dataset.c)});
-addEventListener('keydown',e=>{if(S.tyre){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat){ac();tyrePress()}}return}if(S.state==='service'){if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat){ac();svcTap()}}return}if(ROLE==='nav')return;if(DRV.on&&S.state!=='ready'){const q=e.key.toLowerCase(),m={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'gas',w:'gas',arrowdown:'brk',s:'brk'}[q];if(m){e.preventDefault();DRV[m]=1;return}if(q===' '||q==='shift'||q==='b'){e.preventDefault();if(!e.repeat)callBoost();return}}
- if(e.repeat||e.target.closest('input')||e.key===' '&&e.target.closest('button,summary,a'))return;const k=e.key;if(k==='ArrowLeft')callNav('L');else if(k==='ArrowRight')callNav('R');else if(k==='ArrowDown')callNav('S');else if(k==='ArrowUp')callBoost();else if(k===' '){e.preventDefault();if(S.state==='ready')$('start').click();else callWarn()}else if(k==='x'||k==='X')wipe();else if(k==='f'||k==='F')callFocus();else if(k===''){}else if(k==='g'||k==='G')tpToggle();else if(k==='1')careSet('safe');else if(k==='2')careSet('full');});
+const keyOf=e=>/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key;
+addEventListener('keydown',e=>{if(S.tyre){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat){ac();tyrePress()}}return}if(S.state==='service'){if((e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();if(!e.repeat){ac();svcTap()}}return}if(ROLE==='nav')return;if(DRV.on&&S.state!=='ready'){const q=keyOf(e).toLowerCase(),m={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'gas',w:'gas',arrowdown:'brk',s:'brk'}[q];if(m){e.preventDefault();DRV[m]=1;return}if(q===' '||q==='shift'||q==='b'){e.preventDefault();if(!e.repeat)callBoost();return}}
+ if(e.repeat||e.target.closest('input')||e.key===' '&&e.target.closest('button,summary,a'))return;const q=keyOf(e),k={a:'ArrowLeft',d:'ArrowRight',s:'ArrowDown',w:'ArrowUp'}[q]||q;if(k==='ArrowLeft')callNav('L');else if(k==='ArrowRight')callNav('R');else if(k==='ArrowDown')callNav('S');else if(k==='ArrowUp')callBoost();else if(k===' '){e.preventDefault();if(S.state==='ready')$('start').click();else callWarn()}else if(k==='x'||k==='X')wipe();else if(k==='f'||k==='F')callFocus();else if(k===''){}else if(k==='g'||k==='G')tpToggle();else if(k==='1')careSet('safe');else if(k==='2')careSet('full');});
 // Separate pointer IDs let steering and braking stay active together.
 {
  const stopGesture=e=>e.preventDefault();
@@ -9260,8 +9270,9 @@ $('pickd').onclick=()=>invite('driver');$('pickn').onclick=()=>invite('nav');nav
 // 單人第一次玩：先完成新手教學才能開賽（跑過比賽的舊玩家不用）
 if(!ROLE&&!TUT&&!JUNGLE&&!DBG&&!TESTRUN&&!Q.has('bot')&&!Q.has('demo')&&$('tutgo')){const need=()=>{try{return !['rallyTutDone','sunnuRallyRec'].some(k=>localStorage.getItem(k))}catch(x){return false}};
  const gate=ev=>{if(!need()||$('navtut'))return;ev.preventDefault();ev.stopImmediatePropagation();
-  const e=document.createElement('div');e.id='navtut';e.setAttribute('role','dialog');e.setAttribute('aria-label','新手教學');e.innerHTML='<div class="nt"><div class="nt-sign">'+ICO('nav')+'</div><p>先學怎麼報路<br>再上場！</p><button type="button" class="nt-next">開始教學</button></div>';document.body.appendChild(e);
-  e.querySelector('button').onclick=()=>{const u=new URL(location.href);for(const k of ['seed','wx','cup','service','drive','short','daily','week','region'])u.searchParams.delete(k);u.searchParams.set('tutorial','1');u.searchParams.set('codriver','1');u.searchParams.set('go','1');location.href=u.toString()}};
+  const e=document.createElement('div');e.id='navtut';e.setAttribute('role','dialog');e.setAttribute('aria-label','新手教學');e.innerHTML='<div class="nt"><div class="nt-sign">'+ICO('nav')+'</div><p>先學怎麼報路<br>再上場！</p><button type="button" class="nt-next">開始教學</button><button type="button" class="nt-skip">跳過教學</button></div>';document.body.appendChild(e);
+  const go=ev.target.closest('button');e.querySelector('.nt-skip').onclick=()=>{tutSkipDone();e.remove();go?.click()};
+  e.querySelector('.nt-next').onclick=()=>{const u=new URL(location.href);for(const k of ['seed','wx','cup','service','drive','short','daily','week','region'])u.searchParams.delete(k);u.searchParams.set('tutorial','1');u.searchParams.set('codriver','1');u.searchParams.set('go','1');location.href=u.toString()}};
  for(const id of ['start','dailygo','stkgo'])$(id)?.addEventListener('click',gate,true)}
 // 首頁底部抽屜（換輪胎／車庫／設定）＋ 3D 賞車拖曳旋轉控制
 if(ROLE!=='nav'){const drawer=$('gt-drawer'),titleEl=$('gt-drawer-title'),tabs=[...document.querySelectorAll('.gt-tab[data-open]')],panes=[...document.querySelectorAll('.gt-pane')];
